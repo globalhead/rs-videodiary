@@ -1,0 +1,69 @@
+name: rs_videodiary
+description: "Ridiculously Simple Video Diary: cut short clips from your videos and photos, and turn them into movies."
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
+  meta: ^1.19.0
+  path_provider: ^2.1.6
+  rs_video_engine:
+    path: packages/rs_video_engine
+  video_player: ^2.10.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  generate: true
+  fonts:
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora/Sora-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Sora/Sora-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Sora/Sora-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Sora/Sora-ExtraBold.ttf
+          weight: 800
+    # The caption fonts, one weight each. lib/domain/caption_font.dart
+    # names them; keep both lists in step.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/captions/Inter-Bold.ttf
+    - family: PlayfairDisplay
+      fonts:
+        - asset: assets/fonts/captions/PlayfairDisplay-Bold.ttf
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/captions/Lora-SemiBold.ttf
+    - family: BebasNeue
+      fonts:
+        - asset: assets/fonts/captions/BebasNeue-Regular.ttf
+    - family: ArchivoBlack
+      fonts:
+        - asset: assets/fonts/captions/ArchivoBlack-Regular.ttf
+    - family: SpaceMono
+      fonts:
+        - asset: assets/fonts/captions/SpaceMono-Bold.ttf
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/captions/Caveat-Bold.ttf
+    - family: PermanentMarker
+      fonts:
+        - asset: assets/fonts/captions/PermanentMarker-Regular.ttf
+    - family: Pacifico
+      fonts:
+        - asset: assets/fonts/captions/Pacifico-Regular.ttf

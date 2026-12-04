@@ -1,0 +1,229 @@
+import 'package:meta/meta.dart';
+
+import 'caption_font.dart';
+
+/* *****************************************
+ *
+ * Where the date and caption sit on the picture. All three are aligned
+ * left.
+ *
+ */
+enum CaptionPosition { top, middle, bottom }
+
+/* *****************************************
+ *
+ * How big the date and caption are. [heightShare] is the caption's font
+ * size as a share of the frame's height, so the text looks the same at
+ * every resolution.
+ *
+ */
+enum CaptionSize {
+  small(0.04),
+  medium(0.055),
+  large(0.075);
+
+  ///
+  /// Creates the entry.
+  ///
+  const CaptionSize(this.heightShare);
+
+  final double heightShare;
+}
+
+/* *****************************************
+ *
+ * The rendered movie's size. Every movie is landscape 16:9.
+ *
+ */
+enum MovieQuality {
+  hd720(1280, 720),
+  hd1080(1920, 1080),
+  uhd4K(3840, 2160);
+
+  ///
+  /// Creates the entry.
+  ///
+  const MovieQuality(this.width, this.height);
+
+  final int width;
+  final int height;
+}
+
+/* *****************************************
+ *
+ * A movie's settings: what text shows on the clips and how, whether the
+ * clips' sound plays, and the quality to render at.
+ *
+ */
+@immutable
+class MovieStyle {
+  ///
+  /// Creates the settings. The defaults are what a new movie starts with.
+  ///
+  const MovieStyle({
+    this.showDates = true,
+    this.showCaptions = true,
+    this.position = CaptionPosition.bottom,
+    this.size = CaptionSize.medium,
+    this.font = CaptionFont.sora,
+    this.sound = true,
+    this.quality = MovieQuality.hd1080,
+  });
+
+  ///
+  /// Reads settings saved by [toJson]. Unknown values fall back to the
+  /// defaults instead of failing.
+  ///
+  factory MovieStyle.fromJson(Map<String, Object?> json) {
+    const d = MovieStyle();
+    T pick<T extends Enum>(List<T> values, Object? name, T fallback) =>
+        values.where((v) => v.name == name).firstOrNull ?? fallback;
+    return MovieStyle(
+      showDates: json['showDates'] as bool? ?? d.showDates,
+      showCaptions: json['showCaptions'] as bool? ?? d.showCaptions,
+      position: pick(CaptionPosition.values, json['position'], d.position),
+      size: pick(CaptionSize.values, json['size'], d.size),
+      font: pick(CaptionFont.values, json['font'], d.font),
+      sound: json['sound'] as bool? ?? d.sound,
+      quality: pick(MovieQuality.values, json['quality'], d.quality),
+    );
+  }
+
+  final bool showDates;
+  final bool showCaptions;
+  final CaptionPosition position;
+  final CaptionSize size;
+  final CaptionFont font;
+  final bool sound;
+  final MovieQuality quality;
+
+  ///
+  /// A copy with the given settings changed.
+  ///
+  MovieStyle copyWith({
+    bool? showDates,
+    bool? showCaptions,
+    CaptionPosition? position,
+    CaptionSize? size,
+    CaptionFont? font,
+    bool? sound,
+    MovieQuality? quality,
+  }) => MovieStyle(
+    showDates: showDates ?? this.showDates,
+    showCaptions: showCaptions ?? this.showCaptions,
+    position: position ?? this.position,
+    size: size ?? this.size,
+    font: font ?? this.font,
+    sound: sound ?? this.sound,
+    quality: quality ?? this.quality,
+  );
+
+  ///
+  /// The settings as JSON, the form [MovieStyle.fromJson] reads back.
+  ///
+  Map<String, Object?> toJson() => {
+    'showDates': showDates,
+    'showCaptions': showCaptions,
+    'position': position.name,
+    'size': size.name,
+    'font': font.name,
+    'sound': sound,
+    'quality': quality.name,
+  };
+
+  ///
+  /// Settings are equal when every value matches.
+  ///
+  @override
+  bool operator ==(Object other) =>
+      other is MovieStyle &&
+      other.showDates == showDates &&
+      other.showCaptions == showCaptions &&
+      other.position == position &&
+      other.size == size &&
+      other.font == font &&
+      other.sound == sound &&
+      other.quality == quality;
+
+  @override
+  int get hashCode => Object.hash(
+    showDates,
+    showCaptions,
+    position,
+    size,
+    font,
+    sound,
+    quality,
+  );
+}
+
+/* *****************************************
+ *
+ * A movie: a name, clips from the library in the order they play, and
+ * its settings. The same clip can be in many movies.
+ *
+ */
+@immutable
+class Movie {
+  ///
+  /// Creates a movie.
+  ///
+  const Movie({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+    this.clipIds = const [],
+    this.style = const MovieStyle(),
+  });
+
+  ///
+  /// Reads a movie saved by [toJson].
+  ///
+  factory Movie.fromJson(Map<String, Object?> json) => Movie(
+    id: json['id']! as String,
+    name: json['name']! as String,
+    createdAt: DateTime.parse(json['createdAt']! as String),
+    clipIds: [
+      for (final id in (json['clips'] as List<Object?>?) ?? const [])
+        id! as String,
+    ],
+    style: MovieStyle.fromJson(
+      (json['style'] as Map<String, Object?>?) ?? const {},
+    ),
+  );
+
+  /// The longest name, in characters.
+  static const int maxNameLength = 40;
+
+  final String id;
+  final String name;
+  final DateTime createdAt;
+
+  /// In playing order.
+  final List<String> clipIds;
+
+  final MovieStyle style;
+
+  ///
+  /// A copy with a new [name], [clipIds] or [style].
+  ///
+  Movie copyWith({String? name, List<String>? clipIds, MovieStyle? style}) =>
+      Movie(
+        id: id,
+        name: name ?? this.name,
+        createdAt: createdAt,
+        clipIds: clipIds ?? this.clipIds,
+        style: style ?? this.style,
+      );
+
+  ///
+  /// The movie as JSON, the form [Movie.fromJson] reads back.
+  ///
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'createdAt': createdAt.toIso8601String(),
+    'clips': clipIds,
+    'style': style.toJson(),
+  };
+}

@@ -1,0 +1,121 @@
+#!/bin/sh
+# pre-push: when pushing a branch, ensure pubspec version differs from that
+# branch's previous remote tip (e.g. origin/main before this push).
+# If it still matches, bump patch+build, commit pubspec.yaml, and abort so you
+# can push again (Git cannot include that new commit in the in-flight push).
+# First push of a new remote branch (no prior tip) skips the check.
+# Install once per clone: scripts/install_git_hooks.sh
+set -eu
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+PUBSPEC="$REPO_ROOT/pubspec.yaml"
+BUMP_SCRIPT="$REPO_ROOT/scripts/bump_version.sh"
+EMPTY_SHA="0000000000000000000000000000000000000000"
+
+#
+# Reads the version line from pubspec contents on stdin.
+#
+read_version() {
+  # stdin: pubspec contents
+  grep -E '^version:[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+' | head -n 1 | sed -E 's/^version:[[:space:]]*//'
+}
+
+#
+# The pubspec version at a commit, or nothing when the commit has none.
+#
+version_at_commit() {
+  commit="$1"
+  git show "$commit:pubspec.yaml" 2>/dev/null | read_version || true
+}
+
+#
+# The branch name from a full ref such as refs/heads/main.
+#
+branch_name_from_ref() {
+  ref="$1"
+  echo "${ref#refs/heads/}"
+}
+
+needs_bump=0
+gate_branch=""
+gate_local_version=""
+gate_remote_sha=""
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/*) ;;
+    *) continue ;;
+  esac
+
+  branch="$(branch_name_from_ref "$remote_ref")"
+
+  # Deleting a remote branch sends an all-zero new SHA. There is no
+  # pubspec to compare, and a version bump must not block the delete.
+  if [ "$local_sha" = "$EMPTY_SHA" ]; then
+    continue
+  fi
+
+  local_version="$(version_at_commit "$local_sha")"
+
+  if [ -z "$local_version" ]; then
+    echo "pre-push: could not read version from $local_sha:pubspec.yaml ($branch)" >&2
+    exit 1
+  fi
+
+  # New remote branch — nothing to compare on this branch yet.
+  if [ "$remote_sha" = "$EMPTY_SHA" ]; then
+    continue
+  fi
+
+  remote_version="$(version_at_commit "$remote_sha")"
+  if [ -z "$remote_version" ]; then
+    echo "pre-push: could not read version from $remote_sha:pubspec.yaml ($branch); skipping." >&2
+    continue
+  fi
+
+  if [ "$local_version" = "$remote_version" ]; then
+    needs_bump=1
+    gate_branch="$branch"
+    gate_local_version="$local_version"
+    gate_remote_sha="$remote_sha"
+    break
+  fi
+done
+
+if [ "$needs_bump" -eq 0 ]; then
+  exit 0
+fi
+
+if [ ! -f "$PUBSPEC" ]; then
+  echo "pre-push: pubspec.yaml not found." >&2
+  exit 1
+fi
+
+if [ ! -x "$BUMP_SCRIPT" ]; then
+  echo "pre-push: missing executable $BUMP_SCRIPT" >&2
+  exit 1
+fi
+
+cd "$REPO_ROOT"
+
+if [ -f "$REPO_ROOT/.git/MERGE_HEAD" ] || [ -d "$REPO_ROOT/.git/rebase-merge" ] || [ -d "$REPO_ROOT/.git/rebase-apply" ]; then
+  echo "pre-push: repo is mid-merge/rebase; bump version manually, then push." >&2
+  exit 1
+fi
+
+echo "" >&2
+echo "pre-push: pubspec version is still $gate_local_version on $gate_branch" >&2
+echo "pre-push: (same as the previous remote tip $gate_remote_sha)." >&2
+echo "pre-push: bumping patch + build and committing pubspec.yaml…" >&2
+
+"$BUMP_SCRIPT"
+new_version="$(read_version < "$PUBSPEC")"
+
+git add -- "$PUBSPEC"
+git commit -m "chore: bump version to ${new_version}"
+
+echo "" >&2
+echo "pre-push: committed version $new_version." >&2
+echo "Push again to send the new commit (this push was aborted on purpose)." >&2
+echo "" >&2
+exit 1

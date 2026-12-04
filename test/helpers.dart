@@ -1,0 +1,252 @@
+import 'dart:io';
+
+import 'package:rs_video_engine/rs_video_engine.dart';
+import 'package:rs_videodiary/data/folders.dart';
+import 'package:rs_videodiary/data/library_store.dart';
+import 'package:rs_videodiary/domain/clip.dart';
+import 'package:rs_videodiary/domain/local_date.dart';
+import 'package:rs_videodiary/state/library_controller.dart';
+
+/* *****************************************
+ *
+ * A clock the tests can move, so "now" is whatever a test needs.
+ *
+ */
+class FakeClock {
+  ///
+  /// Creates the clock, stopped at [now].
+  ///
+  FakeClock(this.now);
+
+  DateTime now;
+
+  ///
+  /// The clock's current time, so the clock can be passed as a function.
+  ///
+  DateTime call() => now;
+}
+
+/* *****************************************
+ *
+ * A [VideoEngine] that does no video work: it writes small placeholder
+ * files where real clips would go and remembers every call.
+ *
+ */
+class FakeVideoEngine implements VideoEngine {
+  /// What the next picker or camera call returns.
+  List<PickedMedia> picked = const [];
+  PickedMedia? recorded;
+
+  /// What saving to Photos answers.
+  AlbumSaveResult albumResult = AlbumSaveResult.saved;
+
+  /// The size the fake clips claim to have.
+  int width = 1920;
+  int height = 1080;
+
+  /// When set, cutting throws, as a broken file would.
+  bool failCuts = false;
+
+  /// When set, rendering throws [RenderCancelled].
+  bool cancelRenders = false;
+
+  final List<String> calls = [];
+  final List<({String path, String album})> saved = [];
+  RenderJob? lastJob;
+
+  ///
+  /// Returns [picked].
+  ///
+  @override
+  Future<List<PickedMedia>> pickFromLibrary({required String tempDir}) async {
+    calls.add('pickFromLibrary');
+    return picked;
+  }
+
+  ///
+  /// Returns [recorded].
+  ///
+  @override
+  Future<PickedMedia?> record({required String tempDir}) async {
+    calls.add('record');
+    return recorded;
+  }
+
+  ///
+  /// Claims every video is 30 seconds long.
+  ///
+  @override
+  Future<MediaInfo> inspect(String path) async {
+    calls.add('inspect');
+    return MediaInfo(
+      duration: const Duration(seconds: 30),
+      width: width,
+      height: height,
+      hasAudio: true,
+    );
+  }
+
+  ///
+  /// Returns no frames.
+  ///
+  @override
+  Future<List<String>> filmstrip(
+    String path, {
+    required int count,
+    required String dir,
+  }) async => const [];
+
+  ///
+  /// Writes placeholder files and reports the asked-for length.
+  ///
+  @override
+  Future<MediaInfo> cutVideo({
+    required String source,
+    required Duration start,
+    required Duration length,
+    required String dest,
+    required String thumbnail,
+  }) async {
+    calls.add('cutVideo ${start.inMilliseconds} ${length.inMilliseconds}');
+    return _write(dest, thumbnail, length, hasAudio: true);
+  }
+
+  ///
+  /// Writes placeholder files and reports a silent clip.
+  ///
+  @override
+  Future<MediaInfo> photoToClip({
+    required String source,
+    required Duration length,
+    required String dest,
+    required String thumbnail,
+  }) async {
+    calls.add('photoToClip ${length.inMilliseconds}');
+    return _write(dest, thumbnail, length, hasAudio: false);
+  }
+
+  ///
+  /// Remembers the save and answers [albumResult].
+  ///
+  @override
+  Future<AlbumSaveResult> saveToAlbum(
+    String path, {
+    required String album,
+  }) async {
+    saved.add((path: path, album: album));
+    return albumResult;
+  }
+
+  ///
+  /// Remembers the job and writes an empty movie file.
+  ///
+  @override
+  Future<void> render(RenderJob job) async {
+    lastJob = job;
+    if (cancelRenders) throw const RenderCancelled();
+    await File(job.outputPath).writeAsString('movie');
+  }
+
+  ///
+  /// Always done.
+  ///
+  @override
+  Future<double> renderProgress() async => 1;
+
+  ///
+  /// Does nothing.
+  ///
+  @override
+  Future<void> cancelRender() async => calls.add('cancelRender');
+
+  ///
+  /// Remembers the call.
+  ///
+  @override
+  Future<void> share(String path) async => calls.add('share');
+
+  ///
+  /// Writes the two placeholder files and describes the clip.
+  ///
+  Future<MediaInfo> _write(
+    String dest,
+    String thumbnail,
+    Duration length, {
+    required bool hasAudio,
+  }) async {
+    if (failCuts) throw Exception('broken');
+    await File(dest).writeAsString('clip');
+    await File(thumbnail).writeAsString('thumb');
+    return MediaInfo(
+      duration: length,
+      width: width,
+      height: height,
+      hasAudio: hasAudio,
+    );
+  }
+}
+
+///
+/// A clip for tests, made without any files.
+///
+Clip makeClip(
+  String id,
+  LocalDate date, {
+  String caption = '',
+  int seconds = 1,
+  int width = 1920,
+  int height = 1080,
+  DateTime? addedAt,
+}) => Clip(
+  id: id,
+  fileName: '$id.mov',
+  thumbnailName: '$id.jpg',
+  date: date,
+  duration: Duration(seconds: seconds),
+  width: width,
+  height: height,
+  hasAudio: true,
+  source: ClipSource.video,
+  addedAt: addedAt ?? DateTime(2026, 12, 1),
+  caption: caption,
+);
+
+/// What [makeController] returns: the controller and what's behind it.
+typedef TestSetup = ({
+  LibraryController controller,
+  FakeVideoEngine engine,
+  MemoryLibraryStore store,
+  Folders folders,
+});
+
+///
+/// A loaded controller for tests: in-memory storage, a fake engine, real
+/// folders in a fresh temporary directory, and a clock on 4 Dec 2026.
+///
+Future<TestSetup> makeController({
+  LibraryData data = LibraryData.empty,
+  DateTime? now,
+}) async {
+  final root = await Directory.systemTemp.createTemp('rsvd_test');
+  final folders = Folders(
+    root: Directory('${root.path}/root'),
+    temp: Directory('${root.path}/temp'),
+  );
+  await folders.ensure();
+  final engine = FakeVideoEngine();
+  final store = MemoryLibraryStore(data);
+  final controller = LibraryController(
+    store: store,
+    engine: engine,
+    folders: folders,
+    localeName: 'en_US',
+    clock: FakeClock(now ?? DateTime(2026, 12, 4, 10)).call,
+  );
+  await controller.load();
+  return (
+    controller: controller,
+    engine: engine,
+    store: store,
+    folders: folders,
+  );
+}

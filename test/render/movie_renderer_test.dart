@@ -1,0 +1,116 @@
+import 'dart:io';
+
+import 'package:flutter/painting.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:rs_videodiary/domain/clip.dart';
+import 'package:rs_videodiary/domain/local_date.dart';
+import 'package:rs_videodiary/domain/movie.dart';
+import 'package:rs_videodiary/render/movie_renderer.dart';
+import 'package:rs_videodiary/ui/overlay/caption_layout.dart';
+
+import '../helpers.dart';
+
+///
+/// The caption layout shared by preview and movie, and the job the
+/// renderer hands to the iPhone side.
+///
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await initializeDateFormatting();
+  });
+
+  const frame = Size(1920, 1080);
+  final withText = makeClip(
+    'a',
+    const LocalDate(2026, 12, 4),
+    caption: 'Snow!',
+  );
+  final noCaption = makeClip('b', const LocalDate(2026, 12, 5));
+
+  group('CaptionLayout', () {
+    CaptionLayout layout(MovieStyle style, [Clip? clip]) => CaptionLayout(
+      frame: frame,
+      style: style,
+      clip: clip ?? withText,
+      localeName: 'en_US',
+    );
+
+    test('places the text at the chosen height, aligned left', () {
+      final top = layout(const MovieStyle(position: CaptionPosition.top));
+      final middle = layout(const MovieStyle(position: CaptionPosition.middle));
+      final bottom = layout(const MovieStyle(position: CaptionPosition.bottom));
+      expect(top.textBounds.top, lessThan(frame.height * 0.2));
+      expect(middle.textBounds.center.dy, closeTo(frame.height / 2, 1));
+      expect(bottom.textBounds.bottom, greaterThan(frame.height * 0.8));
+      expect(top.textBounds.left, closeTo(frame.width * 0.05, 0.01));
+      expect(top.dateOffset.dy, lessThan(top.captionOffset.dy));
+    });
+
+    test('grows with the size setting', () {
+      final small = layout(const MovieStyle(size: CaptionSize.small));
+      final large = layout(const MovieStyle(size: CaptionSize.large));
+      expect(large.textBounds.height, greaterThan(small.textBounds.height));
+    });
+
+    test('leaves out hidden or empty parts', () {
+      expect(layout(const MovieStyle(showDates: false)).date, isNull);
+      expect(layout(const MovieStyle(showCaptions: false)).caption, isNull);
+      expect(
+        layout(const MovieStyle(showDates: false), noCaption).isEmpty,
+        isTrue,
+      );
+    });
+
+    test('writes the date in the phone language', () {
+      expect(movieDate(withText, 'en_US'), 'Dec 4, 2026');
+      expect(movieDate(withText, 'de_DE'), '4. Dez. 2026');
+    });
+  });
+
+  testWidgets('renders with a picture only for clips with text', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final t = await makeController();
+      final renderer = MovieRenderer(
+        engine: t.engine,
+        folders: t.folders,
+        localeName: 'en_US',
+      );
+      final movie = Movie(
+        id: 'm',
+        name: 'Snow: day/night',
+        createdAt: DateTime(2026),
+        style: const MovieStyle(
+          showDates: false,
+          quality: MovieQuality.uhd4K,
+          sound: false,
+        ),
+      );
+      final output = await renderer.render(
+        movie: movie,
+        clips: [withText, noCaption],
+        videoPath: (c) => '/clips/${c.fileName}',
+      );
+      final job = t.engine.lastJob!;
+      // No clip is 4K, so it renders at 1080p.
+      expect(job.width, 1920);
+      expect(job.height, 1080);
+      expect(job.sound, isFalse);
+      expect(job.clips.map((c) => c.path), ['/clips/a.mov', '/clips/b.mov']);
+      expect(job.clips[0].overlayPath, isNotNull);
+      expect(File(job.clips[0].overlayPath!).lengthSync(), greaterThan(0));
+      expect(job.clips[0].overlayRect!.left, greaterThanOrEqualTo(0));
+      expect(job.clips[1].overlayPath, isNull);
+      expect(output, endsWith('/Snow daynight.mov'));
+    });
+  });
+
+  test('file names keep letters, digits, spaces and dashes', () {
+    expect(MovieRenderer.fileNameFor('Sommer ☀️ 2026!'), 'Sommer  2026');
+    expect(MovieRenderer.fileNameFor('???'), 'Movie');
+    expect(MovieRenderer.fileNameFor('Año-1'), 'Año-1');
+  });
+}

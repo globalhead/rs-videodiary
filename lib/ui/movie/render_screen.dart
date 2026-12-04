@@ -1,0 +1,206 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:rs_video_engine/rs_video_engine.dart';
+
+import '../../l10n/generated/app_localizations.dart';
+import '../../render/movie_renderer.dart';
+import '../../state/library_controller.dart';
+import '../common/buttons.dart';
+import '../library_scope.dart';
+import '../theme.dart';
+
+/* *****************************************
+ *
+ * Renders the movie, showing how far along it is, then saves it to the
+ * movies album in Photos and offers the share sheet.
+ *
+ */
+class RenderScreen extends StatefulWidget {
+  ///
+  /// Creates the screen for the movie with [movieId].
+  ///
+  const RenderScreen({super.key, required this.movieId});
+
+  final String movieId;
+
+  ///
+  /// Creates the state that runs the render.
+  ///
+  @override
+  State<RenderScreen> createState() => _RenderScreenState();
+}
+
+/* *****************************************
+ *
+ * The stages of a render, as the screen shows them.
+ *
+ */
+enum _Stage { rendering, saved, savedNoAlbum, notSaved, failed }
+
+/* *****************************************
+ *
+ * Starts the render, asks the iPhone side for progress a few times a
+ * second, and keeps the finished file's path for sharing.
+ *
+ */
+class _RenderScreenState extends State<RenderScreen> {
+  _Stage _stage = _Stage.rendering;
+  double _progress = 0;
+  String? _output;
+  Timer? _poll;
+
+  ///
+  /// Starts rendering as soon as the screen opens.
+  ///
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_render());
+  }
+
+  ///
+  /// Stops asking for progress.
+  ///
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  ///
+  /// Renders, then saves to Photos. A stopped render closes the screen.
+  ///
+  Future<void> _render() async {
+    final controller = LibraryScope.read(context);
+    final movie = controller.movieById(widget.movieId)!;
+    final renderer = MovieRenderer(
+      engine: controller.engine,
+      folders: controller.folders,
+      localeName: controller.localeName,
+    );
+    _poll = Timer.periodic(const Duration(milliseconds: 250), (_) async {
+      final p = await controller.engine.renderProgress();
+      if (mounted && _stage == _Stage.rendering) setState(() => _progress = p);
+    });
+    try {
+      final output = await renderer.render(
+        movie: movie,
+        clips: controller.clipsOf(movie),
+        videoPath: controller.videoPath,
+      );
+      _poll?.cancel();
+      final saved = await controller.engine.saveToAlbum(
+        output,
+        album: moviesAlbum,
+      );
+      if (!mounted) return;
+      setState(() {
+        _output = output;
+        _stage = switch (saved) {
+          AlbumSaveResult.saved => _Stage.saved,
+          AlbumSaveResult.savedWithoutAlbum => _Stage.savedNoAlbum,
+          AlbumSaveResult.notAllowed => _Stage.notSaved,
+        };
+      });
+    } on RenderCancelled {
+      _poll?.cancel();
+      if (mounted) Navigator.of(context).pop();
+    } on Object {
+      _poll?.cancel();
+      if (mounted) setState(() => _stage = _Stage.failed);
+    }
+  }
+
+  ///
+  /// Draws the progress while rendering, then the result and its buttons.
+  /// Going back is blocked while rendering; Stop is the way out.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final controller = LibraryScope.read(context);
+    final rendering = _stage == _Stage.rendering;
+    final (icon, title) = switch (_stage) {
+      _Stage.rendering => (Icons.movie_creation_outlined, t.rendering),
+      _Stage.saved => (Icons.check_circle, t.renderDone),
+      _Stage.savedNoAlbum => (Icons.check_circle, t.renderDoneNoAlbum),
+      _Stage.notSaved => (Icons.info_outline, t.renderNotSaved),
+      _Stage.failed => (Icons.error_outline, t.renderFailed),
+    };
+    return PopScope(
+      canPop: !rendering,
+      child: Scaffold(
+        body: SafeArea(
+          minimum: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              const Spacer(),
+              if (rendering)
+                SizedBox.square(
+                  dimension: 160,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CircularProgressIndicator(
+                        value: _progress,
+                        strokeWidth: 12,
+                        color: AppColors.violet,
+                        backgroundColor: AppColors.violetTrack,
+                      ),
+                      Center(
+                        child: Text(
+                          '${(_progress * 100).round()}%',
+                          style: AppText.bigNumber(40, AppColors.ink),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Icon(
+                  icon,
+                  size: 96,
+                  color: _stage == _Stage.failed
+                      ? AppColors.danger
+                      : AppColors.violet,
+                ),
+              const SizedBox(height: 28),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppText.heading.copyWith(fontSize: 26),
+              ),
+              if (rendering) ...[
+                const SizedBox(height: 10),
+                Text(t.keepOpen, style: AppText.small),
+              ],
+              const Spacer(),
+              if (rendering)
+                PrimaryButton(
+                  label: t.stop,
+                  dark: true,
+                  onPressed: () => controller.engine.cancelRender(),
+                )
+              else ...[
+                if (_output != null) ...[
+                  PrimaryButton(
+                    label: t.share,
+                    icon: Icons.ios_share,
+                    dark: true,
+                    onPressed: () => controller.engine.share(_output!),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                PrimaryButton(
+                  label: t.done,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

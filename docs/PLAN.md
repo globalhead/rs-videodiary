@@ -45,7 +45,9 @@ login, the ads and the branding.
   speed.
 - More than one clip per day is allowed, with no limit.
 - Every new clip is also saved to the Photos album **RS Video Diary Clips**
-  as a backup. Only "add photos" permission is needed for that.
+  as a backup. Putting it into that album needs Photos access (full or
+  limited). If the user only allows adding photos, the copy is saved to
+  Photos without the album, and the app says so.
 - Deleting a clip from the library warns when movies use it ("Used in 2
   movies") and then removes it from those movies too.
 
@@ -72,12 +74,14 @@ Set per movie:
 - Show captions: on or off.
 - Position: top, middle or bottom, each aligned left.
 - Size: small, medium or large.
-- Font, one of ten bundled free (OFL) fonts: Sora, Inter, Playfair Display,
+- Font, one of ten bundled free fonts: Sora, Inter, Playfair Display,
   Lora, Bebas Neue, Archivo Black, Space Mono, Caveat, Permanent Marker,
-  Pacifico.
+  Pacifico. All are under the SIL Open Font License except Permanent
+  Marker, which is under the Apache License 2.0. Each licence ships next to
+  its font.
 - The date sits above the caption, in the same font, in white with a soft
   shadow so it reads on any picture. Its format follows the phone's language,
-  for example "4 Dec 2026" or "4. Dez. 2026".
+  for example "Dec 4, 2026" or "4. Dez. 2026".
 
 ## Rendering
 

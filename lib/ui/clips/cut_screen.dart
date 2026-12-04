@@ -1,0 +1,567 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:rs_video_engine/rs_video_engine.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../domain/clip.dart';
+import '../../domain/local_date.dart';
+import '../../domain/movie_rules.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../common/buttons.dart';
+import '../common/formats.dart';
+import '../common/title_bar.dart';
+import '../library_scope.dart';
+import '../theme.dart';
+import 'clip_fields.dart';
+
+/* *****************************************
+ *
+ * One picked or recorded original waiting to be cut, and where it came
+ * from.
+ *
+ */
+class CutItem {
+  ///
+  /// Creates the item.
+  ///
+  const CutItem(this.media, this.source);
+
+  final PickedMedia media;
+  final ClipSource source;
+}
+
+/* *****************************************
+ *
+ * The cutting screen: choose how long the clip is and where it starts,
+ * give it a date and a caption, and save it. With several originals
+ * picked, it goes through them one after another.
+ *
+ */
+class CutScreen extends StatefulWidget {
+  ///
+  /// Creates the screen for [items]. Saved clips also go into the movie
+  /// [intoMovieId], when given.
+  ///
+  const CutScreen({super.key, required this.items, this.intoMovieId});
+
+  final List<CutItem> items;
+  final String? intoMovieId;
+
+  ///
+  /// Creates the state that holds the current original and the choices.
+  ///
+  @override
+  State<CutScreen> createState() => _CutScreenState();
+}
+
+/* *****************************************
+ *
+ * Loads each original in turn, keeps the chosen start, length, date and
+ * caption, and cuts the clip when asked.
+ *
+ */
+class _CutScreenState extends State<CutScreen> {
+  /// One frame at 30 frames a second, the step of the arrow buttons.
+  static const _frame = Duration(microseconds: 33333);
+
+  int _index = 0;
+  VideoPlayerController? _player;
+  MediaInfo? _info;
+  List<String> _strip = const [];
+  bool _loading = true;
+  bool _saving = false;
+  bool _playing = false;
+  bool _backupNoticeShown = false;
+
+  /// Kept from one original to the next, the way 1SE carries it.
+  int _seconds = Clip.minSeconds;
+  Duration _start = Duration.zero;
+  late LocalDate _date;
+  final _caption = TextEditingController();
+
+  CutItem get _item => widget.items[_index];
+  bool get _isPhoto => _item.media.kind == MediaKind.photo;
+
+  Duration get _original => _info?.duration ?? Duration.zero;
+  Duration get _length =>
+      _isPhoto ? Duration(seconds: _seconds) : cutLength(_original, _seconds);
+
+  ///
+  /// Starts loading the first original.
+  ///
+  @override
+  void initState() {
+    super.initState();
+    _date = LibraryScope.read(context).today;
+    unawaited(_load());
+  }
+
+  ///
+  /// Frees the player and the caption field.
+  ///
+  @override
+  void dispose() {
+    _player?.dispose();
+    _caption.dispose();
+    super.dispose();
+  }
+
+  ///
+  /// Prepares the current original: the player and frame strip for a
+  /// video, and the date it was taken, falling back to today.
+  ///
+  Future<void> _load() async {
+    final controller = LibraryScope.read(context);
+    setState(() {
+      _loading = true;
+      _start = Duration.zero;
+      _strip = const [];
+      _info = null;
+      _caption.clear();
+      _date = switch (_item.media.takenAt) {
+        final DateTime t => LocalDate.fromDateTime(t),
+        null => controller.today,
+      };
+    });
+    await _player?.dispose();
+    _player = null;
+    if (!_isPhoto) {
+      try {
+        final info = await controller.engine.inspect(_item.media.path);
+        final player = VideoPlayerController.file(File(_item.media.path));
+        await player.initialize();
+        player.addListener(_onTick);
+        final dir = await controller.folders.freshTemp('strip');
+        final strip = await controller.engine.filmstrip(
+          _item.media.path,
+          count: 10,
+          dir: dir.path,
+        );
+        if (!mounted) {
+          await player.dispose();
+          return;
+        }
+        setState(() {
+          _info = info;
+          _player = player;
+          _strip = strip;
+        });
+      } on Object {
+        if (!mounted) return;
+        _showSnack(AppLocalizations.of(context).cutFailed);
+        await _next();
+        return;
+      }
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  ///
+  /// While the clip plays, stops it at the end of the chosen part and jumps
+  /// back to its start.
+  ///
+  void _onTick() {
+    final player = _player;
+    if (player == null || !_playing) return;
+    if (player.value.position >= _start + _length || !player.value.isPlaying) {
+      _playing = false;
+      unawaited(player.pause());
+      unawaited(player.seekTo(_start));
+      if (mounted) setState(() {});
+    }
+  }
+
+  ///
+  /// Plays the chosen part once, or stops it when it's playing.
+  ///
+  Future<void> _togglePlay() async {
+    final player = _player;
+    if (player == null) return;
+    if (_playing) {
+      _playing = false;
+      await player.pause();
+      await player.seekTo(_start);
+    } else {
+      await player.seekTo(_start);
+      _playing = true;
+      await player.play();
+    }
+    if (mounted) setState(() {});
+  }
+
+  ///
+  /// Moves the start to [start], kept inside the original, and shows that
+  /// frame.
+  ///
+  void _setStart(Duration start) {
+    final clamped = clampStart(start, _original, _length);
+    if (clamped == _start) return;
+    setState(() => _start = clamped);
+    _playing = false;
+    unawaited(_player?.pause());
+    unawaited(_player?.seekTo(clamped));
+  }
+
+  ///
+  /// Changes the length by [delta] seconds, within 1 to 20, and keeps the
+  /// start where the longer clip still fits.
+  ///
+  void _changeSeconds(int delta) {
+    final next = (_seconds + delta).clamp(Clip.minSeconds, Clip.maxSeconds);
+    setState(() {
+      _seconds = next;
+      _start = clampStart(_start, _original, _length);
+    });
+  }
+
+  ///
+  /// Cuts and saves the clip, tells the user once if the backup copy
+  /// couldn't go to its album, then moves on.
+  ///
+  Future<void> _save() async {
+    final controller = LibraryScope.read(context);
+    final t = AppLocalizations.of(context);
+    setState(() => _saving = true);
+    _playing = false;
+    await _player?.pause();
+    try {
+      final outcome = await controller.cutClip(
+        media: _item.media,
+        source: _item.source,
+        start: _start,
+        seconds: _seconds,
+        date: _date,
+        caption: _caption.text,
+        intoMovieId: widget.intoMovieId,
+      );
+      if (!_backupNoticeShown) {
+        final notice = switch (outcome.backup) {
+          AlbumSaveResult.saved => null,
+          AlbumSaveResult.savedWithoutAlbum => t.backupNoAlbum,
+          AlbumSaveResult.notAllowed => t.backupNotAllowed,
+        };
+        if (notice != null) {
+          _backupNoticeShown = true;
+          _showSnack(notice);
+        }
+      }
+    } on Object {
+      _showSnack(t.cutFailed);
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _saving = false);
+    await _next();
+  }
+
+  ///
+  /// Goes to the next original, or closes the screen after the last one.
+  ///
+  Future<void> _next() async {
+    if (_index + 1 < widget.items.length) {
+      setState(() => _index++);
+      await _load();
+    } else if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  ///
+  /// Shows [text] at the bottom of the screen, on whatever screen is
+  /// showing by then.
+  ///
+  void _showSnack(String text) {
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  ///
+  /// Draws the original, the controls for start and length, the date and
+  /// caption fields, and the save button.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final many = widget.items.length > 1;
+    final last = _index == widget.items.length - 1;
+    return Scaffold(
+      body: Column(
+        children: [
+          ScreenBar(
+            title: many
+                ? t.clipOfCount(_index + 1, widget.items.length)
+                : t.newClip,
+            closeIcon: Icons.close,
+            actions: [
+              if (many && !last)
+                TextButton(
+                  onPressed: _saving ? null : _next,
+                  child: Text(t.skip),
+                ),
+            ],
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                    children: [
+                      _picture(),
+                      const SizedBox(height: 16),
+                      if (!_isPhoto) ..._videoControls(t),
+                      _lengthRow(t),
+                      if (!_isPhoto && _original < Duration(seconds: _seconds))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            t.shorterOriginal(formatPosition(_original)),
+                            style: AppText.small,
+                          ),
+                        ),
+                      const SizedBox(height: 20),
+                      ClipFields(
+                        date: _date,
+                        onDate: (d) => setState(() => _date = d),
+                        caption: _caption,
+                      ),
+                    ],
+                  ),
+          ),
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: _saving
+                ? SizedBox(
+                    height: 64,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const SizedBox.square(
+                          dimension: 22,
+                          child: CircularProgressIndicator(strokeWidth: 3),
+                        ),
+                        const SizedBox(width: 14),
+                        Text(t.cutting, style: AppText.body),
+                      ],
+                    ),
+                  )
+                : PrimaryButton(
+                    label: many && !last ? t.saveAndNext : t.saveClip,
+                    icon: Icons.content_cut,
+                    onPressed: _loading ? null : _save,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  ///
+  /// The original: the video player, or the photo, on black.
+  ///
+  Widget _picture() {
+    final player = _player;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: ColoredBox(
+        color: AppColors.screen,
+        child: AspectRatio(
+          aspectRatio: 4 / 3,
+          child: _isPhoto
+              ? Image.file(File(_item.media.path), fit: BoxFit.contain)
+              : player == null
+              ? const SizedBox.expand()
+              : Center(
+                  child: AspectRatio(
+                    aspectRatio: player.value.aspectRatio,
+                    child: VideoPlayer(player),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
+  ///
+  /// The frame strip with the draggable window, the start and end times,
+  /// and the play and frame-step buttons.
+  ///
+  List<Widget> _videoControls(AppLocalizations t) => [
+    _Filmstrip(
+      frames: _strip,
+      original: _original,
+      start: _start,
+      length: _length,
+      onStart: _setStart,
+    ),
+    const SizedBox(height: 8),
+    Row(
+      children: [
+        CircleIconButton(
+          icon: Icons.chevron_left,
+          tooltip: t.frameBack,
+          onPressed: () => _setStart(_start - _frame),
+        ),
+        Expanded(
+          child: Text(
+            '${formatPosition(_start)} – ${formatPosition(_start + _length)}',
+            textAlign: TextAlign.center,
+            style: AppText.smallStrong.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        CircleIconButton(
+          icon: _playing ? Icons.pause : Icons.play_arrow,
+          tooltip: _playing ? t.pauseClip : t.playClip,
+          onPressed: _togglePlay,
+        ),
+        const SizedBox(width: 8),
+        CircleIconButton(
+          icon: Icons.chevron_right,
+          tooltip: t.frameForward,
+          onPressed: () => _setStart(_start + _frame),
+        ),
+      ],
+    ),
+    const SizedBox(height: 4),
+    Text(t.dragToChoose, style: AppText.small),
+    const SizedBox(height: 16),
+  ];
+
+  ///
+  /// The length stepper: minus, the seconds, plus.
+  ///
+  Widget _lengthRow(AppLocalizations t) {
+    return Row(
+      children: [
+        Expanded(child: Text(t.length, style: AppText.title)),
+        CircleIconButton(
+          icon: Icons.remove,
+          tooltip: t.shorter,
+          onPressed: _seconds > Clip.minSeconds
+              ? () => _changeSeconds(-1)
+              : null,
+        ),
+        SizedBox(
+          width: 72,
+          child: Text(
+            t.clipLength(_seconds),
+            textAlign: TextAlign.center,
+            style: AppText.bigNumber(26, AppColors.ink),
+          ),
+        ),
+        CircleIconButton(
+          icon: Icons.add,
+          tooltip: t.longer,
+          onPressed: _seconds < Clip.maxSeconds
+              ? () => _changeSeconds(1)
+              : null,
+        ),
+      ],
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * A strip of frames from the original with a violet window over the part
+ * that becomes the clip. Dragging along the strip moves the window.
+ *
+ */
+class _Filmstrip extends StatelessWidget {
+  ///
+  /// Creates the strip.
+  ///
+  const _Filmstrip({
+    required this.frames,
+    required this.original,
+    required this.start,
+    required this.length,
+    required this.onStart,
+  });
+
+  final List<String> frames;
+  final Duration original;
+  final Duration start;
+  final Duration length;
+  final ValueChanged<Duration> onStart;
+
+  static const double _height = 56;
+
+  ///
+  /// Draws the frames and the window, and turns drags into start times
+  /// with the finger in the middle of the window.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        final total = original.inMicroseconds.clamp(1, 1 << 62);
+        final left = width * start.inMicroseconds / total;
+        final windowWidth = (width * length.inMicroseconds / total).clamp(
+          14.0,
+          width,
+        );
+
+        void drag(double x) {
+          final centre = x / width * total;
+          onStart(
+            Duration(
+              microseconds: (centre - length.inMicroseconds / 2).round(),
+            ),
+          );
+        }
+
+        return GestureDetector(
+          onHorizontalDragStart: (d) => drag(d.localPosition.dx),
+          onHorizontalDragUpdate: (d) => drag(d.localPosition.dx),
+          onTapDown: (d) => drag(d.localPosition.dx),
+          child: SizedBox(
+            height: _height,
+            child: Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Row(
+                    children: [
+                      for (final f in frames)
+                        Expanded(
+                          child: Image.file(
+                            File(f),
+                            height: _height,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const ColoredBox(color: AppColors.ink),
+                          ),
+                        ),
+                      if (frames.isEmpty)
+                        const Expanded(child: ColoredBox(color: AppColors.ink)),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  left: left.clamp(0, width - windowWidth),
+                  width: windowWidth,
+                  top: 0,
+                  bottom: 0,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.violet.withValues(alpha: 0.18),
+                      border: Border.all(color: AppColors.violet, width: 3),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

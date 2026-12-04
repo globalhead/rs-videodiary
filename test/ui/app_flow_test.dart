@@ -1,0 +1,174 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:rs_videodiary/app.dart';
+import 'package:rs_videodiary/data/library_store.dart';
+import 'package:rs_videodiary/domain/caption_font.dart';
+import 'package:rs_videodiary/domain/local_date.dart';
+import 'package:rs_videodiary/domain/movie.dart';
+import 'package:rs_videodiary/ui/clips/library_screen.dart';
+import 'package:rs_videodiary/ui/movie/movie_screen.dart';
+
+import '../helpers.dart';
+
+///
+/// Screen tests: the home screen, making a movie, choosing clips for it,
+/// and the movie's settings.
+///
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting();
+  });
+
+  ///
+  /// Shows the app on a phone-sized screen with [data] loaded.
+  ///
+  Future<TestSetup> pump(
+    WidgetTester tester, {
+    LibraryData data = LibraryData.empty,
+  }) async {
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final t = (await tester.runAsync(() => makeController(data: data)))!;
+    await tester.pumpWidget(VideoDiaryApp(controller: t.controller));
+    await tester.pumpAndSettle();
+    return t;
+  }
+
+  final clips = [
+    makeClip('a', const LocalDate(2026, 1, 1), caption: 'New year'),
+    makeClip('b', const LocalDate(2026, 2, 1)),
+    makeClip('c', const LocalDate(2026, 3, 1)),
+  ];
+
+  testWidgets('a fresh install shows the empty home screen', (tester) async {
+    await pump(tester);
+    expect(find.textContaining('No movies yet'), findsOneWidget);
+    expect(find.text('New movie'), findsOneWidget);
+  });
+
+  testWidgets('making a movie names it and opens it', (tester) async {
+    final t = await pump(tester);
+    await tester.tap(find.text('New movie'));
+    await tester.pumpAndSettle();
+    expect(find.text('Name your movie'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Winter');
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MovieScreen), findsOneWidget);
+    expect(find.text('Winter'), findsOneWidget);
+    expect(find.textContaining('No clips yet'), findsOneWidget);
+    expect(t.controller.moviesNewestFirst.single.name, 'Winter');
+  });
+
+  testWidgets('clips are chosen from the library into a movie', (tester) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['b'],
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(VideoDiaryApp(controller: t.controller));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const LibraryScreen(selectForMovieId: 'm'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Clip b is already in the movie and can't be ticked again.
+    expect(find.text('In this movie'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(RegExp('Mar 1, 2026')));
+    await tester.tap(find.bySemanticsLabel(RegExp('Jan 1, 2026')));
+    await tester.pump();
+    expect(find.text('Add 2 clips'), findsOneWidget);
+    await tester.tap(find.text('Add 2 clips'));
+    await tester.pumpAndSettle();
+    expect(t.controller.movieById('m')!.clipIds, ['a', 'b', 'c']);
+  });
+
+  testWidgets('a movie shows its clips numbered, and its settings', (
+    tester,
+  ) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b', 'c'],
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('3 clips · 0:03'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Movie settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show dates'));
+    await tester.pumpAndSettle();
+    expect(t.controller.movieById('m')!.style.showDates, isFalse);
+    await tester.tap(find.text('Top'));
+    await tester.pumpAndSettle();
+    expect(t.controller.movieById('m')!.style.position, CaptionPosition.top);
+    // No clip is 4K, so 4K can't be picked.
+    final sheet = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(
+      find.textContaining('4K is offered'),
+      200,
+      scrollable: sheet,
+    );
+    expect(find.textContaining('4K is offered'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Pacifico'),
+      200,
+      scrollable: sheet,
+    );
+    await tester.tap(find.text('Pacifico'));
+    await tester.pumpAndSettle();
+    expect(t.controller.movieById('m')!.style.font, CaptionFont.pacifico);
+  });
+
+  testWidgets('removing a clip from a movie keeps it in the library', (
+    tester,
+  ) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b'],
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from movie'));
+    await tester.pumpAndSettle();
+    expect(t.controller.movieById('m')!.clipIds, ['b']);
+    expect(t.controller.clipById('a'), isNotNull);
+  });
+}

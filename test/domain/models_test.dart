@@ -1,0 +1,73 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rs_videodiary/domain/caption_font.dart';
+import 'package:rs_videodiary/domain/clip.dart';
+import 'package:rs_videodiary/domain/local_date.dart';
+import 'package:rs_videodiary/domain/movie.dart';
+
+import '../helpers.dart';
+
+///
+/// Clips, movies and movie settings survive a trip through JSON, and odd
+/// saved values fall back to defaults.
+///
+void main() {
+  test('a clip survives JSON', () {
+    final clip = makeClip(
+      'abc',
+      const LocalDate(2026, 3, 14),
+      caption: 'Pi day 🥧',
+      seconds: 7,
+    );
+    final back = Clip.fromJson(clip.toJson());
+    expect(back.id, 'abc');
+    expect(back.date, const LocalDate(2026, 3, 14));
+    expect(back.caption, 'Pi day 🥧');
+    expect(back.duration, const Duration(seconds: 7));
+    expect(back.source, ClipSource.video);
+    expect(back.addedAt, clip.addedAt);
+  });
+
+  test('a movie and its settings survive JSON', () {
+    final movie = Movie(
+      id: 'm',
+      name: 'Summer',
+      createdAt: DateTime(2026, 12, 4),
+      clipIds: const ['a', 'b'],
+      style: const MovieStyle(
+        showDates: false,
+        position: CaptionPosition.top,
+        size: CaptionSize.large,
+        font: CaptionFont.caveat,
+        sound: false,
+        quality: MovieQuality.hd720,
+      ),
+    );
+    final back = Movie.fromJson(movie.toJson());
+    expect(back.name, 'Summer');
+    expect(back.clipIds, ['a', 'b']);
+    expect(back.style, movie.style);
+  });
+
+  test('unknown or missing settings fall back to the defaults', () {
+    final style = MovieStyle.fromJson(const {
+      'font': 'comicSans',
+      'size': 'huge',
+      'showCaptions': false,
+    });
+    expect(style.font, CaptionFont.sora);
+    expect(style.size, CaptionSize.medium);
+    expect(style.showCaptions, isFalse);
+    expect(style.showDates, isTrue);
+  });
+
+  test('there are ten caption fonts', () {
+    expect(CaptionFont.values, hasLength(10));
+  });
+
+  test('a clip is 4K by its long side', () {
+    final d = const LocalDate(2026, 1, 1);
+    expect(makeClip('a', d, width: 3840, height: 2160).is4K, isTrue);
+    expect(makeClip('b', d, width: 2160, height: 3840).is4K, isTrue);
+    expect(makeClip('c', d, width: 1920, height: 1080).is4K, isFalse);
+  });
+}

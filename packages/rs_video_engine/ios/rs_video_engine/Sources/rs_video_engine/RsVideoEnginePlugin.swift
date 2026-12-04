@@ -1,0 +1,213 @@
+import Flutter
+import UIKit
+
+/* *****************************************
+ *
+ * The plugin's front door: takes the app's calls on the "rs_video_engine"
+ * channel and hands each to the class that does the work. Every answer goes
+ * back on the main thread, as Flutter requires.
+ *
+ */
+public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
+  private let picker = LibraryPicker()
+  private let camera = CameraRecorder()
+  private let renderer = MovieRenderer()
+
+  ///
+  /// Registers the plugin on its channel when the app starts.
+  ///
+  public static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(
+      name: "rs_video_engine", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(RsVideoEnginePlugin(), channel: channel)
+  }
+
+  ///
+  /// Runs the asked-for method and answers with its result, or with a
+  /// FlutterError whose code says what went wrong.
+  ///
+  public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    let reply = Reply(result)
+    switch call.method {
+    case "pickFromLibrary":
+      Task { @MainActor in
+        let items = await picker.pick(tempDir: args.string("tempDir"))
+        reply.send(items)
+      }
+    case "record":
+      Task { @MainActor in
+        reply.send(await camera.record(tempDir: args.string("tempDir")))
+      }
+    case "inspect":
+      reply.run { try await MediaTools.inspect(URL(fileURLWithPath: args.string("path"))) }
+    case "filmstrip":
+      reply.run {
+        try await MediaTools.filmstrip(
+          URL(fileURLWithPath: args.string("path")),
+          count: args.int("count"),
+          dir: URL(fileURLWithPath: args.string("dir")))
+      }
+    case "cutVideo":
+      reply.run {
+        try await MediaTools.cutVideo(
+          source: URL(fileURLWithPath: args.string("source")),
+          startMs: args.int("startMs"),
+          lengthMs: args.int("lengthMs"),
+          dest: URL(fileURLWithPath: args.string("dest")),
+          thumbnail: URL(fileURLWithPath: args.string("thumbnail")))
+      }
+    case "photoToClip":
+      reply.run {
+        try await MediaTools.photoToClip(
+          source: URL(fileURLWithPath: args.string("source")),
+          lengthMs: args.int("lengthMs"),
+          dest: URL(fileURLWithPath: args.string("dest")),
+          thumbnail: URL(fileURLWithPath: args.string("thumbnail")))
+      }
+    case "saveToAlbum":
+      reply.run {
+        await PhotosAlbum.save(
+          URL(fileURLWithPath: args.string("path")), album: args.string("album"))
+      }
+    case "render":
+      reply.run {
+        try await self.renderer.render(RenderJob(args))
+        return nil
+      }
+    case "renderProgress":
+      result(Double(renderer.progress))
+    case "cancelRender":
+      renderer.cancel()
+      result(nil)
+    case "share":
+      Task { @MainActor in
+        Share.present(URL(fileURLWithPath: args.string("path")))
+        reply.send(nil)
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+/* *****************************************
+ *
+ * Sends one answer back to Flutter on the main thread, turning thrown
+ * errors into FlutterErrors.
+ *
+ */
+final class Reply: @unchecked Sendable {
+  private let result: FlutterResult
+
+  ///
+  /// Wraps Flutter's [result] callback.
+  ///
+  init(_ result: @escaping FlutterResult) {
+    self.result = result
+  }
+
+  ///
+  /// Sends [value] on the main thread.
+  ///
+  func send(_ value: Any?) {
+    DispatchQueue.main.async { self.result(value) }
+  }
+
+  ///
+  /// Runs [work] off the main thread and sends its value, or the error it
+  /// threw: "cancelled" for a stopped render, "failed" for anything else.
+  ///
+  func run(_ work: @escaping () async throws -> Any?) {
+    Task.detached {
+      do {
+        self.send(try await work())
+      } catch EngineError.cancelled {
+        self.send(FlutterError(code: "cancelled", message: nil, details: nil))
+      } catch {
+        self.send(
+          FlutterError(code: "failed", message: "\(error)", details: nil))
+      }
+    }
+  }
+}
+
+/* *****************************************
+ *
+ * What can go wrong in the engine, in words for the log.
+ *
+ */
+enum EngineError: Error {
+  case cancelled
+  case noVideoTrack
+  case unreadable(String)
+  case exportFailed(String)
+}
+
+/* *****************************************
+ *
+ * Reading typed values out of a call's arguments. A missing value reads
+ * as empty or zero, which then fails where it's used with a clear error.
+ *
+ */
+extension Dictionary where Key == String, Value == Any {
+  ///
+  /// The text under [key], or "" when missing.
+  ///
+  func string(_ key: String) -> String { self[key] as? String ?? "" }
+
+  ///
+  /// The whole number under [key], or 0 when missing.
+  ///
+  func int(_ key: String) -> Int { (self[key] as? NSNumber)?.intValue ?? 0 }
+
+  ///
+  /// The number under [key], or 0 when missing.
+  ///
+  func double(_ key: String) -> Double { (self[key] as? NSNumber)?.doubleValue ?? 0 }
+
+  ///
+  /// The true or false under [key], or false when missing.
+  ///
+  func bool(_ key: String) -> Bool { self[key] as? Bool ?? false }
+}
+
+/* *****************************************
+ *
+ * Finds the screen on top, to show the picker, camera and share sheet on.
+ *
+ */
+@MainActor
+enum TopScreen {
+  ///
+  /// The view controller currently showing, following any that are
+  /// presented on top of the window's root.
+  ///
+  static func controller() -> UIViewController? {
+    let window = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+      .first { $0.isKeyWindow }
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController { top = presented }
+    return top
+  }
+}
+
+/* *****************************************
+ *
+ * The phone's share sheet for a finished movie.
+ *
+ */
+@MainActor
+enum Share {
+  ///
+  /// Opens the share sheet for the file at [url].
+  ///
+  static func present(_ url: URL) {
+    guard let top = TopScreen.controller() else { return }
+    let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    sheet.popoverPresentationController?.sourceView = top.view
+    top.present(sheet, animated: true)
+  }
+}

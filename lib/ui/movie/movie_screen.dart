@@ -1,0 +1,286 @@
+import 'package:flutter/material.dart' hide Clip;
+
+import '../../domain/clip.dart';
+import '../../domain/movie.dart';
+import '../../domain/movie_rules.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../clips/add_clip_flow.dart';
+import '../clips/clip_screen.dart';
+import '../common/buttons.dart';
+import '../common/formats.dart';
+import '../common/title_bar.dart';
+import '../library_scope.dart';
+import '../theme.dart';
+import 'clip_grid.dart';
+import 'name_dialog.dart';
+import 'preview_screen.dart';
+import 'render_screen.dart';
+import 'style_sheet.dart';
+
+/* *****************************************
+ *
+ * One movie: its clips as tiles in playing order, ways to add, move and
+ * remove clips, its settings, the preview and rendering.
+ *
+ */
+class MovieScreen extends StatelessWidget {
+  ///
+  /// Creates the screen for the movie with [movieId].
+  ///
+  const MovieScreen({super.key, required this.movieId});
+
+  final String movieId;
+
+  ///
+  /// Asks for a new name and saves it.
+  ///
+  Future<void> _rename(BuildContext context, Movie movie) async {
+    final t = AppLocalizations.of(context);
+    final name = await showNameDialog(
+      context,
+      title: t.renameMovieTitle,
+      initial: movie.name,
+      confirm: t.save,
+    );
+    if (name == null || !context.mounted) return;
+    await LibraryScope.read(context).renameMovie(movie.id, name);
+  }
+
+  ///
+  /// Asks first, then deletes the movie and goes back. Its clips stay.
+  ///
+  Future<void> _delete(BuildContext context, Movie movie) async {
+    final t = AppLocalizations.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.deleteMovieTitle),
+        content: Text(t.deleteMovieBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: Text(t.delete),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !context.mounted) return;
+    final navigator = Navigator.of(context);
+    await LibraryScope.read(context).deleteMovie(movie.id);
+    navigator.pop();
+  }
+
+  ///
+  /// Shows what can be done with a tapped clip: edit it, or take it out of
+  /// this movie.
+  ///
+  Future<void> _clipActions(BuildContext context, Clip clip) async {
+    final t = AppLocalizations.of(context);
+    final controller = LibraryScope.read(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.edit_outlined,
+                  color: AppColors.violet,
+                ),
+                title: Text(t.editClip, style: AppText.body),
+                onTap: () => Navigator.of(context).pop('edit'),
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.remove_circle_outline,
+                  color: AppColors.danger,
+                ),
+                title: Text(t.removeFromMovie, style: AppText.body),
+                onTap: () => Navigator.of(context).pop('remove'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!context.mounted) return;
+    switch (choice) {
+      case 'edit':
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => ClipScreen(clipId: clip.id)),
+        );
+      case 'remove':
+        await controller.removeClipFromMovie(movieId, clip.id);
+    }
+  }
+
+  ///
+  /// Draws the bar, the grid of clips and the preview and render buttons.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final controller = LibraryScope.of(context);
+    final movie = controller.movieById(movieId);
+    if (movie == null) return const Scaffold();
+    final clips = controller.clipsOf(movie);
+    return Scaffold(
+      body: Column(
+        children: [
+          ScreenBar(
+            title: movie.name,
+            onTitleTap: () => _rename(context, movie),
+            actions: [
+              CircleIconButton(
+                icon: Icons.tune,
+                tooltip: t.movieSettings,
+                onPressed: () => showStyleSheet(context, movieId),
+              ),
+              PopupMenuButton<String>(
+                tooltip: t.moreActions,
+                icon: const Icon(Icons.more_horiz),
+                onSelected: (v) => v == 'rename'
+                    ? _rename(context, movie)
+                    : _delete(context, movie),
+                itemBuilder: (context) => [
+                  PopupMenuItem(value: 'rename', child: Text(t.renameMovie)),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      t.deleteMovie,
+                      style: const TextStyle(color: AppColors.danger),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Expanded(
+            child: ReorderableClipGrid(
+              clips: clips,
+              header: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  clips.isEmpty
+                      ? t.movieEmpty
+                      : '${t.movieSummary(clips.length, formatLength(totalDuration(clips)))} · ${t.dragHint}',
+                  style: AppText.small,
+                ),
+              ),
+              onReorder: (from, to) =>
+                  controller.moveClipInMovie(movieId, from, to),
+              onTap: (clip) => _clipActions(context, clip),
+              addTile: _AddTile(
+                label: t.addClips,
+                onTap: () => showAddClipSheet(context, intoMovieId: movieId),
+              ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: PrimaryButton(
+                    label: t.preview,
+                    icon: Icons.play_arrow,
+                    dark: true,
+                    small: true,
+                    onPressed: clips.isEmpty
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PreviewScreen(movieId: movieId),
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: PrimaryButton(
+                    label: t.render,
+                    icon: Icons.movie_creation_outlined,
+                    small: true,
+                    onPressed: clips.isEmpty
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => RenderScreen(movieId: movieId),
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * The "+" tile after the last clip.
+ *
+ */
+class _AddTile extends StatelessWidget {
+  ///
+  /// Creates the tile.
+  ///
+  const _AddTile({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  ///
+  /// Draws a lavender tile with a plus and the label.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.lavender,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: AppColors.lavenderBorder),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.add, color: AppColors.violet, size: 32),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: AppText.label.copyWith(
+                    fontSize: 11,
+                    color: AppColors.violet,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

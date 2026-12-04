@@ -1,0 +1,230 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart' hide Clip;
+
+import '../../domain/clip.dart';
+import '../common/clip_tile.dart';
+import '../theme.dart';
+
+/* *****************************************
+ *
+ * A movie's clips as a grid of numbered tiles, like the camera roll, that
+ * can be put in a new order by touching and holding a tile and dragging
+ * it. The other tiles move aside while it's dragged, and the grid scrolls
+ * when the finger nears its top or bottom edge.
+ *
+ */
+class ReorderableClipGrid extends StatefulWidget {
+  ///
+  /// Creates the grid. [onReorder] gets the clip's old and new position
+  /// once it is dropped. [addTile] is shown after the last clip.
+  ///
+  const ReorderableClipGrid({
+    super.key,
+    required this.clips,
+    required this.onReorder,
+    required this.onTap,
+    required this.addTile,
+    this.header,
+  });
+
+  final List<Clip> clips;
+  final void Function(int from, int to) onReorder;
+  final void Function(Clip clip) onTap;
+  final Widget addTile;
+  final Widget? header;
+
+  ///
+  /// Creates the state that holds the order while a tile is dragged.
+  ///
+  @override
+  State<ReorderableClipGrid> createState() => _ReorderableClipGridState();
+}
+
+/* *****************************************
+ *
+ * Moves tiles around live during a drag and reports the final move once.
+ *
+ */
+class _ReorderableClipGridState extends State<ReorderableClipGrid> {
+  static const _columns = 3;
+  static const _spacing = 4.0;
+  static const _padding = 12.0;
+
+  final _scroll = ScrollController();
+  final _gridKey = GlobalKey();
+  Timer? _autoScroll;
+
+  /// The order shown while dragging; null when nothing is being dragged.
+  List<Clip>? _dragOrder;
+  int? _dragFrom;
+  String? _draggedId;
+
+  List<Clip> get _shown => _dragOrder ?? widget.clips;
+
+  ///
+  /// Stops scrolling and frees the scroll controller.
+  ///
+  @override
+  void dispose() {
+    _autoScroll?.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  ///
+  /// Starts a drag of [clip]: remembers where it started.
+  ///
+  void _start(Clip clip) {
+    setState(() {
+      _dragOrder = [...widget.clips];
+      _dragFrom = widget.clips.indexWhere((c) => c.id == clip.id);
+      _draggedId = clip.id;
+    });
+  }
+
+  ///
+  /// Moves the dragged tile to the place of the tile at [index].
+  ///
+  void _hover(int index) {
+    final order = _dragOrder;
+    if (order == null) return;
+    final from = order.indexWhere((c) => c.id == _draggedId);
+    if (from == index || from < 0) return;
+    setState(() {
+      final clip = order.removeAt(from);
+      order.insert(index, clip);
+    });
+  }
+
+  ///
+  /// Ends the drag and reports the move, if the tile ended up elsewhere.
+  ///
+  void _end() {
+    _autoScroll?.cancel();
+    final order = _dragOrder;
+    final from = _dragFrom;
+    setState(() {
+      _dragOrder = null;
+      _dragFrom = null;
+      _draggedId = null;
+    });
+    if (order == null || from == null) return;
+    final to = order.indexWhere((c) => c.id == widget.clips[from].id);
+    if (to >= 0 && to != from) widget.onReorder(from, to);
+  }
+
+  ///
+  /// Scrolls the grid while the finger is near its top or bottom edge.
+  ///
+  void _edgeScroll(Offset global) {
+    final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final local = box.globalToLocal(global);
+    const edge = 72.0;
+    double speed = 0;
+    if (local.dy < edge) speed = -(edge - local.dy) / 3;
+    if (local.dy > box.size.height - edge) {
+      speed = (local.dy - (box.size.height - edge)) / 3;
+    }
+    _autoScroll?.cancel();
+    if (speed == 0) return;
+    _autoScroll = Timer.periodic(const Duration(milliseconds: 16), (_) {
+      if (!_scroll.hasClients) return;
+      final p = _scroll.position;
+      _scroll.jumpTo(
+        (p.pixels + speed).clamp(p.minScrollExtent, p.maxScrollExtent),
+      );
+    });
+  }
+
+  ///
+  /// Draws the header, the tiles and the add tile.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final clips = _shown;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final tile =
+            (box.maxWidth - 2 * _padding - (_columns - 1) * _spacing) /
+            _columns;
+        return CustomScrollView(
+          key: _gridKey,
+          controller: _scroll,
+          slivers: [
+            if (widget.header != null) SliverToBoxAdapter(child: widget.header),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                _padding,
+                4,
+                _padding,
+                _padding,
+              ),
+              sliver: SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: _columns,
+                  mainAxisSpacing: _spacing,
+                  crossAxisSpacing: _spacing,
+                ),
+                itemCount: clips.length + 1,
+                // Lets a tile keep its state while it moves, so the drag that
+                // started on it isn't lost.
+                findChildIndexCallback: (key) {
+                  final i = clips.indexWhere((c) => ValueKey(c.id) == key);
+                  return i < 0 ? null : i;
+                },
+                itemBuilder: (context, i) => i == clips.length
+                    ? widget.addTile
+                    : _draggableTile(clips[i], i, tile),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  ///
+  /// One tile that can be dragged, and that makes room when another tile
+  /// is dragged over it.
+  ///
+  Widget _draggableTile(Clip clip, int index, double size) {
+    final tile = ClipTile(
+      clip: clip,
+      number: index + 1,
+      onTap: () => widget.onTap(clip),
+    );
+    return DragTarget<String>(
+      key: ValueKey(clip.id),
+      onWillAcceptWithDetails: (_) {
+        _hover(index);
+        return true;
+      },
+      onAcceptWithDetails: (_) => _end(),
+      builder: (context, _, _) => LongPressDraggable<String>(
+        data: clip.id,
+        onDragStarted: () => _start(clip),
+        onDragUpdate: (d) => _edgeScroll(d.globalPosition),
+        onDragEnd: (_) => _end(),
+        feedback: SizedBox.square(
+          dimension: size * 1.08,
+          child: Material(
+            color: AppColors.screen,
+            elevation: 8,
+            borderRadius: BorderRadius.circular(8),
+            child: ClipTile(clip: clip, number: index + 1),
+          ),
+        ),
+        childWhenDragging: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.lavender,
+            border: Border.all(color: AppColors.violet, width: 2),
+            borderRadius: BorderRadius.circular(6),
+          ),
+        ),
+        child: tile,
+      ),
+    );
+  }
+}

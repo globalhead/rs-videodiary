@@ -1,0 +1,333 @@
+import 'package:flutter/material.dart' hide Clip;
+
+import '../../domain/caption_font.dart';
+import '../../domain/clip.dart';
+import '../../domain/local_date.dart';
+import '../../domain/movie.dart';
+import '../../domain/movie_rules.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../common/clip_tile.dart';
+import '../library_scope.dart';
+import '../overlay/caption_layout.dart';
+import '../theme.dart';
+
+///
+/// Opens the movie's settings as a tall sheet. Every change is saved
+/// straight away.
+///
+Future<void> showStyleSheet(BuildContext context, String movieId) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.85,
+      maxChildSize: 0.95,
+      builder: (context, scroll) =>
+          _StyleSheet(movieId: movieId, scroll: scroll),
+    ),
+  );
+}
+
+/* *****************************************
+ *
+ * The movie's settings: a small preview of the first clip with its text,
+ * the switches for dates, captions and sound, position, size, font and
+ * quality.
+ *
+ */
+class _StyleSheet extends StatelessWidget {
+  ///
+  /// Creates the sheet for the movie with [movieId].
+  ///
+  const _StyleSheet({required this.movieId, required this.scroll});
+
+  final String movieId;
+  final ScrollController scroll;
+
+  ///
+  /// Draws every setting; each change saves at once.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final controller = LibraryScope.of(context);
+    final movie = controller.movieById(movieId);
+    if (movie == null) return const SizedBox.shrink();
+    final style = movie.style;
+    final clips = controller.clipsOf(movie);
+    final qualities = availableQualities(clips);
+    final sample = _sampleClip(clips, controller.today, t.sampleCaption);
+    void set(MovieStyle s) => controller.setStyle(movieId, s);
+
+    return ListView(
+      controller: scroll,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+      children: [
+        Text(t.movieSettings, style: AppText.title.copyWith(fontSize: 18)),
+        const SizedBox(height: 12),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: ColoredBox(
+              color: AppColors.screen,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (clips.isNotEmpty) _FittedThumbnail(clip: clips.first),
+                  CaptionOverlay(
+                    clip: sample,
+                    style: style,
+                    localeName: controller.localeName,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _switch(t.showDates, style.showDates, (v) {
+          set(style.copyWith(showDates: v));
+        }),
+        _switch(t.showCaptions, style.showCaptions, (v) {
+          set(style.copyWith(showCaptions: v));
+        }),
+        _switch(t.sound, style.sound, (v) => set(style.copyWith(sound: v))),
+        const SizedBox(height: 12),
+        _heading(t.position),
+        _segments<CaptionPosition>(
+          value: style.position,
+          options: {
+            CaptionPosition.top: t.positionTop,
+            CaptionPosition.middle: t.positionMiddle,
+            CaptionPosition.bottom: t.positionBottom,
+          },
+          onChanged: (v) => set(style.copyWith(position: v)),
+        ),
+        const SizedBox(height: 16),
+        _heading(t.size),
+        _segments<CaptionSize>(
+          value: style.size,
+          options: {
+            CaptionSize.small: t.sizeSmall,
+            CaptionSize.medium: t.sizeMedium,
+            CaptionSize.large: t.sizeLarge,
+          },
+          onChanged: (v) => set(style.copyWith(size: v)),
+        ),
+        const SizedBox(height: 16),
+        _heading(t.quality),
+        _segments<MovieQuality>(
+          value: effectiveQuality(style, clips),
+          options: {
+            MovieQuality.hd720: '720p',
+            MovieQuality.hd1080: '1080p',
+            MovieQuality.uhd4K: '4K',
+          },
+          enabled: qualities.toSet(),
+          onChanged: (v) => set(style.copyWith(quality: v)),
+        ),
+        if (!qualities.contains(MovieQuality.uhd4K))
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(t.only4K, style: AppText.small),
+          ),
+        const SizedBox(height: 16),
+        _heading(t.font),
+        for (final font in CaptionFont.values)
+          _FontRow(
+            font: font,
+            sample: t.sampleCaption,
+            selected: font == style.font,
+            onTap: () => set(style.copyWith(font: font)),
+          ),
+      ],
+    );
+  }
+
+  ///
+  /// The clip the preview shows text for: the first clip, with a sample
+  /// caption when it has none, so the caption settings can be seen.
+  ///
+  static Clip _sampleClip(List<Clip> clips, LocalDate today, String caption) {
+    if (clips.isNotEmpty) {
+      final first = clips.first;
+      return first.caption.isEmpty ? first.copyWith(caption: caption) : first;
+    }
+    return Clip(
+      id: 'sample',
+      fileName: '',
+      thumbnailName: '',
+      date: today,
+      duration: const Duration(seconds: 1),
+      width: 1920,
+      height: 1080,
+      hasAudio: false,
+      source: ClipSource.video,
+      addedAt: DateTime(2000),
+      caption: caption,
+    );
+  }
+
+  ///
+  /// A setting's name above its choices.
+  ///
+  Widget _heading(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(text, style: AppText.title),
+  );
+
+  ///
+  /// A row with a label and a switch.
+  ///
+  Widget _switch(String label, bool value, ValueChanged<bool> onChanged) =>
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(label, style: AppText.body),
+        value: value,
+        onChanged: onChanged,
+      );
+
+  ///
+  /// A row of choices, one of them picked. Choices not in [enabled] are
+  /// greyed out.
+  ///
+  Widget _segments<T>({
+    required T value,
+    required Map<T, String> options,
+    required ValueChanged<T> onChanged,
+    Set<T>? enabled,
+  }) => SizedBox(
+    width: double.infinity,
+    child: SegmentedButton<T>(
+      showSelectedIcon: false,
+      segments: [
+        for (final e in options.entries)
+          ButtonSegment<T>(
+            value: e.key,
+            label: Text(e.value),
+            enabled: enabled?.contains(e.key) ?? true,
+          ),
+      ],
+      selected: {value},
+      onSelectionChanged: (s) => onChanged(s.first),
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: AppColors.violet,
+        selectedForegroundColor: AppColors.white,
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.lavenderBorder),
+        textStyle: AppText.smallStrong,
+      ),
+    ),
+  );
+}
+
+/* *****************************************
+ *
+ * A clip's thumbnail shown whole inside the 16:9 frame, with black bars,
+ * the way the movie shows it.
+ *
+ */
+class _FittedThumbnail extends StatelessWidget {
+  ///
+  /// Creates the picture for [clip].
+  ///
+  const _FittedThumbnail({required this.clip});
+
+  final Clip clip;
+
+  ///
+  /// Draws the thumbnail at the clip's own shape, centred.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: AspectRatio(
+        aspectRatio: clip.width / clip.height,
+        child: ClipThumbnail(clip: clip),
+      ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * One font in the list, its name written in that font.
+ *
+ */
+class _FontRow extends StatelessWidget {
+  ///
+  /// Creates the row for [font].
+  ///
+  const _FontRow({
+    required this.font,
+    required this.sample,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final CaptionFont font;
+  final String sample;
+  final bool selected;
+  final VoidCallback onTap;
+
+  ///
+  /// Draws the font's name in the font and a tick when it's the chosen one.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: selected ? AppColors.lavender : AppColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: selected ? AppColors.violet : AppColors.border,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        font.displayName,
+                        style: TextStyle(
+                          fontFamily: font.family,
+                          fontWeight: font.weight == null
+                              ? null
+                              : FontWeight.values[font.weight! ~/ 100 - 1],
+                          fontSize: 20,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      Text(
+                        sample,
+                        style: TextStyle(
+                          fontFamily: font.family,
+                          fontSize: 14,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected)
+                  const Icon(Icons.check_circle, color: AppColors.violet),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
