@@ -1,72 +1,88 @@
 # From GitHub to TestFlight
 
-TestFlight builds are made in Xcode Cloud, like the other RS apps. You do
-steps 1 to 4 once. After that, every push to `main` makes a new build, and
-it shows up in the TestFlight app on your iPhone.
+There are two ways to get a build into TestFlight. Both need the app in App
+Store Connect (step 1 below).
+
+- **From any computer** (Windows too): GitHub builds the app on one of its
+  Macs (`.github/workflows/ios.yml`) and uploads it. This is the way in use.
+- **Xcode Cloud**, like the other RS apps: needs a Mac once, to create the
+  workflow in Xcode (see the end of this page).
 
 The signing team (`55HNZ75M7Y`), the bundle identifier
-(`com.globalhead.rsvideodiary`), the app icon, the encryption answer and the
-Xcode Cloud script (`ios/ci_scripts/ci_post_clone.sh`) are already in the
-project.
+(`com.globalhead.rsvideodiary`), the app icon and the encryption answer are
+already in the project.
 
-## 1. Build it once on your Mac
+## 1. Make the app in Apple's web pages
 
-The Swift video code has never been compiled, so build it on the Mac first.
-Errors are much quicker to fix there than in Xcode Cloud.
+1. **developer.apple.com → Account → Certificates, Identifiers & Profiles →
+   Identifiers → +**. Choose **App IDs**, then **App**. Description
+   `RS Video Diary`, **Explicit** Bundle ID `com.globalhead.rsvideodiary`.
+   Tick no capabilities. **Continue → Register**.
+2. **appstoreconnect.apple.com → Apps → + → New App.** Platform **iOS**,
+   primary language **English (U.S.)**, the bundle ID from above, SKU
+   `rsvideodiary`, user access **Full Access**. The name can be at most 30
+   characters ("Ridiculously Simple Video Diary" has 31). It can be changed
+   until the first release.
 
-```sh
-git pull
-./scripts/install_git_hooks.sh
-flutter pub get
-open ios/Runner.xcworkspace
-```
+## 2. Give GitHub an upload key
 
-In Xcode, pick your iPhone as the run destination and press **Run**
-(⌘R). If Xcode asks about signing, choose your team under **Runner →
-Signing & Capabilities**. If it reports errors, copy them to Claude.
+1. **App Store Connect → Users and Access → Integrations → App Store Connect
+   API → Team Keys → +** (the first time, the Account Holder has to click
+   **Request Access** once).
+2. Name `GitHub uploads`, access **Admin**. Admin is needed: only then may
+   the key use Apple's cloud signing, so no certificates have to be made by
+   hand.
+3. **Download** the key (`AuthKey_XXXXXXXXXX.p8`). Apple lets you download it
+   only once. Note the **Key ID** next to it and the **Issuer ID** above the
+   list.
+4. **GitHub → globalhead/rs-videodiary → Settings → Secrets and variables →
+   Actions → New repository secret**, three times:
+   - `ASC_KEY_ID`: the Key ID.
+   - `ASC_ISSUER_ID`: the Issuer ID.
+   - `ASC_KEY_P8`: open the `.p8` file in Notepad and paste all of it,
+     including the `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE
+     KEY-----` lines.
 
-When it runs, try one round: add a clip from Photos, make a movie, preview
-it and render it.
+Never paste the key into a chat. Keep the `.p8` file somewhere safe, or
+delete it once the secret is saved; a new key can be made at any time.
 
-## 2. Make the app in App Store Connect
+## 3. Build and upload
 
-1. Open App Store Connect → **Apps** → **+** → **New App**.
-2. Platform **iOS**, primary language **English (U.S.)**.
-3. Bundle ID: **com.globalhead.rsvideodiary**. If it isn't in the list,
-   step 1 hasn't registered it yet: build once with automatic signing, or
-   add it under Certificates, Identifiers & Profiles → Identifiers.
-4. SKU: `rsvideodiary`.
-5. Name: at most **30 characters**. "Ridiculously Simple Video Diary" has 31,
-   so it doesn't fit. The name can be changed until the first release.
+Every push to `main` builds the app and uploads it. To start one by hand:
+**GitHub → Actions → iOS → Run workflow** on `main`. Pushes to other
+branches only build, which checks that the Swift code compiles.
 
-## 3. Create the Xcode Cloud workflow
+A build takes about 15 minutes. After the upload, Apple processes it for
+another 5 to 30 minutes; you get an email when it's ready.
 
-1. In Xcode: **Product → Xcode Cloud → Create Workflow…**, choose the
-   **Runner** app.
-2. Let Xcode Cloud reach the GitHub repository `globalhead/rs-videodiary`
-   when it asks.
-3. **Start condition:** branch changes on `main`.
-4. **Environment:** Xcode **Latest Release**. Uploads need the newest SDK,
-   which only Xcode Cloud has; the Mac's Xcode 16.3 is only for step 1.
-5. **Actions:** Archive, platform iOS, deployment preparation
-   **TestFlight (Internal Testing Only)**.
-6. **Post-actions:** TestFlight Internal Testing, with a group that
-   includes you.
+## 4. Install it with TestFlight
 
-## 4. Install it
+1. **App Store Connect → the app → TestFlight → Internal Testing → +**: make
+   a group, for example `Me`, and add yourself.
+2. Install **TestFlight** from the App Store on the iPhone and sign in with
+   the same Apple Account. The invitation shows up there; tap **Install**.
 
-1. Push to `main` (or start the workflow by hand). The pre-push hook bumps
-   the version and stops the first push on purpose; push again.
-2. When the build is done, it appears in App Store Connect → TestFlight.
-   Internal testers need no review.
-3. Open the TestFlight app on the iPhone and install **Video Diary**.
+Internal testers need no review. New builds land in the same group.
 
 ## If something goes wrong
 
-- **The build fails in `ci_post_clone.sh`:** the Flutter download or
-  `flutter pub get` failed. Start the build again; Xcode Cloud's network
-  sometimes drops.
-- **"No profiles for com.globalhead.rsvideodiary":** the bundle ID isn't
-  registered (step 2.3), or the app record doesn't exist yet.
-- **Swift errors only in Xcode Cloud, not on the Mac:** Xcode Cloud uses a
-  newer Swift. Paste the error to Claude.
+- **"Sign and upload" fails with a cloud signing permission error:** the key
+  isn't Admin. Make a new Admin key and replace the three secrets.
+- **"No suitable application records were found":** the app record from
+  step 1.2 is missing, or its bundle ID differs.
+- **"The bundle version must be higher":** a build with that number exists
+  already. Run the workflow again; the run number grows.
+- **The upload step was skipped:** the secrets aren't set, or the run wasn't
+  on `main`.
+
+## Later, with a Mac: Xcode Cloud
+
+1. `git pull`, `./scripts/install_git_hooks.sh`, `flutter pub get`,
+   `open ios/Runner.xcworkspace`.
+2. **Product → Xcode Cloud → Create Workflow…** for **Runner**. Start
+   condition: changes on `main`. Environment: Xcode **Latest Release**.
+   Action: Archive for iOS, **TestFlight (Internal Testing Only)**.
+   Post-action: TestFlight Internal Testing with your group.
+3. Then switch off the upload in `.github/workflows/ios.yml`, or every push
+   to `main` uploads twice. Xcode Cloud numbers its builds from 1 again, so
+   bump the version first (`scripts/bump_version.sh`).
