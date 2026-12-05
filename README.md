@@ -69,7 +69,7 @@ lib/
   l10n/                   English and German texts
 packages/rs_video_engine/ the Swift video engine (AVFoundation)
 assets/fonts/             Sora, and the ten caption fonts with licences
-docs/                     the plan
+docs/                     the plan, and the TestFlight setup
 test/                     unit and screen tests
 ```
 
