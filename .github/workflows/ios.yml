@@ -1,0 +1,77 @@
+# Builds the iPhone app on a GitHub-hosted Mac, and on main uploads it to
+# TestFlight. This is the way to release without a Mac at hand; Xcode
+# Cloud (ios/ci_scripts/) can take over later.
+#
+# Every push builds the app without signing, which also compiles the Swift
+# video engine. On main, or when started by hand, the build is then signed
+# by Apple's cloud signing and uploaded. That needs three repository
+# secrets from an App Store Connect team API key with the Admin role:
+# ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (the whole .p8 file). Without
+# them the upload is skipped. See docs/testflight.md.
+name: iOS
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # macOS 26 comes with Xcode 26; App Store uploads need its SDK.
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      UPLOAD: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.8
+          channel: stable
+          cache: true
+      - run: xcodebuild -version
+      - run: flutter pub get
+
+      # Build numbers must grow with every upload; the run number does.
+      - name: Build without signing
+        run: flutter build ipa --release --no-codesign --build-number=${{ github.run_number }}
+
+      - name: Sign and upload to TestFlight
+        if: env.UPLOAD == 'true' && env.ASC_KEY_ID != ''
+        run: |
+          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>55HNZ75M7Y</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          rm -f "$key"
+
+      - name: Say why nothing was uploaded
+        if: env.UPLOAD == 'true' && env.ASC_KEY_ID == ''
+        run: echo "::notice::Built, but not uploaded; the App Store Connect secrets aren't set. See docs/testflight.md."
