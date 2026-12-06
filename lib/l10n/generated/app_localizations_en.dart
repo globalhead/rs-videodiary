@@ -67,6 +67,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fromCamera => 'Camera';
 
   @override
+  String cutCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cut $count clips',
+      one: 'Cut 1 clip',
+      zero: 'Choose videos or photos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get copyingOriginals => 'Getting your videos and photos…';
+
+  @override
+  String get copyOriginalsFailed =>
+      'Those couldn\'t be read. Try again, or pick others.';
+
+  @override
+  String get limitedAccess => 'The app sees only the photos you chose.';
+
+  @override
+  String get chooseMore => 'Choose more';
+
+  @override
+  String get noAccessTitle => 'Allow access to Photos';
+
+  @override
+  String get noAccessBody =>
+      'To show your videos and photos by day, and mark the ones this movie already uses, the app needs to read Photos. It never changes your originals.';
+
+  @override
+  String get openSettings => 'Open Settings';
+
+  @override
+  String get useSystemPicker => 'Pick without access';
+
+  @override
+  String get photosEmpty => 'No videos or photos to show.';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get noDate => 'No date';
+
+  @override
+  String get usedHere => 'Used';
+
+  @override
+  String get kindVideo => 'Video';
+
+  @override
+  String get kindLivePhoto => 'Live Photo';
+
+  @override
+  String get kindPhoto => 'Photo';
+
+  @override
   String get addClips => 'Add clips';
 
   @override

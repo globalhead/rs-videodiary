@@ -67,6 +67,69 @@ class AppLocalizationsDe extends AppLocalizations {
   String get fromCamera => 'Kamera';
 
   @override
+  String cutCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Clips schneiden',
+      one: '1 Clip schneiden',
+      zero: 'Videos oder Fotos wählen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get copyingOriginals => 'Videos und Fotos werden geholt …';
+
+  @override
+  String get copyOriginalsFailed =>
+      'Die konnten nicht gelesen werden. Versuch es noch mal oder wähle andere.';
+
+  @override
+  String get limitedAccess =>
+      'Die App sieht nur die Fotos, die du ausgewählt hast.';
+
+  @override
+  String get chooseMore => 'Mehr auswählen';
+
+  @override
+  String get noAccessTitle => 'Zugriff auf Fotos erlauben';
+
+  @override
+  String get noAccessBody =>
+      'Um deine Videos und Fotos nach Tagen zu zeigen und die zu markieren, die dieser Film schon nutzt, muss die App Fotos lesen dürfen. Deine Originale ändert sie nie.';
+
+  @override
+  String get openSettings => 'Einstellungen öffnen';
+
+  @override
+  String get useSystemPicker => 'Ohne Zugriff auswählen';
+
+  @override
+  String get photosEmpty => 'Keine Videos oder Fotos zum Anzeigen.';
+
+  @override
+  String get today => 'Heute';
+
+  @override
+  String get yesterday => 'Gestern';
+
+  @override
+  String get noDate => 'Ohne Datum';
+
+  @override
+  String get usedHere => 'Benutzt';
+
+  @override
+  String get kindVideo => 'Video';
+
+  @override
+  String get kindLivePhoto => 'Live Photo';
+
+  @override
+  String get kindPhoto => 'Foto';
+
+  @override
   String get addClips => 'Clips hinzufügen';
 
   @override

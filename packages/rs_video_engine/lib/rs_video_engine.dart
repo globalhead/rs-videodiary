@@ -50,6 +50,69 @@ class PickedMedia {
 
 /* *****************************************
  *
+ * How much of the Photos library the app may read: all of it, only the
+ * items the user chose, nothing, or not asked yet.
+ *
+ */
+enum PhotosAccess { full, limited, denied, notDetermined }
+
+/* *****************************************
+ *
+ * What an item in the Photos library is, for the app's picker.
+ *
+ */
+enum OriginalKind { video, live, photo }
+
+/* *****************************************
+ *
+ * One video or photo in the Photos library, as the app's picker lists it.
+ * Nothing is copied until it's picked.
+ *
+ */
+class Original {
+  ///
+  /// Creates the item.
+  ///
+  const Original({
+    required this.id,
+    required this.kind,
+    this.takenAt,
+    this.duration,
+  });
+
+  ///
+  /// Reads what the iPhone side sends back for one item.
+  ///
+  factory Original.fromMap(Map<Object?, Object?> map) => Original(
+    id: map['id']! as String,
+    kind: switch (map['kind']) {
+      'video' => OriginalKind.video,
+      'live' => OriginalKind.live,
+      _ => OriginalKind.photo,
+    },
+    takenAt: switch (map['takenAt']) {
+      final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
+      _ => null,
+    },
+    duration: switch (map['durationMs']) {
+      final int ms => Duration(milliseconds: ms),
+      _ => null,
+    },
+  );
+
+  /// The Photos library's id for the item.
+  final String id;
+  final OriginalKind kind;
+
+  /// When it was taken, if Photos knows.
+  final DateTime? takenAt;
+
+  /// A video's length; null for photos.
+  final Duration? duration;
+}
+
+/* *****************************************
+ *
  * A video's length, its picture size the way it's shown (turned upright),
  * and whether it has sound.
  *
@@ -169,10 +232,54 @@ class RenderCancelled implements Exception {
  */
 abstract class VideoEngine {
   ///
-  /// Opens the Photos picker for videos, Live Photos and photos, and copies
-  /// what was chosen into [tempDir]. Empty when nothing was picked.
+  /// Opens the system Photos picker for videos, Live Photos and photos,
+  /// and copies what was chosen into [tempDir]. Empty when nothing was
+  /// picked. Needs no Photos access; used when the app may not read the
+  /// library.
   ///
   Future<List<PickedMedia>> pickFromLibrary({required String tempDir});
+
+  ///
+  /// How much of the Photos library the app may read now.
+  ///
+  Future<PhotosAccess> photosAccess();
+
+  ///
+  /// Asks for Photos access (the system asks only once) and returns the
+  /// answer.
+  ///
+  Future<PhotosAccess> requestPhotosAccess();
+
+  ///
+  /// The videos and photos the app may see, newest first.
+  ///
+  Future<List<Original>> listOriginals();
+
+  ///
+  /// A square JPEG thumbnail of about [size] pixels for the item [id], or
+  /// null when it can't be read.
+  ///
+  Future<Uint8List?> thumbnail(String id, {required int size});
+
+  ///
+  /// Copies the items [ids] into [tempDir], in that order, ready to be
+  /// cut. Items that can't be read are left out.
+  ///
+  Future<List<PickedMedia>> copyOriginals(
+    List<String> ids, {
+    required String tempDir,
+  });
+
+  ///
+  /// Opens the system screen for choosing which photos the app may see,
+  /// and waits until it closes. Only useful with limited access.
+  ///
+  Future<void> choosePhotos();
+
+  ///
+  /// Opens the app's page in the Settings app.
+  ///
+  Future<void> openSettings();
 
   ///
   /// Opens the camera to record a video and copies it into [tempDir]. Null
@@ -275,6 +382,81 @@ class MethodChannelVideoEngine implements VideoEngine {
         PickedMedia.fromMap(item),
     ];
   }
+
+  ///
+  /// Asks the Swift side what Photos access the app has.
+  ///
+  @override
+  Future<PhotosAccess> photosAccess() async =>
+      _access(await _channel.invokeMethod<String>('photosAccess'));
+
+  ///
+  /// Asks the Swift side to ask for Photos access.
+  ///
+  @override
+  Future<PhotosAccess> requestPhotosAccess() async =>
+      _access(await _channel.invokeMethod<String>('requestPhotosAccess'));
+
+  ///
+  /// Asks the Swift side for the list of videos and photos.
+  ///
+  @override
+  Future<List<Original>> listOriginals() async {
+    final items = await _channel.invokeListMethod<Map<Object?, Object?>>(
+      'listOriginals',
+    );
+    return [
+      for (final item in items ?? const <Map<Object?, Object?>>[])
+        Original.fromMap(item),
+    ];
+  }
+
+  ///
+  /// Asks the Swift side for one thumbnail.
+  ///
+  @override
+  Future<Uint8List?> thumbnail(String id, {required int size}) =>
+      _channel.invokeMethod<Uint8List>('thumbnail', {'id': id, 'size': size});
+
+  ///
+  /// Asks the Swift side to copy the picked items.
+  ///
+  @override
+  Future<List<PickedMedia>> copyOriginals(
+    List<String> ids, {
+    required String tempDir,
+  }) async {
+    final items = await _channel.invokeListMethod<Map<Object?, Object?>>(
+      'copyOriginals',
+      {'ids': ids, 'tempDir': tempDir},
+    );
+    return [
+      for (final item in items ?? const <Map<Object?, Object?>>[])
+        PickedMedia.fromMap(item),
+    ];
+  }
+
+  ///
+  /// Asks the Swift side for the "choose photos" screen.
+  ///
+  @override
+  Future<void> choosePhotos() => _channel.invokeMethod<void>('choosePhotos');
+
+  ///
+  /// Asks the Swift side to open Settings.
+  ///
+  @override
+  Future<void> openSettings() => _channel.invokeMethod<void>('openSettings');
+
+  ///
+  /// The access word from the Swift side as a [PhotosAccess].
+  ///
+  static PhotosAccess _access(String? word) => switch (word) {
+    'full' => PhotosAccess.full,
+    'limited' => PhotosAccess.limited,
+    'notDetermined' => PhotosAccess.notDetermined,
+    _ => PhotosAccess.denied,
+  };
 
   ///
   /// Asks the Swift side for the camera.

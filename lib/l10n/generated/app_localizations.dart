@@ -188,6 +188,108 @@ abstract class AppLocalizations {
   /// **'Camera'**
   String get fromCamera;
 
+  /// No description provided for @cutCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Choose videos or photos} =1{Cut 1 clip} other{Cut {count} clips}}'**
+  String cutCount(int count);
+
+  /// No description provided for @copyingOriginals.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting your videos and photos…'**
+  String get copyingOriginals;
+
+  /// No description provided for @copyOriginalsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Those couldn\'t be read. Try again, or pick others.'**
+  String get copyOriginalsFailed;
+
+  /// No description provided for @limitedAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'The app sees only the photos you chose.'**
+  String get limitedAccess;
+
+  /// No description provided for @chooseMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose more'**
+  String get chooseMore;
+
+  /// No description provided for @noAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access to Photos'**
+  String get noAccessTitle;
+
+  /// No description provided for @noAccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To show your videos and photos by day, and mark the ones this movie already uses, the app needs to read Photos. It never changes your originals.'**
+  String get noAccessBody;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get openSettings;
+
+  /// No description provided for @useSystemPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick without access'**
+  String get useSystemPicker;
+
+  /// No description provided for @photosEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No videos or photos to show.'**
+  String get photosEmpty;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// No description provided for @noDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get noDate;
+
+  /// Mark on a picker tile whose original this movie already uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get usedHere;
+
+  /// No description provided for @kindVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get kindVideo;
+
+  /// No description provided for @kindLivePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Photo'**
+  String get kindLivePhoto;
+
+  /// No description provided for @kindPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get kindPhoto;
+
   /// No description provided for @addClips.
   ///
   /// In en, this message translates to:

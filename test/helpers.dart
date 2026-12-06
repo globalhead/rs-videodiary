@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:rs_video_engine/rs_video_engine.dart';
 import 'package:rs_videodiary/data/folders.dart';
@@ -62,6 +63,69 @@ class FakeVideoEngine implements VideoEngine {
     calls.add('pickFromLibrary');
     return picked;
   }
+
+  /// What the app's own picker sees.
+  PhotosAccess access = PhotosAccess.full;
+  PhotosAccess accessAfterAsking = PhotosAccess.full;
+  List<Original> originals = const [];
+
+  ///
+  /// Returns [access].
+  ///
+  @override
+  Future<PhotosAccess> photosAccess() async => access;
+
+  ///
+  /// Gives [accessAfterAsking].
+  ///
+  @override
+  Future<PhotosAccess> requestPhotosAccess() async {
+    calls.add('requestPhotosAccess');
+    return access = accessAfterAsking;
+  }
+
+  ///
+  /// Returns [originals].
+  ///
+  @override
+  Future<List<Original>> listOriginals() async => originals;
+
+  ///
+  /// Has no pictures.
+  ///
+  @override
+  Future<Uint8List?> thumbnail(String id, {required int size}) async => null;
+
+  ///
+  /// Writes a placeholder file per id and describes it as a video.
+  ///
+  @override
+  Future<List<PickedMedia>> copyOriginals(
+    List<String> ids, {
+    required String tempDir,
+  }) async {
+    calls.add('copyOriginals ${ids.join(',')}');
+    return [
+      for (final id in ids)
+        PickedMedia(
+          path: '$tempDir/$id.mov',
+          kind: MediaKind.video,
+          originalId: id,
+        ),
+    ];
+  }
+
+  ///
+  /// Remembers the call.
+  ///
+  @override
+  Future<void> choosePhotos() async => calls.add('choosePhotos');
+
+  ///
+  /// Remembers the call.
+  ///
+  @override
+  Future<void> openSettings() async => calls.add('openSettings');
 
   ///
   /// Returns [recorded].

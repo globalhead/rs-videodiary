@@ -8,6 +8,10 @@
 	<string>Record sound with your videos.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save your finished movies to Photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Show your videos and photos by day, so you can cut clips from them. Your originals are only read, never changed.</string>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>

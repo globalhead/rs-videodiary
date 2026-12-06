@@ -35,6 +35,29 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
         let items = await picker.pick(tempDir: args.string("tempDir"))
         reply.send(items)
       }
+    case "photosAccess":
+      result(PhotosBrowser.access())
+    case "requestPhotosAccess":
+      reply.run { await PhotosBrowser.requestAccess() }
+    case "listOriginals":
+      reply.run { PhotosBrowser.list() }
+    case "thumbnail":
+      reply.run { await PhotosBrowser.thumbnail(id: args.string("id"), size: args.int("size")) }
+    case "copyOriginals":
+      reply.run {
+        await PhotosBrowser.copy(
+          ids: args["ids"] as? [String] ?? [], tempDir: args.string("tempDir"))
+      }
+    case "choosePhotos":
+      Task { @MainActor in
+        await PhotosBrowser.chooseMore()
+        reply.send(nil)
+      }
+    case "openSettings":
+      Task { @MainActor in
+        PhotosBrowser.openSettings()
+        reply.send(nil)
+      }
     case "record":
       Task { @MainActor in
         reply.send(await camera.record(tempDir: args.string("tempDir")))

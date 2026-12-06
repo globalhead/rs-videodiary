@@ -1,36 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:rs_video_engine/rs_video_engine.dart';
 
 import '../../domain/clip.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../library_scope.dart';
 import '../theme.dart';
 import 'cut_screen.dart';
+import 'photos_picker_screen.dart';
 
 ///
-/// Opens the Photos picker and then the cutting screen for each picked
-/// item. The clips go into the movie [movieId].
+/// Opens the app's Photos picker for the movie [movieId]; it goes on to
+/// the cutting screen for the picked items.
 ///
-Future<void> addFromPhotos(BuildContext context, String movieId) async {
-  final controller = LibraryScope.read(context);
-  final dir = await controller.folders.freshTemp('pick');
-  final picked = await controller.engine.pickFromLibrary(tempDir: dir.path);
-  if (picked.isEmpty || !context.mounted) return;
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => CutScreen(
-        items: [
-          for (final m in picked)
-            CutItem(
-              m,
-              m.kind == MediaKind.photo ? ClipSource.photo : ClipSource.video,
-            ),
-        ],
-        movieId: movieId,
+Future<void> addFromPhotos(BuildContext context, String movieId) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotosPickerScreen(movieId: movieId),
       ),
-    ),
-  );
-}
+    );
 
 ///
 /// Opens the camera and then the cutting screen for the recording. The
