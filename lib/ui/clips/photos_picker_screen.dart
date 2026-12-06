@@ -917,10 +917,11 @@ class _Row extends StatelessWidget {
 
 /* *****************************************
  *
- * One item: its thumbnail, the day it was taken along the bottom, a
- * video's length or a Live Photo mark, a numbered circle when picked, and
- * a grey look when it's already in this movie. Only VoiceOver says
- * "Used"; on screen the grey is enough.
+ * One item: its thumbnail, a video's length or a Live Photo mark, a
+ * numbered circle when picked, and a grey look when it's already in this
+ * movie. The day heading above the row says when it was taken; VoiceOver
+ * also reads the day on each item. Only VoiceOver says "Used"; on screen
+ * the grey is enough.
  *
  */
 class _Tile extends StatelessWidget {
@@ -997,40 +998,22 @@ class _Tile extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             ColoredBox(color: AppColors.white, child: picture),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.center,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0x80000000)],
+            if (duration != null) ...[
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.center,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0x80000000)],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 4,
-              right: 4,
-              bottom: 3,
-              child: Row(
-                children: [
-                  if (day != null)
-                    Expanded(
-                      child: Text(
-                        day,
-                        style: _onPicture,
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                      ),
-                    )
-                  else
-                    const Spacer(),
-                  if (duration != null) ...[
-                    const SizedBox(width: 3),
-                    Text(formatLength(duration), style: _onPicture),
-                  ],
-                ],
+              Positioned(
+                right: 4,
+                bottom: 3,
+                child: Text(formatLength(duration), style: _onPicture),
               ),
-            ),
+            ],
             if (original.kind == OriginalKind.live)
               const Positioned(
                 left: 5,

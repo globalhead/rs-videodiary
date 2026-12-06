@@ -37,7 +37,7 @@ login, the ads and the branding.
   original it came from.
 - The app's own picker shows the Photos library newest first, grouped by
   day, or album by album (Photos' own collections, then the user's
-  albums). Each tile shows the day it was taken. It opens scrolled so the
+  albums), with a heading for each day. It opens scrolled so the
   movie's latest clip sits at the bottom, with everything newer above it.
   Originals already used in the movie being edited are greyed out (no
   label) but can still be picked. Originals used only in other movies look

@@ -140,11 +140,12 @@ void main() {
     await open(tester);
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Yesterday'), findsOneWidget);
-    expect(find.text('Nov 1, 2026'), findsNWidgets(2)); // Heading and tile.
-    // Each tile shows its day; the used one is only greyed, not labelled.
+    expect(find.text('Nov 1, 2026'), findsOneWidget); // The heading only.
+    // Tiles show no day on screen, only to VoiceOver; the used one is only
+    // greyed, not labelled.
     expect(find.bySemanticsLabel('Video, Dec 3, 2026, Used'), findsOneWidget);
     expect(find.bySemanticsLabel('Video, Dec 4, 2026'), findsOneWidget);
-    expect(find.text('Dec 4, 2026'), findsOneWidget);
+    expect(find.text('Dec 4, 2026'), findsNothing);
     expect(find.text('Used'), findsNothing);
     expect(find.text('Choose videos or photos'), findsOneWidget);
   });
