@@ -77,10 +77,11 @@ class LibraryController extends ChangeNotifier {
       _data.movies.where((m) => m.id == id).firstOrNull;
 
   ///
-  /// The movie's clips in playing order.
+  /// The movie's clips in playing order, or only those in [only].
   ///
-  List<Clip> clipsOf(Movie movie) => [
-    for (final id in movie.clipIds) ?clipById(id),
+  List<Clip> clipsOf(Movie movie, {Set<String>? only}) => [
+    for (final id in movie.clipIds)
+      if (only == null || only.contains(id)) ?clipById(id),
   ];
 
   ///

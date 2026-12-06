@@ -77,6 +77,9 @@ login, the ads and the branding.
   moves it; letting go without moving opens a menu: edit, sound on/off,
   post to other movies, delete. Posting lists the other movies, last
   worked on first, to tick; each ticked movie gets its own copy.
+- Select mode, like selecting photos in Photos: tap Select, then tap clips
+  or swipe across them to tick them; Preview and Render then use only the
+  ticked clips, in the movie's order.
 - Every movie is landscape 16:9. Portrait clips, and clips in any other
   shape, are shown whole with black bars, never cropped.
 - Sound: each clip keeps its original sound, on by default; it's switched

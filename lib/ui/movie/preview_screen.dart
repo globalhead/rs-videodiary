@@ -24,11 +24,15 @@ import '../theme.dart';
  */
 class PreviewScreen extends StatefulWidget {
   ///
-  /// Creates the preview for the movie with [movieId].
+  /// Creates the preview for the movie with [movieId], or only of the
+  /// clips in [only].
   ///
-  const PreviewScreen({super.key, required this.movieId});
+  const PreviewScreen({super.key, required this.movieId, this.only});
 
   final String movieId;
+
+  /// Only these clips, in the movie's order; null for all of them.
+  final Set<String>? only;
 
   ///
   /// Creates the state that runs the players.
@@ -60,7 +64,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
     super.initState();
     final controller = LibraryScope.read(context);
     final movie = controller.movieById(widget.movieId)!;
-    _clips = controller.clipsOf(movie);
+    _clips = controller.clipsOf(movie, only: widget.only);
     _style = movie.style;
     unawaited(_playFrom(0));
   }

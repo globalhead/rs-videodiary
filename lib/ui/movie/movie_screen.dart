@@ -23,13 +23,31 @@ import 'style_sheet.dart';
  * remove clips, its settings, the preview and rendering.
  *
  */
-class MovieScreen extends StatelessWidget {
+class MovieScreen extends StatefulWidget {
   ///
   /// Creates the screen for the movie with [movieId].
   ///
   const MovieScreen({super.key, required this.movieId});
 
   final String movieId;
+
+  ///
+  /// Creates the state that holds the clips chosen in select mode.
+  ///
+  @override
+  State<MovieScreen> createState() => _MovieScreenState();
+}
+
+/* *****************************************
+ *
+ * Holds select mode: null when off, otherwise the clips chosen to preview
+ * and render, the way photos are selected in Photos.
+ *
+ */
+class _MovieScreenState extends State<MovieScreen> {
+  Set<String>? _selected;
+
+  String get movieId => widget.movieId;
 
   ///
   /// Asks for a new name and saves it.
@@ -205,7 +223,24 @@ class MovieScreen extends StatelessWidget {
   }
 
   ///
+  /// Opens the preview or the render of the movie, or only of the chosen
+  /// clips in select mode.
+  ///
+  void _open(BuildContext context, {required bool render}) {
+    final only = _selected == null ? null : Set.of(_selected!);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => render
+            ? RenderScreen(movieId: movieId, only: only)
+            : PreviewScreen(movieId: movieId, only: only),
+      ),
+    );
+  }
+
+  ///
   /// Draws the bar, the grid of clips and the preview and render buttons.
+  /// In select mode the bar offers cancel, the grid select all, and
+  /// preview and render use only the chosen clips.
   ///
   @override
   Widget build(BuildContext context) {
@@ -214,99 +249,172 @@ class MovieScreen extends StatelessWidget {
     final movie = controller.movieById(movieId);
     if (movie == null) return const Scaffold();
     final clips = controller.clipsOf(movie);
-    return Scaffold(
-      body: Column(
-        children: [
-          ScreenBar(
-            title: movie.name,
-            onTitleTap: () => _rename(context, movie),
-            actions: [
-              CircleIconButton(
-                icon: Icons.tune,
-                tooltip: t.movieSettings,
-                onPressed: () => showStyleSheet(context, movieId),
+    final ids = {for (final c in clips) c.id};
+    final selected = _selected?.intersection(ids);
+    final selecting = selected != null;
+    final allChosen = selecting && selected.length == clips.length;
+    final playable = selecting ? selected.isNotEmpty : clips.isNotEmpty;
+    return PopScope(
+      canPop: !selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _selected = null);
+      },
+      child: Scaffold(
+        body: Column(
+          children: [
+            ScreenBar(
+              title: selecting
+                  ? (selected.isEmpty
+                        ? t.selectClips
+                        : t.selectedCount(selected.length))
+                  : movie.name,
+              onTitleTap: selecting ? null : () => _rename(context, movie),
+              actions: selecting
+                  ? [
+                      _BarTextButton(
+                        label: t.cancel,
+                        onPressed: () => setState(() => _selected = null),
+                      ),
+                    ]
+                  : [
+                      if (clips.isNotEmpty)
+                        _BarTextButton(
+                          label: t.select,
+                          onPressed: () => setState(() => _selected = {}),
+                        ),
+                      CircleIconButton(
+                        icon: Icons.tune,
+                        tooltip: t.movieSettings,
+                        onPressed: () => showStyleSheet(context, movieId),
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: t.moreActions,
+                        icon: const Icon(Icons.more_horiz),
+                        onSelected: (v) => v == 'rename'
+                            ? _rename(context, movie)
+                            : _delete(context, movie),
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'rename',
+                            child: Text(t.renameMovie),
+                          ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text(
+                              t.deleteMovie,
+                              style: const TextStyle(color: AppColors.danger),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+            ),
+            Expanded(
+              child: ReorderableClipGrid(
+                clips: clips,
+                selected: selected,
+                onSelect: (ids) => setState(() => _selected = ids),
+                header: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: selecting
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: Text(t.selectHint, style: AppText.small),
+                            ),
+                            const SizedBox(width: 8),
+                            _BarTextButton(
+                              label: allChosen ? t.deselectAll : t.selectAll,
+                              onPressed: () => setState(
+                                () => _selected = allChosen ? {} : Set.of(ids),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Text(
+                          clips.isEmpty
+                              ? t.movieEmpty
+                              : '${t.movieSummary(clips.length, formatLength(totalDuration(clips)))} · ${t.dragHint}',
+                          style: AppText.small,
+                        ),
+                ),
+                onReorder: (from, to) =>
+                    controller.moveClipInMovie(movieId, from, to),
+                onTap: (clip) => _openClip(context, clip),
+                onMenu: (clip, tile) => _clipMenu(context, clip, tile),
+                addTile: _AddTile(
+                  label: t.addClips,
+                  onTap: () => showAddClipSheet(context, movieId),
+                ),
               ),
-              PopupMenuButton<String>(
-                tooltip: t.moreActions,
-                icon: const Icon(Icons.more_horiz),
-                onSelected: (v) => v == 'rename'
-                    ? _rename(context, movie)
-                    : _delete(context, movie),
-                itemBuilder: (context) => [
-                  PopupMenuItem(value: 'rename', child: Text(t.renameMovie)),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(
-                      t.deleteMovie,
-                      style: const TextStyle(color: AppColors.danger),
+            ),
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: PrimaryButton(
+                      label: t.preview,
+                      icon: Icons.play_arrow,
+                      dark: true,
+                      small: true,
+                      onPressed: playable
+                          ? () => _open(context, render: false)
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: PrimaryButton(
+                      label: t.render,
+                      icon: Icons.movie_creation_outlined,
+                      small: true,
+                      onPressed: playable
+                          ? () => _open(context, render: true)
+                          : null,
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
-          Expanded(
-            child: ReorderableClipGrid(
-              clips: clips,
-              header: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(
-                  clips.isEmpty
-                      ? t.movieEmpty
-                      : '${t.movieSummary(clips.length, formatLength(totalDuration(clips)))} · ${t.dragHint}',
-                  style: AppText.small,
-                ),
-              ),
-              onReorder: (from, to) =>
-                  controller.moveClipInMovie(movieId, from, to),
-              onTap: (clip) => _openClip(context, clip),
-              onMenu: (clip, tile) => _clipMenu(context, clip, tile),
-              addTile: _AddTile(
-                label: t.addClips,
-                onTap: () => showAddClipSheet(context, movieId),
-              ),
             ),
-          ),
-          SafeArea(
-            top: false,
-            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: PrimaryButton(
-                    label: t.preview,
-                    icon: Icons.play_arrow,
-                    dark: true,
-                    small: true,
-                    onPressed: clips.isEmpty
-                        ? null
-                        : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => PreviewScreen(movieId: movieId),
-                            ),
-                          ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: PrimaryButton(
-                    label: t.render,
-                    icon: Icons.movie_creation_outlined,
-                    small: true,
-                    onPressed: clips.isEmpty
-                        ? null
-                        : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => RenderScreen(movieId: movieId),
-                            ),
-                          ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * A word-labelled button, such as Select or Cancel in the bar.
+ *
+ */
+class _BarTextButton extends StatelessWidget {
+  ///
+  /// Creates the button.
+  ///
+  const _BarTextButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  ///
+  /// Draws the label on a soft violet pill.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.violet,
+        backgroundColor: AppColors.lavender,
+        shape: const StadiumBorder(),
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        textStyle: AppText.smallStrong,
+      ),
+      child: Text(label),
     );
   }
 }

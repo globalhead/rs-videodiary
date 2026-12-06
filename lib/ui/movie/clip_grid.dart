@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Clip;
 
 import '../../domain/clip.dart';
@@ -14,12 +15,17 @@ import '../theme.dart';
  * when the finger nears its top or bottom edge. Touching and holding a
  * tile and letting go without moving opens its menu instead.
  *
+ * In select mode, as in Photos, tapping a tile ticks it, and swiping
+ * sideways from a tile ticks (or unticks) every tile from there to the
+ * finger. Nothing moves and there's no menu then.
+ *
  */
 class ReorderableClipGrid extends StatefulWidget {
   ///
   /// Creates the grid. [onReorder] gets the clip's old and new position
   /// once it is dropped. [onMenu] gets a held clip and where its tile is
-  /// on screen. [addTile] is shown after the last clip.
+  /// on screen. [addTile] is shown after the last clip. A non-null
+  /// [selected] turns on select mode; [onSelect] gets each new choice.
   ///
   const ReorderableClipGrid({
     super.key,
@@ -29,6 +35,8 @@ class ReorderableClipGrid extends StatefulWidget {
     required this.onMenu,
     required this.addTile,
     this.header,
+    this.selected,
+    this.onSelect,
   });
 
   final List<Clip> clips;
@@ -37,6 +45,8 @@ class ReorderableClipGrid extends StatefulWidget {
   final void Function(Clip clip, Rect tile) onMenu;
   final Widget addTile;
   final Widget? header;
+  final Set<String>? selected;
+  final ValueChanged<Set<String>>? onSelect;
 
   ///
   /// Creates the state that holds the order while a tile is dragged.
@@ -69,6 +79,17 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
 
   /// Moving less than this between holding and letting go opens the menu.
   static const _stillDistance = 12.0;
+
+  /// In select mode, each tile's key, to find the tile under a finger.
+  final _tileKeys = <String, GlobalKey>{};
+
+  /// A swipe across tiles in select mode: the tile it started on, the
+  /// choice before it, whether it ticks or unticks, and where the finger
+  /// is.
+  int? _swipeFrom;
+  Set<String> _swipeBase = const {};
+  bool _swipeTicks = true;
+  Offset? _swipeAt;
 
   List<Clip> get _shown => _dragOrder ?? widget.clips;
 
@@ -159,7 +180,75 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
       _scroll.jumpTo(
         (p.pixels + speed).clamp(p.minScrollExtent, p.maxScrollExtent),
       );
+      // The tiles move under a still finger while swiping to select.
+      final at = _swipeAt;
+      if (_swipeFrom != null && at != null) _swipeTo(at);
     });
+  }
+
+  ///
+  /// Ticks [clip], or unticks it when it was ticked.
+  ///
+  void _toggle(Clip clip) {
+    final next = Set.of(widget.selected ?? const <String>{});
+    if (!next.remove(clip.id)) next.add(clip.id);
+    widget.onSelect?.call(next);
+  }
+
+  ///
+  /// The index of the tile under the global point [at], or null. The gaps
+  /// between tiles count as the nearest tile.
+  ///
+  int? _indexAt(Offset at) {
+    final clips = widget.clips;
+    for (var i = 0; i < clips.length; i++) {
+      final box =
+          _tileKeys[clips[i].id]?.currentContext?.findRenderObject()
+              as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) continue;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      if (rect.inflate(_spacing / 2 + 0.5).contains(at)) return i;
+    }
+    return null;
+  }
+
+  ///
+  /// Starts a swipe across tiles: it ticks when the first tile wasn't
+  /// ticked, and unticks when it was.
+  ///
+  void _swipeStart(DragStartDetails details) {
+    final i = _indexAt(details.globalPosition);
+    if (i == null) return;
+    _swipeFrom = i;
+    _swipeBase = Set.of(widget.selected ?? const <String>{});
+    _swipeTicks = !_swipeBase.contains(widget.clips[i].id);
+    _swipeAt = details.globalPosition;
+    _swipeTo(details.globalPosition);
+  }
+
+  ///
+  /// Applies the swipe to every tile from where it started to [at].
+  ///
+  void _swipeTo(Offset at) {
+    final from = _swipeFrom;
+    final to = _indexAt(at);
+    if (from == null || to == null) return;
+    final ids = [
+      for (var i = from < to ? from : to; i <= (from < to ? to : from); i++)
+        widget.clips[i].id,
+    ];
+    final next = Set.of(_swipeBase);
+    _swipeTicks ? next.addAll(ids) : next.removeAll(ids);
+    if (!setEquals(next, widget.selected)) widget.onSelect?.call(next);
+  }
+
+  ///
+  /// Ends a swipe.
+  ///
+  void _swipeEnd() {
+    _autoScroll?.cancel();
+    _swipeFrom = null;
+    _swipeAt = null;
   }
 
   ///
@@ -168,7 +257,8 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
   @override
   Widget build(BuildContext context) {
     final clips = _shown;
-    return LayoutBuilder(
+    final selected = widget.selected;
+    final grid = LayoutBuilder(
       builder: (context, box) {
         final tile =
             (box.maxWidth - 2 * _padding - (_columns - 1) * _spacing) /
@@ -191,7 +281,7 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
                   mainAxisSpacing: _spacing,
                   crossAxisSpacing: _spacing,
                 ),
-                itemCount: clips.length + 1,
+                itemCount: clips.length + (selected == null ? 1 : 0),
                 // Lets a tile keep its state while it moves, so the drag that
                 // started on it isn't lost.
                 findChildIndexCallback: (key) {
@@ -200,12 +290,38 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
                 },
                 itemBuilder: (context, i) => i == clips.length
                     ? widget.addTile
+                    : selected != null
+                    ? KeyedSubtree(
+                        key: ValueKey(clips[i].id),
+                        child: ClipTile(
+                          key: _tileKeys.putIfAbsent(
+                            clips[i].id,
+                            GlobalKey.new,
+                          ),
+                          clip: clips[i],
+                          number: i + 1,
+                          selected: selected.contains(clips[i].id),
+                          onTap: () => _toggle(clips[i]),
+                        ),
+                      )
                     : _draggableTile(clips[i], i, tile),
               ),
             ),
           ],
         );
       },
+    );
+    if (selected == null) return grid;
+    return GestureDetector(
+      onHorizontalDragStart: _swipeStart,
+      onHorizontalDragUpdate: (d) {
+        _swipeAt = d.globalPosition;
+        _swipeTo(d.globalPosition);
+        _edgeScroll(d.globalPosition);
+      },
+      onHorizontalDragEnd: (_) => _swipeEnd(),
+      onHorizontalDragCancel: _swipeEnd,
+      child: grid,
     );
   }
 

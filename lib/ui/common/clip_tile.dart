@@ -49,7 +49,7 @@ class ClipThumbnail extends StatelessWidget {
  * One square tile in a grid of clips: the thumbnail, the clip's length in
  * the top corner, its day along the bottom, a crossed-out speaker when
  * its sound is off, and optionally a number badge for its place in the
- * movie.
+ * movie. In select mode it shows a tick circle, filled when [selected].
  *
  */
 class ClipTile extends StatelessWidget {
@@ -62,6 +62,7 @@ class ClipTile extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.number,
+    this.selected,
   });
 
   final Clip clip;
@@ -70,6 +71,9 @@ class ClipTile extends StatelessWidget {
 
   /// The clip's place in a movie, starting at 1.
   final int? number;
+
+  /// Null outside select mode; otherwise whether the clip is chosen.
+  final bool? selected;
 
   ///
   /// Draws the tile with its badges, and names it for screen readers.
@@ -81,8 +85,10 @@ class ClipTile extends StatelessWidget {
     final seconds = formatSeconds(clip.duration, controller.localeName);
     final muted = clip.hasAudio && !clip.sound;
     final t = AppLocalizations.of(context);
+    final selected = this.selected;
     return Semantics(
       button: onTap != null,
+      selected: selected,
       label: [
         if (number != null) '$number',
         formatDay(clip.date, controller.localeName),
@@ -109,7 +115,7 @@ class ClipTile extends StatelessWidget {
               ),
               Positioned(
                 left: 6,
-                right: muted ? 24 : 6,
+                right: (muted ? 18 : 0) + (selected != null ? 30 : 6),
                 bottom: 5,
                 child: Text(
                   day,
@@ -123,10 +129,10 @@ class ClipTile extends StatelessWidget {
                 ),
               ),
               if (muted)
-                const Positioned(
-                  right: 5,
+                Positioned(
+                  right: selected != null ? 33 : 5,
                   bottom: 4,
-                  child: Icon(
+                  child: const Icon(
                     Icons.volume_off,
                     size: 15,
                     color: AppColors.white,
@@ -134,6 +140,12 @@ class ClipTile extends StatelessWidget {
                   ),
                 ),
               Positioned(top: 5, right: 5, child: _Badge('${seconds}s')),
+              if (selected ?? false)
+                const IgnorePointer(
+                  child: ColoredBox(color: Color(0x40FFFFFF)),
+                ),
+              if (selected != null)
+                Positioned(right: 5, bottom: 5, child: _Tick(on: selected)),
               if (number != null)
                 Positioned(
                   top: 5,
@@ -184,6 +196,41 @@ class _Badge extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * The round tick of select mode: violet with a white tick when chosen,
+ * an empty white ring otherwise.
+ *
+ */
+class _Tick extends StatelessWidget {
+  ///
+  /// Creates the tick, filled when [on].
+  ///
+  const _Tick({required this.on});
+
+  final bool on;
+
+  ///
+  /// Draws the circle.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: on ? AppColors.violet : const Color(0x33000000),
+        border: Border.all(color: AppColors.white, width: 2),
+        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 3)],
+      ),
+      child: on
+          ? const Icon(Icons.check, size: 15, color: AppColors.white)
+          : null,
     );
   }
 }

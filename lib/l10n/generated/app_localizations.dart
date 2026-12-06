@@ -500,6 +500,42 @@ abstract class AppLocalizations {
   /// **'Touch and hold a clip to move it or for more.'**
   String get dragHint;
 
+  /// No description provided for @select.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get select;
+
+  /// No description provided for @selectClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Select clips'**
+  String get selectClips;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip selected} other{{count} clips selected}}'**
+  String selectedCount(int count);
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @deselectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get deselectAll;
+
+  /// No description provided for @selectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap clips, or swipe across them, to choose what to preview and render.'**
+  String get selectHint;
+
   /// No description provided for @render.
   ///
   /// In en, this message translates to:

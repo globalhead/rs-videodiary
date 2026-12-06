@@ -17,11 +17,15 @@ import '../theme.dart';
  */
 class RenderScreen extends StatefulWidget {
   ///
-  /// Creates the screen for the movie with [movieId].
+  /// Creates the screen for the movie with [movieId], or only of the
+  /// clips in [only].
   ///
-  const RenderScreen({super.key, required this.movieId});
+  const RenderScreen({super.key, required this.movieId, this.only});
 
   final String movieId;
+
+  /// Only these clips, in the movie's order; null for all of them.
+  final Set<String>? only;
 
   ///
   /// Creates the state that runs the render.
@@ -85,7 +89,7 @@ class _RenderScreenState extends State<RenderScreen> {
     try {
       final output = await renderer.render(
         movie: movie,
-        clips: controller.clipsOf(movie),
+        clips: controller.clipsOf(movie, only: widget.only),
         videoPath: controller.videoPath,
       );
       _poll?.cancel();

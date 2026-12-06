@@ -215,6 +215,84 @@ void main() {
     expect(t.controller.clipById('a')!.sound, isTrue);
   });
 
+  testWidgets('select mode renders only the chosen clips', (tester) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b', 'c'],
+          ),
+        ],
+      ),
+      files: true,
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select clips'), findsOneWidget);
+    expect(find.text('Add clips'), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel(RegExp('^1, ')));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel(RegExp('^3, ')));
+    await tester.pump();
+    expect(find.text('2 clips selected'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNWidgets(2));
+
+    await tester.tap(find.text('Render'));
+    // Drawing the captions and rendering run outside the test's clock.
+    for (var i = 0; i < 10 && t.engine.lastJob == null; i++) {
+      await settleWithFiles(tester);
+    }
+    expect(t.engine.lastJob!.clips.map((c) => c.path.split('/').last), [
+      'a.mov',
+      'c.mov',
+    ]);
+  });
+
+  testWidgets('swiping across tiles selects them all', (tester) async {
+    await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b', 'c'],
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    final first = tester.getCenter(find.bySemanticsLabel(RegExp('^1, ')));
+    final last = tester.getCenter(find.bySemanticsLabel(RegExp('^3, ')));
+    final gesture = await tester.startGesture(first);
+    await gesture.moveBy(const Offset(30, 0));
+    await gesture.moveTo(last);
+    await gesture.up();
+    await tester.pump();
+    expect(find.text('3 clips selected'), findsOneWidget);
+    expect(find.text('Deselect all'), findsOneWidget);
+    await tester.tap(find.text('Deselect all'));
+    await tester.pump();
+    expect(find.text('Select clips'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Year'), findsOneWidget);
+    expect(find.text('Add clips'), findsOneWidget);
+  });
+
   testWidgets('deleting a clip asks first', (tester) async {
     final t = await pump(
       tester,

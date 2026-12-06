@@ -74,6 +74,12 @@
 
   "movieEmpty": "Noch keine Clips. Füge welche hinzu und zieh sie in die Reihenfolge, die du magst.",
   "dragHint": "Halte einen Clip gedrückt, um ihn zu verschieben oder für mehr.",
+  "select": "Auswählen",
+  "selectClips": "Clips auswählen",
+  "selectedCount": "{count, plural, =1{1 Clip ausgewählt} other{{count} Clips ausgewählt}}",
+  "selectAll": "Alle auswählen",
+  "deselectAll": "Keine auswählen",
+  "selectHint": "Tippe auf Clips oder wisch darüber, um auszuwählen, was in Vorschau und Film kommt.",
   "preview": "Vorschau",
   "render": "Erstellen",
   "movieSettings": "Film-Einstellungen",

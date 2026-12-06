@@ -251,6 +251,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dragHint => 'Touch and hold a clip to move it or for more.';
 
   @override
+  String get select => 'Select';
+
+  @override
+  String get selectClips => 'Select clips';
+
+  @override
+  String selectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips selected',
+      one: '1 clip selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get deselectAll => 'Deselect all';
+
+  @override
+  String get selectHint =>
+      'Tap clips, or swipe across them, to choose what to preview and render.';
+
+  @override
   String get render => 'Render';
 
   @override

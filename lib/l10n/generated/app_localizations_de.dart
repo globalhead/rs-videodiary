@@ -254,6 +254,33 @@ class AppLocalizationsDe extends AppLocalizations {
       'Halte einen Clip gedrückt, um ihn zu verschieben oder für mehr.';
 
   @override
+  String get select => 'Auswählen';
+
+  @override
+  String get selectClips => 'Clips auswählen';
+
+  @override
+  String selectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Clips ausgewählt',
+      one: '1 Clip ausgewählt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get selectAll => 'Alle auswählen';
+
+  @override
+  String get deselectAll => 'Keine auswählen';
+
+  @override
+  String get selectHint =>
+      'Tippe auf Clips oder wisch darüber, um auszuwählen, was in Vorschau und Film kommt.';
+
+  @override
   String get render => 'Erstellen';
 
   @override
