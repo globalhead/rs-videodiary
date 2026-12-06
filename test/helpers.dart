@@ -216,17 +216,24 @@ class FakeVideoEngine implements VideoEngine {
     required bool flipped,
     required double colourShift,
     required double volume,
+    ({double left, double top, double width, double height})? crop,
   }) async {
-    calls.add('adjustClip $quarterTurns $flipped $colourShift $volume');
+    calls.add(
+      'adjustClip $quarterTurns $flipped $colourShift $volume'
+      '${crop == null ? '' : ' crop ${crop.left.toStringAsFixed(3)} '
+                '${crop.top.toStringAsFixed(3)} '
+                '${crop.width.toStringAsFixed(3)} '
+                '${crop.height.toStringAsFixed(3)}'}',
+    );
     final info = written[source]!;
-    final turned = quarterTurns.isOdd
-        ? MediaInfo(
-            duration: info.duration,
-            width: info.height,
-            height: info.width,
-            hasAudio: info.hasAudio,
-          )
-        : info;
+    final width = quarterTurns.isOdd ? info.height : info.width;
+    final height = quarterTurns.isOdd ? info.width : info.height;
+    final turned = MediaInfo(
+      duration: info.duration,
+      width: crop == null ? width : (width * crop.width).round(),
+      height: crop == null ? height : (height * crop.height).round(),
+      hasAudio: info.hasAudio,
+    );
     await File(dest).writeAsString('adjusted');
     await File(thumbnail).writeAsString('thumb');
     return written[dest] = turned;

@@ -77,9 +77,12 @@ login, the ads and the branding.
   is changed by dragging tiles.
 - Editing a clip (from the hold menu) opens the cutting screen for it:
   length, where it starts in the original, rotation in quarter turns,
-  mirroring, brightness, volume, date, caption, and the caption's own
-  font, size and place (or the movie's). A 16:9 frame shows the clip as
-  the movie will. The clip is cut again from its original, copied in
+  mirroring, whole picture or fill frame, brightness, volume, date,
+  caption, and the caption's own font, size and place (or the movie's).
+  Fill frame enlarges a picture that isn't 16:9 (such as a portrait
+  video) until it covers the frame; it's dragged to choose the part that
+  shows and pinched or slid up to 4× larger. Only that part is kept in
+  the clip's file. A 16:9 frame shows the clip as the movie will. The clip is cut again from its original, copied in
   again from Photos; when the original is gone, from its base, the
   unchanged cut it keeps from its first edit, so it can still be
   shortened or moved within that. New clips get the same controls.

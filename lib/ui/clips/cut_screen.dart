@@ -22,6 +22,7 @@ import '../overlay/caption_layout.dart';
 import '../theme.dart';
 import 'clip_fields.dart';
 import 'filmstrip.dart';
+import 'framing.dart';
 
 /* *****************************************
  *
@@ -122,6 +123,9 @@ class _CutScreenState extends State<CutScreen> {
   /// The picture and sound changes; each original starts plain.
   ClipLook _look = const ClipLook();
 
+  /// The upright picture's width over its height, once known.
+  double? _aspect;
+
   /// The text's own font, size and place; kept from one original to the
   /// next.
   ClipText _text = const ClipText();
@@ -167,6 +171,7 @@ class _CutScreenState extends State<CutScreen> {
       _wholePaused = false;
       _strip = const [];
       _info = null;
+      _aspect = null;
       _caption.clear();
       _look = const ClipLook();
       _date = switch (_item.media.takenAt) {
@@ -194,6 +199,7 @@ class _CutScreenState extends State<CutScreen> {
         }
         setState(() {
           _info = info;
+          _aspect = info.height == 0 ? null : info.width / info.height;
           _player = player;
           _strip = strip;
         });
@@ -207,8 +213,29 @@ class _CutScreenState extends State<CutScreen> {
         return;
       }
     }
-    if (_isPhoto) _startEditing();
+    if (_isPhoto) {
+      _startEditing();
+      _readPhotoAspect(_item.media.path);
+    }
     if (mounted) setState(() => _loading = false);
+  }
+
+  ///
+  /// Finds the shape of the photo at [path], upright, from the same
+  /// decoded picture the screen shows. Left unknown if it can't be read.
+  ///
+  void _readPhotoAspect(String path) {
+    final stream = FileImage(File(path)).resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener((image, _) {
+      final aspect = image.image.width / image.image.height;
+      image.dispose();
+      stream.removeListener(listener);
+      if (mounted && _item.media.path == path) {
+        setState(() => _aspect = aspect);
+      }
+    }, onError: (_, _) => stream.removeListener(listener));
+    stream.addListener(listener);
   }
 
   ///
@@ -545,28 +572,27 @@ class _CutScreenState extends State<CutScreen> {
 
   ///
   /// The clip as the movie will show it: the photo or video in a 16:9
-  /// frame, turned, mirrored and lightened as chosen, with its date and
-  /// caption. A video gets a play arrow in the middle for watching all of
+  /// frame, turned, mirrored, lightened and filled as chosen, with its
+  /// date and caption. A filled picture moves with a finger and enlarges
+  /// with two. A video gets a play arrow in the middle for watching all of
   /// it; tapping a playing video pauses it.
   ///
   Widget _picture(AppLocalizations t) {
     final player = _player;
     final shift = _look.colourShift * 255;
-    Widget picture = _isPhoto
-        ? Image.file(
-            File(_item.media.path),
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const SizedBox.expand(),
-          )
-        : player == null
-        ? const SizedBox.expand()
-        : AspectRatio(
-            aspectRatio: player.value.aspectRatio,
-            child: VideoPlayer(player),
-          );
-    picture = Transform.flip(
-      flipX: _look.flipped,
-      child: RotatedBox(quarterTurns: _look.quarterTurns, child: picture),
+    final aspect = aspectOr(_aspect ?? player?.value.aspectRatio);
+    Widget picture = FramedPicture(
+      look: _look,
+      aspect: aspect,
+      child: _isPhoto
+          ? Image.file(
+              File(_item.media.path),
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox.expand(),
+            )
+          : player == null
+          ? const SizedBox.expand()
+          : VideoPlayer(player),
     );
     if (shift != 0) {
       picture = ColorFiltered(
@@ -584,47 +610,52 @@ class _CutScreenState extends State<CutScreen> {
       child: ColoredBox(
         color: AppColors.screen,
         child: AspectRatio(
-          aspectRatio: 16 / 9,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Center(child: picture),
-              IgnorePointer(
-                child: CaptionOverlay(
-                  clip: _draft(),
-                  style: _movieStyle,
-                  localeName: LibraryScope.of(context).localeName,
-                ),
-              ),
-              if (player != null && _playing == _Playing.whole)
-                Semantics(
-                  button: true,
-                  label: t.pauseClip,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _pauseWhole,
+          aspectRatio: ClipLook.frameAspect,
+          child: FramingGestures(
+            look: _look,
+            aspect: aspect,
+            onChanged: _setLook,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                picture,
+                IgnorePointer(
+                  child: CaptionOverlay(
+                    clip: _draft(),
+                    style: _movieStyle,
+                    localeName: LibraryScope.of(context).localeName,
                   ),
-                )
-              else if (player != null && _playing == _Playing.nothing)
-                Center(
-                  child: _PlayArrow(tooltip: t.playVideo, onTap: _playWhole),
                 ),
-              if (player != null &&
-                  (_playing == _Playing.whole || _wholePaused))
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: VideoProgressIndicator(
-                    player,
-                    allowScrubbing: false,
-                    padding: const EdgeInsets.only(top: 8),
-                    colors: const VideoProgressColors(
-                      playedColor: AppColors.violet,
+                if (player != null && _playing == _Playing.whole)
+                  Semantics(
+                    button: true,
+                    label: t.pauseClip,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _pauseWhole,
+                    ),
+                  )
+                else if (player != null && _playing == _Playing.nothing)
+                  Center(
+                    child: _PlayArrow(tooltip: t.playVideo, onTap: _playWhole),
+                  ),
+                if (player != null &&
+                    (_playing == _Playing.whole || _wholePaused))
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: VideoProgressIndicator(
+                      player,
+                      allowScrubbing: false,
+                      padding: const EdgeInsets.only(top: 8),
+                      colors: const VideoProgressColors(
+                        playedColor: AppColors.violet,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -840,8 +871,8 @@ class _Note extends StatelessWidget {
 
 /* *****************************************
  *
- * Turning, mirroring and brightness of the picture, and the loudness of
- * the sound when there is any.
+ * Turning, mirroring, filling the frame and brightness of the picture,
+ * and the loudness of the sound when there is any.
  *
  */
 class _LookControls extends StatelessWidget {
@@ -859,7 +890,9 @@ class _LookControls extends StatelessWidget {
   final ValueChanged<ClipLook> onChanged;
 
   ///
-  /// Draws the rotate and flip buttons and the two sliders.
+  /// Draws the rotate and flip buttons, the choice between the whole
+  /// picture and filling the frame (with its enlarge slider), and the
+  /// brightness and volume sliders.
   ///
   @override
   Widget build(BuildContext context) {
@@ -893,6 +926,32 @@ class _LookControls extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
+        ChoiceSegments<bool>(
+          value: look.fill,
+          options: {false: t.frameWhole, true: t.frameFill},
+          onChanged: (fill) => onChanged(
+            fill
+                ? look.copyWith(fill: true)
+                : look.copyWith(fill: false, zoom: 1, panX: 0, panY: 0),
+          ),
+        ),
+        if (look.fill) ...[
+          const SizedBox(height: 8),
+          Text(t.fillHint, style: AppText.small),
+          _SliderRow(
+            icon: Icons.zoom_in,
+            label: t.enlarge,
+            value: look.zoom,
+            min: 1,
+            max: ClipLook.maxZoom,
+            shown: '${look.zoom.toStringAsFixed(1)}×',
+            onChanged: (v) => onChanged(look.copyWith(zoom: v)),
+            onReset: look.zoom == 1 && look.panX == 0 && look.panY == 0
+                ? null
+                : () => onChanged(look.copyWith(zoom: 1, panX: 0, panY: 0)),
+          ),
+        ] else
+          const SizedBox(height: 12),
         _SliderRow(
           icon: Icons.brightness_6_outlined,
           label: t.brightness,

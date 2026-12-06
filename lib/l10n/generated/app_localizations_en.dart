@@ -205,6 +205,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brightness => 'Brightness';
 
   @override
+  String get frameWhole => 'Whole picture';
+
+  @override
+  String get frameFill => 'Fill frame';
+
+  @override
+  String get fillHint =>
+      'Drag the picture to move it. Pinch, or use the slider, to enlarge it.';
+
+  @override
+  String get enlarge => 'Enlarge';
+
+  @override
+  String get moveLeft => 'Move picture left';
+
+  @override
+  String get moveRight => 'Move picture right';
+
+  @override
+  String get moveUp => 'Move picture up';
+
+  @override
+  String get moveDown => 'Move picture down';
+
+  @override
   String get volume => 'Volume';
 
   @override

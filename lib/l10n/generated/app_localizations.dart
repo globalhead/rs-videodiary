@@ -410,6 +410,54 @@ abstract class AppLocalizations {
   /// **'Brightness'**
   String get brightness;
 
+  /// No description provided for @frameWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole picture'**
+  String get frameWhole;
+
+  /// No description provided for @frameFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill frame'**
+  String get frameFill;
+
+  /// No description provided for @fillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the picture to move it. Pinch, or use the slider, to enlarge it.'**
+  String get fillHint;
+
+  /// No description provided for @enlarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Enlarge'**
+  String get enlarge;
+
+  /// No description provided for @moveLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Move picture left'**
+  String get moveLeft;
+
+  /// No description provided for @moveRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Move picture right'**
+  String get moveRight;
+
+  /// No description provided for @moveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move picture up'**
+  String get moveUp;
+
+  /// No description provided for @moveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move picture down'**
+  String get moveDown;
+
   /// No description provided for @volume.
   ///
   /// In en, this message translates to:

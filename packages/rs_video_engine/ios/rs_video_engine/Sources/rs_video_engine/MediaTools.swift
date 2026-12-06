@@ -154,12 +154,15 @@ enum MediaTools {
   /// Writes [source], an upright clip, to [dest] with its look changed:
   /// turned [quarterTurns] clockwise, then mirrored left to right when
   /// [flipped], every colour lifted (or lowered) by [colourShift] as a
-  /// share of white, and its sound at [volume] (0 to 1). Writes a
+  /// share of white, and its sound at [volume] (0 to 1). With [crop],
+  /// only that part of the turned and mirrored picture is kept, given in
+  /// shares of its width and height from its top left corner. Writes a
   /// thumbnail to [thumbnail] and returns the new clip's details.
   ///
   static func adjust(
     source: URL, dest: URL, thumbnail: URL,
-    quarterTurns: Int, flipped: Bool, colourShift: Double, volume: Float
+    quarterTurns: Int, flipped: Bool, colourShift: Double, volume: Float,
+    crop: CGRect? = nil
   ) async throws -> [String: Any] {
     let asset = AVURLAsset(url: source)
     guard let video = try await asset.loadTracks(withMediaType: .video).first else {
@@ -167,8 +170,18 @@ enum MediaTools {
     }
     let size = try await uprightSize(video)
     let turns = ((quarterTurns % 4) + 4) % 4
-    let renderSize =
+    let turned =
       turns % 2 == 1 ? CGSize(width: size.height, height: size.width) : size
+    // The kept part in pixels. Core Image counts up from the bottom, so
+    // the share from the top becomes a distance from the bottom.
+    let kept: CGRect? = crop.map { box in
+      let width = even(turned.width * box.width)
+      let height = even(turned.height * box.height)
+      let left = min(max(0, turned.width * box.minX), turned.width - width)
+      let top = min(max(0, turned.height * box.minY), turned.height - height)
+      return CGRect(x: left, y: turned.height - top - height, width: width, height: height)
+    }
+    let renderSize = kept?.size ?? turned
     // Core Image's y axis points up, so a negative angle turns clockwise.
     let rotation = CGAffineTransform(rotationAngle: -CGFloat(turns) * .pi / 2)
     let frame = CGRect(origin: .zero, size: renderSize)
@@ -183,6 +196,10 @@ enum MediaTools {
         filter.setValue(image, forKey: kCIInputImageKey)
         filter.setValue(colourShift, forKey: kCIInputBrightnessKey)
         image = filter.outputImage ?? image
+      }
+      if let kept {
+        image = image.cropped(to: kept)
+          .transformed(by: CGAffineTransform(translationX: -kept.minX, y: -kept.minY))
       }
       request.finish(with: image.cropped(to: frame), context: nil)
     }

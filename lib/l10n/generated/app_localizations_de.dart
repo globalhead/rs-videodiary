@@ -207,6 +207,31 @@ class AppLocalizationsDe extends AppLocalizations {
   String get brightness => 'Helligkeit';
 
   @override
+  String get frameWhole => 'Ganzes Bild';
+
+  @override
+  String get frameFill => 'Bild füllen';
+
+  @override
+  String get fillHint =>
+      'Zieh das Bild, um es zu verschieben. Vergrößere es mit zwei Fingern oder mit dem Regler.';
+
+  @override
+  String get enlarge => 'Vergrößern';
+
+  @override
+  String get moveLeft => 'Bild nach links schieben';
+
+  @override
+  String get moveRight => 'Bild nach rechts schieben';
+
+  @override
+  String get moveUp => 'Bild nach oben schieben';
+
+  @override
+  String get moveDown => 'Bild nach unten schieben';
+
+  @override
   String get volume => 'Lautstärke';
 
   @override

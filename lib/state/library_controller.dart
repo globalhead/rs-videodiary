@@ -292,7 +292,7 @@ class LibraryController extends ChangeNotifier {
             ? folders.clipPath('$stem.jpg')
             : '${temp.path}/cut.jpg',
       );
-      if (!plain) info = await _adjust(cut, stem, look);
+      if (!plain) info = await _adjust(cut, info, stem, look);
       baseOffset = start;
       final known = clip.start;
       originalStart = known == null ? null : known - clip.baseOffset + start;
@@ -367,25 +367,34 @@ class LibraryController extends ChangeNotifier {
           );
     if (plain) return (info: info, baseName: null);
     return (
-      info: await _adjust(folders.clipPath(cutName), stem, look),
+      info: await _adjust(folders.clipPath(cutName), info, stem, look),
       baseName: cutName,
     );
   }
 
   ///
   /// Writes the clip file `[stem].mov` and its thumbnail from the upright
-  /// video at [source], changed by [look].
+  /// video at [source], whose details are [cut], changed by [look].
   ///
-  Future<MediaInfo> _adjust(String source, String stem, ClipLook look) =>
-      engine.adjustClip(
-        source: source,
-        dest: folders.clipPath('$stem.mov'),
-        thumbnail: folders.clipPath('$stem.jpg'),
-        quarterTurns: look.quarterTurns,
-        flipped: look.flipped,
-        colourShift: look.colourShift,
-        volume: look.volume,
-      );
+  Future<MediaInfo> _adjust(
+    String source,
+    MediaInfo cut,
+    String stem,
+    ClipLook look,
+  ) {
+    final width = look.sideways ? cut.height : cut.width;
+    final height = look.sideways ? cut.width : cut.height;
+    return engine.adjustClip(
+      source: source,
+      dest: folders.clipPath('$stem.mov'),
+      thumbnail: folders.clipPath('$stem.jpg'),
+      quarterTurns: look.quarterTurns,
+      flipped: look.flipped,
+      colourShift: look.colourShift,
+      volume: look.volume,
+      crop: height == 0 ? null : look.cropFor(width / height),
+    );
+  }
 
   ///
   /// Changes the clip's [date], [caption] or [sound]. The caption is

@@ -3,10 +3,15 @@ import 'package:meta/meta.dart';
 import 'caption_font.dart';
 import 'movie.dart';
 
+/// The part of a picture that shows, in shares of its width and height
+/// (0 to 1) measured from its top left corner.
+typedef CropBox = ({double left, double top, double width, double height});
+
 /* *****************************************
  *
  * How a clip's picture and sound are changed from what was cut: turned in
- * quarter turns, mirrored, made lighter or darker, and made quieter. The
+ * quarter turns, mirrored, made lighter or darker, enlarged to fill the
+ * movie's 16:9 frame and moved within it, and made quieter. The
  * changes are written into the clip's file when it's saved; the clip also
  * keeps an unchanged copy, so they can be changed again later.
  *
@@ -21,7 +26,17 @@ class ClipLook {
     this.flipped = false,
     this.brightness = 0,
     this.volume = 1,
+    this.fill = false,
+    this.zoom = 1,
+    this.panX = 0,
+    this.panY = 0,
   });
+
+  /// The most a filled picture can be enlarged.
+  static const double maxZoom = 4;
+
+  /// The shape of the movie's frame.
+  static const double frameAspect = 16 / 9;
 
   ///
   /// Reads a look saved by [toJson]. Missing values change nothing.
@@ -31,6 +46,10 @@ class ClipLook {
     flipped: json['flipped'] as bool? ?? false,
     brightness: (json['brightness'] as num? ?? 0).toDouble().clamp(-1, 1),
     volume: (json['volume'] as num? ?? 1).toDouble().clamp(0, 1),
+    fill: json['fill'] as bool? ?? false,
+    zoom: (json['zoom'] as num? ?? 1).toDouble().clamp(1, maxZoom),
+    panX: (json['panX'] as num? ?? 0).toDouble().clamp(-1, 1),
+    panY: (json['panY'] as num? ?? 0).toDouble().clamp(-1, 1),
   );
 
   /// Clockwise quarter turns, 0 to 3.
@@ -45,6 +64,22 @@ class ClipLook {
   /// The sound's loudness, from 0 (silent) to 1 (as recorded).
   final double volume;
 
+  /// Whether the picture fills the whole frame, cut off where it doesn't
+  /// fit, instead of showing whole with black bars.
+  final bool fill;
+
+  /// How much a filled picture is enlarged beyond just filling the frame,
+  /// from 1 to [maxZoom].
+  final double zoom;
+
+  /// Where a filled picture sits, from -1 (its left edge showing) to 1
+  /// (its right edge showing); 0 is the middle.
+  final double panX;
+
+  /// Where a filled picture sits, from -1 (its top showing) to 1 (its
+  /// bottom showing); 0 is the middle.
+  final double panY;
+
   /// How much [brightness] lifts or lowers every colour, as a share of
   /// full white. Used the same way by the screen's preview and the
   /// iPhone's encoder, so both look alike.
@@ -52,10 +87,30 @@ class ClipLook {
 
   /// Whether the look changes nothing.
   bool get isPlain =>
-      quarterTurns == 0 && !flipped && brightness == 0 && volume == 1;
+      quarterTurns == 0 && !flipped && brightness == 0 && volume == 1 && !fill;
 
   /// Whether the picture is on its side, so its width and height swap.
   bool get sideways => quarterTurns.isOdd;
+
+  ///
+  /// The part of the turned and mirrored picture that fills the frame,
+  /// for a picture [aspect] times as wide as it's high. Null when the
+  /// picture shows whole. The screen's preview and the iPhone's encoder
+  /// both use it, so they show the same part.
+  ///
+  CropBox? cropFor(double aspect) {
+    if (!fill || aspect <= 0) return null;
+    // Just filling the frame: a wider picture loses its sides, a taller
+    // one its top and bottom. Enlarging shows less of both.
+    final width = (aspect > frameAspect ? frameAspect / aspect : 1) / zoom;
+    final height = (aspect > frameAspect ? 1 : aspect / frameAspect) / zoom;
+    return (
+      left: (1 - width) * (panX + 1) / 2,
+      top: (1 - height) * (panY + 1) / 2,
+      width: width,
+      height: height,
+    );
+  }
 
   ///
   /// A copy with the given values changed.
@@ -65,11 +120,19 @@ class ClipLook {
     bool? flipped,
     double? brightness,
     double? volume,
+    bool? fill,
+    double? zoom,
+    double? panX,
+    double? panY,
   }) => ClipLook(
     quarterTurns: (quarterTurns ?? this.quarterTurns) % 4,
     flipped: flipped ?? this.flipped,
     brightness: brightness ?? this.brightness,
     volume: volume ?? this.volume,
+    fill: fill ?? this.fill,
+    zoom: (zoom ?? this.zoom).clamp(1, maxZoom),
+    panX: (panX ?? this.panX).clamp(-1, 1),
+    panY: (panY ?? this.panY).clamp(-1, 1),
   );
 
   ///
@@ -80,6 +143,10 @@ class ClipLook {
     'flipped': flipped,
     'brightness': brightness,
     'volume': volume,
+    'fill': fill,
+    'zoom': zoom,
+    'panX': panX,
+    'panY': panY,
   };
 
   ///
@@ -91,10 +158,23 @@ class ClipLook {
       other.quarterTurns == quarterTurns &&
       other.flipped == flipped &&
       other.brightness == brightness &&
-      other.volume == volume;
+      other.volume == volume &&
+      other.fill == fill &&
+      other.zoom == zoom &&
+      other.panX == panX &&
+      other.panY == panY;
 
   @override
-  int get hashCode => Object.hash(quarterTurns, flipped, brightness, volume);
+  int get hashCode => Object.hash(
+    quarterTurns,
+    flipped,
+    brightness,
+    volume,
+    fill,
+    zoom,
+    panX,
+    panY,
+  );
 }
 
 /* *****************************************

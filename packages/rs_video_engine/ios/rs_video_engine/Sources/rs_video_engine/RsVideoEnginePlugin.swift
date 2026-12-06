@@ -99,7 +99,10 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           quarterTurns: args.int("quarterTurns"),
           flipped: args.bool("flipped"),
           colourShift: args.double("colourShift"),
-          volume: Float(args.double("volume")))
+          volume: Float(args.double("volume")),
+          crop: (args["crop"] as? [Double]).flatMap { box in
+            box.count == 4 ? CGRect(x: box[0], y: box[1], width: box[2], height: box[3]) : nil
+          })
       }
     case "stillFrame":
       reply.run {

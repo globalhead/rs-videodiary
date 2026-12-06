@@ -390,7 +390,9 @@ abstract class VideoEngine {
   /// Writes the upright clip at [source] to [dest] with its picture turned
   /// [quarterTurns] clockwise, then mirrored when [flipped], every colour
   /// lifted or lowered by [colourShift] (a share of white, such as 0.1),
-  /// and its sound at [volume] (0 to 1). Writes a thumbnail to [thumbnail].
+  /// and its sound at [volume] (0 to 1). With [crop], only that part of
+  /// the turned and mirrored picture is kept, in shares of its width and
+  /// height from its top left corner. Writes a thumbnail to [thumbnail].
   ///
   Future<MediaInfo> adjustClip({
     required String source,
@@ -400,6 +402,7 @@ abstract class VideoEngine {
     required bool flipped,
     required double colourShift,
     required double volume,
+    ({double left, double top, double width, double height})? crop,
   });
 
   ///
@@ -641,6 +644,7 @@ class MethodChannelVideoEngine implements VideoEngine {
     required bool flipped,
     required double colourShift,
     required double volume,
+    ({double left, double top, double width, double height})? crop,
   }) async => MediaInfo.fromMap(
     (await _channel.invokeMapMethod<Object?, Object?>('adjustClip', {
       'source': source,
@@ -650,6 +654,8 @@ class MethodChannelVideoEngine implements VideoEngine {
       'flipped': flipped,
       'colourShift': colourShift,
       'volume': volume,
+      if (crop != null)
+        'crop': [crop.left, crop.top, crop.width, crop.height],
     }))!,
   );
 

@@ -9,6 +9,7 @@ import 'package:rs_videodiary/domain/clip.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
 import 'package:rs_videodiary/ui/clips/cut_screen.dart';
+import 'package:rs_videodiary/ui/clips/framing.dart';
 import 'package:rs_videodiary/ui/movie/movie_screen.dart';
 
 import '../helpers.dart';
@@ -361,6 +362,13 @@ void main() {
 
     await tester.tap(find.text('Rotate'));
     await tester.pump();
+    // Turned on its side, the picture is tall; filled, it can be dragged
+    // up to show its lower part.
+    await tester.tap(find.text('Fill frame'));
+    await tester.pump();
+    expect(find.text('Enlarge'), findsOneWidget);
+    await tester.drag(find.byType(FramingGestures), const Offset(0, -40));
+    await tester.pump();
     final list = find
         .descendant(
           of: find.byType(CutScreen),
@@ -368,6 +376,9 @@ void main() {
         )
         .first;
     await tester.scrollUntilVisible(find.text('Inter'), 200, scrollable: list);
+    // Brought fully into view, not just its top edge.
+    await tester.ensureVisible(find.text('Inter'));
+    await tester.pump();
     await tester.tap(find.text('Inter'));
     await tester.pump();
     expect(find.text("Use the movie's"), findsOneWidget);
@@ -375,6 +386,9 @@ void main() {
     await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);
     final edited = t.controller.clipById('p')!;
     expect(edited.look.quarterTurns, 1);
+    expect(edited.look.fill, isTrue);
+    expect(edited.look.panY, greaterThan(0));
+    expect(t.engine.calls.any((c) => c.contains(' crop ')), isTrue);
     expect(edited.text.font, CaptionFont.inter);
     expect(edited.caption, 'Snow');
     expect(edited.fileName, isNot('p.mov'));
