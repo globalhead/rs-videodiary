@@ -21,6 +21,7 @@ import '../library_scope.dart';
 import '../overlay/caption_layout.dart';
 import '../theme.dart';
 import 'clip_fields.dart';
+import 'filmstrip.dart';
 
 /* *****************************************
  *
@@ -635,7 +636,7 @@ class _CutScreenState extends State<CutScreen> {
   /// and the play and frame-step buttons.
   ///
   List<Widget> _videoControls(AppLocalizations t) => [
-    _Filmstrip(
+    Filmstrip(
       frames: _strip,
       original: _original,
       start: _start,
@@ -799,106 +800,6 @@ class _PreviewButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         textStyle: AppText.smallStrong,
       ),
-    );
-  }
-}
-
-/* *****************************************
- *
- * A strip of frames from the original with a violet window over the part
- * that becomes the clip. Dragging along the strip moves the window.
- *
- */
-class _Filmstrip extends StatelessWidget {
-  ///
-  /// Creates the strip.
-  ///
-  const _Filmstrip({
-    required this.frames,
-    required this.original,
-    required this.start,
-    required this.length,
-    required this.onStart,
-  });
-
-  final List<String> frames;
-  final Duration original;
-  final Duration start;
-  final Duration length;
-  final ValueChanged<Duration> onStart;
-
-  static const double _height = 56;
-
-  ///
-  /// Draws the frames and the window, and turns drags into start times
-  /// with the finger in the middle of the window.
-  ///
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth;
-        final total = original.inMicroseconds.clamp(1, 1 << 62);
-        final left = width * start.inMicroseconds / total;
-        final windowWidth = (width * length.inMicroseconds / total).clamp(
-          14.0,
-          width,
-        );
-
-        void drag(double x) {
-          final centre = x / width * total;
-          onStart(
-            Duration(
-              microseconds: (centre - length.inMicroseconds / 2).round(),
-            ),
-          );
-        }
-
-        return GestureDetector(
-          onHorizontalDragStart: (d) => drag(d.localPosition.dx),
-          onHorizontalDragUpdate: (d) => drag(d.localPosition.dx),
-          onTapDown: (d) => drag(d.localPosition.dx),
-          child: SizedBox(
-            height: _height,
-            child: Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Row(
-                    children: [
-                      for (final f in frames)
-                        Expanded(
-                          child: Image.file(
-                            File(f),
-                            height: _height,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                const ColoredBox(color: AppColors.ink),
-                          ),
-                        ),
-                      if (frames.isEmpty)
-                        const Expanded(child: ColoredBox(color: AppColors.ink)),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  left: left.clamp(0, width - windowWidth),
-                  width: windowWidth,
-                  top: 0,
-                  bottom: 0,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.violet.withValues(alpha: 0.18),
-                      border: Border.all(color: AppColors.violet, width: 3),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

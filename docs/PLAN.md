@@ -51,7 +51,9 @@ login, the ads and the branding.
   the clip is shorter.
 - A still photo becomes a clip that shows the photo for the chosen length.
 - Cutting screen: a strip of frames with a window of the chosen length that's
-  dragged to the start point, frame-by-frame arrows and a length picker. A
+  dragged to the start point (it moves by as far as the finger goes, from
+  wherever the finger lands, so it never jumps; a tap beside it moves it
+  there), frame-by-frame arrows and a length picker. A
   play arrow over the video plays the whole original like any video; the
   "Preview" button plays only the chosen part.
 - Each clip has a **date** and a **caption**. The date starts as the day the
