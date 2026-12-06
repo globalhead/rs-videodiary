@@ -198,8 +198,11 @@ class MediaInfo {
  */
 class RenderClip {
   ///
-  /// Creates the entry. [overlayPath] is a transparent PNG that is placed
-  /// at [overlayRect], in pixels of the finished movie, top-left origin.
+  /// Creates the entry. [overlayPath] is a file of raw pixels, 8-bit RGBA
+  /// with premultiplied alpha, row by row, exactly as wide and high as
+  /// [overlayRect]. It's placed at [overlayRect], in whole pixels of the
+  /// finished movie, top-left origin. Raw pixels rather than a PNG, so the
+  /// iPhone side never gets a wide-colour image it can't composite.
   ///
   const RenderClip({
     required this.path,

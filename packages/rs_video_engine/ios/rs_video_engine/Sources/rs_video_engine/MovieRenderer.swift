@@ -5,8 +5,10 @@ import UIKit
 /* *****************************************
  *
  * One clip of a movie to render, as the Dart side sends it: the clip's
- * file, whether its sound is kept, and optionally a picture of its date and caption with where it
- * goes, in pixels from the frame's top-left corner.
+ * file, whether its sound is kept, and optionally a picture of its date
+ * and caption with where it goes, in whole pixels from the frame's
+ * top-left corner. The picture is raw 8-bit RGBA, premultiplied, exactly
+ * the rect's size.
  *
  */
 struct RenderClip {
@@ -207,14 +209,15 @@ final class MovieRenderer: @unchecked Sendable {
   }
 
   ///
-  /// A layer showing the PNG at [url] at [rect], visible only while its
-  /// clip plays, from [start] for [duration]. Core Animation measures from
-  /// the frame's bottom edge here, so the rect is flipped.
+  /// A layer showing the raw pixels at [url] at [rect], visible only while
+  /// its clip plays, from [start] for [duration]. Core Animation measures
+  /// from the frame's bottom edge here, so the rect is flipped.
   ///
   private func overlayLayer(
     _ url: URL, rect: CGRect, frame: CGSize, from start: CMTime, duration: CMTime
   ) -> CALayer? {
-    guard let image = UIImage(contentsOfFile: url.path)?.cgImage else { return nil }
+    guard let image = Self.rgbaImage(url, width: Int(rect.width), height: Int(rect.height))
+    else { return nil }
     let layer = CALayer()
     layer.contents = image
     layer.contentsGravity = .resize
@@ -233,5 +236,23 @@ final class MovieRenderer: @unchecked Sendable {
     show.fillMode = .removed
     layer.add(show, forKey: "show")
     return layer
+  }
+
+  ///
+  /// An 8-bit sRGB image from the raw premultiplied RGBA pixels at [url],
+  /// the one format the overlay compositing reliably shows. Nil when the
+  /// file isn't exactly [width] × [height] pixels.
+  ///
+  static func rgbaImage(_ url: URL, width: Int, height: Int) -> CGImage? {
+    guard width > 0, height > 0,
+      let data = try? Data(contentsOf: url), data.count == width * height * 4,
+      let provider = CGDataProvider(data: data as CFData),
+      let space = CGColorSpace(name: CGColorSpace.sRGB)
+    else { return nil }
+    return CGImage(
+      width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+      bytesPerRow: width * 4, space: space,
+      bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+      provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
   }
 }

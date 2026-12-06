@@ -52,7 +52,7 @@ class MovieRenderer {
         clips[i],
         movie.style,
         frame,
-        '${dir.path}/overlay-$i.png',
+        '${dir.path}/overlay-$i.rgba',
       );
       entries.add(
         RenderClip(
@@ -87,9 +87,9 @@ class MovieRenderer {
   }
 
   ///
-  /// Draws [clip]'s date and caption into a PNG at [path], cropped to the
-  /// text, and returns where in the frame it goes. Null when there's no
-  /// text to show.
+  /// Draws [clip]'s date and caption into raw 8-bit RGBA pixels at [path],
+  /// cropped to the text on whole pixels, and returns where in the frame
+  /// they go. Null when there's no text to show.
   ///
   Future<({String path, Rect rect})?> _drawOverlay(
     Clip clip,
@@ -105,20 +105,27 @@ class MovieRenderer {
     );
     try {
       if (layout.isEmpty) return null;
-      final rect = layout.paintBounds.intersect(Offset.zero & frame);
-      if (rect.isEmpty) return null;
+      final bounds = layout.paintBounds.intersect(Offset.zero & frame);
+      if (bounds.isEmpty) return null;
+      // Whole pixels, so the picture's size is exactly the rect's.
+      final rect = Rect.fromLTRB(
+        bounds.left.floorToDouble(),
+        bounds.top.floorToDouble(),
+        bounds.right.ceilToDouble(),
+        bounds.bottom.ceilToDouble(),
+      );
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)..translate(-rect.left, -rect.top);
       layout.paint(canvas);
       final picture = recorder.endRecording();
       final image = await picture.toImage(
-        rect.width.round(),
-        rect.height.round(),
+        rect.width.toInt(),
+        rect.height.toInt(),
       );
       picture.dispose();
-      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      final pixels = await image.toByteData();
       image.dispose();
-      await File(path).writeAsBytes(png!.buffer.asUint8List(), flush: true);
+      await File(path).writeAsBytes(pixels!.buffer.asUint8List(), flush: true);
       return (path: path, rect: rect);
     } finally {
       layout.dispose();

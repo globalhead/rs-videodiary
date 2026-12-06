@@ -97,7 +97,13 @@ void main() {
       expect(job.clips.map((c) => c.sound), [true, false]);
       expect(job.clips.map((c) => c.path), ['/clips/a.mov', '/clips/b.mov']);
       expect(job.clips[0].overlayPath, isNotNull);
-      expect(File(job.clips[0].overlayPath!).lengthSync(), greaterThan(0));
+      // Raw RGBA: four bytes for every pixel of the whole-pixel rect.
+      final rect = job.clips[0].overlayRect!;
+      expect(rect.width, rect.width.roundToDouble());
+      expect(
+        File(job.clips[0].overlayPath!).lengthSync(),
+        rect.width * rect.height * 4,
+      );
       expect(job.clips[0].overlayRect!.left, greaterThanOrEqualTo(0));
       expect(job.clips[1].overlayPath, isNull);
       expect(output, endsWith('/Snow daynight.mov'));
