@@ -50,6 +50,35 @@ void main() {
       expect((rows[2] as ItemRow).items.single.id, 'a4');
       expect((rows[5] as DayHeading).day, isNull);
     });
+
+    test('a heading has a fixed height, a row is one tile high', () {
+      expect(pickerRowExtent(const DayHeading(null), 400), pickerHeadingExtent);
+      expect(pickerRowExtent(const ItemRow([]), 400), 100);
+    });
+
+    final rows = pickerRows([
+      video('d5', DateTime(2026, 12, 5, 9)),
+      for (var i = 0; i < 5; i++) video('d4-$i', DateTime(2026, 12, 4, 20 - i)),
+      video('d2', DateTime(2026, 12, 2, 9)),
+    ]);
+
+    test('ends at the row with the movie\'s latest original', () {
+      expect(
+        rowToEndAt(
+          rows,
+          day: const LocalDate(2026, 12, 4),
+          originalIds: {'d4-4', 'gone'},
+        ),
+        4,
+      );
+    });
+
+    test('without a listed original, ends at the last row of that day', () {
+      expect(rowToEndAt(rows, day: const LocalDate(2026, 12, 4)), 4);
+      expect(rowToEndAt(rows, day: const LocalDate(2026, 12, 3)), 4);
+      expect(rowToEndAt(rows, day: const LocalDate(2026, 12, 6)), isNull);
+      expect(rowToEndAt(rows, day: const LocalDate(2026, 1, 1)), 6);
+    });
   });
 
   ///
@@ -60,6 +89,7 @@ void main() {
     WidgetTester tester, {
     PhotosAccess access = PhotosAccess.full,
     PhotosAccess accessAfterAsking = PhotosAccess.full,
+    List<Original> newer = const [],
   }) async {
     tester.view.physicalSize = const Size(1179, 2556);
     tester.view.devicePixelRatio = 3;
@@ -85,6 +115,7 @@ void main() {
       ..access = access
       ..accessAfterAsking = accessAfterAsking
       ..originals = [
+        ...newer,
         video('new', DateTime(2026, 12, 4, 10)),
         video('used', DateTime(2026, 12, 3, 10)),
         video('old', DateTime(2026, 11, 1, 10)),
@@ -109,9 +140,12 @@ void main() {
     await open(tester);
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Yesterday'), findsOneWidget);
-    expect(find.text('Nov 1, 2026'), findsOneWidget);
-    expect(find.bySemanticsLabel('Video, Used'), findsOneWidget);
-    expect(find.bySemanticsLabel('Video'), findsNWidgets(2));
+    expect(find.text('Nov 1, 2026'), findsNWidgets(2)); // Heading and tile.
+    // Each tile shows its day; the used one is only greyed, not labelled.
+    expect(find.bySemanticsLabel('Video, Dec 3, 2026, Used'), findsOneWidget);
+    expect(find.bySemanticsLabel('Video, Dec 4, 2026'), findsOneWidget);
+    expect(find.text('Dec 4, 2026'), findsOneWidget);
+    expect(find.text('Used'), findsNothing);
     expect(find.text('Choose videos or photos'), findsOneWidget);
   });
 
@@ -130,6 +164,68 @@ void main() {
     await tester.pump();
     expect(find.text('Cut 1 clip'), findsOneWidget);
     expect(find.text('2'), findsNothing);
+  });
+
+  testWidgets('opens with the movie\'s latest original at the bottom', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      newer: [
+        for (var i = 0; i < 60; i++)
+          video('n$i', DateTime(2026, 12, 4, 23, 59 - i)),
+      ],
+    );
+    final list = tester.getRect(find.byType(ListView));
+    final used = tester.getRect(find.byKey(const ValueKey('original-used')));
+    expect(used.bottom, closeTo(list.bottom, 1));
+    expect(find.byKey(const ValueKey('original-n0')), findsNothing);
+  });
+
+  testWidgets('browses albums and keeps what was picked', (tester) async {
+    final t = await open(tester);
+    t.engine
+      ..albums = const [
+        Album(
+          id: 'fav',
+          title: 'Favorites',
+          count: 1,
+          coverId: 'old',
+          own: false,
+        ),
+        Album(id: 'trip', title: 'Trip', count: 2, coverId: 'new', own: true),
+      ]
+      ..albumItems = {
+        'trip': [
+          video('new', DateTime(2026, 12, 4, 10)),
+          video('used', DateTime(2026, 12, 3, 10)),
+        ],
+      };
+    await tester.tap(find.byKey(const ValueKey('original-old')));
+    await tester.tap(find.text('Albums'));
+    await tester.pumpAndSettle();
+    expect(find.text('Collections'), findsOneWidget);
+    expect(find.text('My albums'), findsOneWidget);
+    expect(find.text('1 item'), findsOneWidget);
+    expect(find.text('2 items'), findsOneWidget);
+
+    await tester.tap(find.text('Trip'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('original-new')), findsOneWidget);
+    expect(find.byKey(const ValueKey('original-old')), findsNothing);
+    expect(find.bySemanticsLabel('Video, Dec 3, 2026, Used'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('original-new')));
+    await tester.pump();
+    expect(find.text('Cut 2 clips'), findsOneWidget);
+
+    // Back closes the album, not the picker.
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('Trip'), findsOneWidget);
+    expect(find.byType(PhotosPickerScreen), findsOneWidget);
+    await tester.tap(find.text('Days'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cut 2 clips'), findsOneWidget);
   });
 
   testWidgets('asks for access the first time', (tester) async {

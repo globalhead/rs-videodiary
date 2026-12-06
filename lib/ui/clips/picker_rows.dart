@@ -74,3 +74,45 @@ List<PickerRow> pickerRows(
   if (undated != null) addDay(null, undated);
   return rows;
 }
+
+/// The height of a day's heading in the picker.
+const pickerHeadingExtent = 44.0;
+
+///
+/// The height of [row] in a list [width] wide: a heading's fixed height,
+/// or one square tile's width for a row of tiles.
+///
+double pickerRowExtent(PickerRow row, double width) => switch (row) {
+  DayHeading() => pickerHeadingExtent,
+  ItemRow() => width / pickerColumns,
+};
+
+///
+/// The index of the row the picker should end at when it opens, for a
+/// movie whose latest clips are from [day] and were cut from
+/// [originalIds]: the first row holding one of those originals, otherwise
+/// the last row of items taken on [day] or later. Null when there's no
+/// such row.
+///
+int? rowToEndAt(
+  List<PickerRow> rows, {
+  required LocalDate day,
+  Set<String> originalIds = const {},
+}) {
+  for (var i = 0; i < rows.length; i++) {
+    final row = rows[i];
+    if (row is ItemRow && row.items.any((o) => originalIds.contains(o.id))) {
+      return i;
+    }
+  }
+  int? last;
+  for (var i = 0; i < rows.length; i++) {
+    final row = rows[i];
+    if (row is! ItemRow) continue;
+    final taken = row.items.first.takenAt;
+    if (taken == null) break;
+    if (LocalDate.fromDateTime(taken).isBefore(day)) break;
+    last = i;
+  }
+  return last;
+}

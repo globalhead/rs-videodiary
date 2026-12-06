@@ -36,8 +36,12 @@ login, the ads and the branding.
 - Several clips can be cut from one original. Each clip remembers which
   original it came from.
 - The app's own picker shows the Photos library newest first, grouped by
-  day. Originals already used in the movie being edited are greyed out but
-  can still be picked. Originals used only in other movies look normal.
+  day, or album by album (Photos' own collections, then the user's
+  albums). Each tile shows the day it was taken. It opens scrolled so the
+  movie's latest clip sits at the bottom, with everything newer above it.
+  Originals already used in the movie being edited are greyed out (no
+  label) but can still be picked. Originals used only in other movies look
+  normal.
   This needs Photos read access; with access to only some photos the
   picker offers to share more, and without access it offers Settings or
   the system picker (which can't mark anything).
@@ -46,8 +50,9 @@ login, the ads and the branding.
   the clip is shorter.
 - A still photo becomes a clip that shows the photo for the chosen length.
 - Cutting screen: a strip of frames with a window of the chosen length that's
-  dragged to the start point, frame-by-frame arrows, a length picker and a
-  play button.
+  dragged to the start point, frame-by-frame arrows and a length picker. A
+  play arrow over the video plays the whole original like any video; the
+  "Preview" button plays only the chosen part.
 - Each clip has a **date** and a **caption**. The date starts as the day the
   original was recorded or taken and can be changed. The caption is up to 120
   characters and wraps onto more lines when needed.

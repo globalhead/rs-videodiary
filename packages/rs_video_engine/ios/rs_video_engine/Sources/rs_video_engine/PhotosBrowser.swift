@@ -5,7 +5,7 @@ import UIKit
 /* *****************************************
  *
  * Reads the Photos library for the app's own picker: the list of videos
- * and photos, their thumbnails, and copies of the ones picked.
+ * and photos, the albums, thumbnails, and copies of the ones picked.
  *
  * Everything here only reads. Originals are never changed, moved or
  * deleted. Reading needs Photos access; with limited access only the
@@ -30,16 +30,18 @@ enum PhotosBrowser {
   }
 
   ///
-  /// Every video and photo the app may see, newest first: its id, "video",
-  /// "live" or "photo", when it was taken, and a video's length.
+  /// Every video and photo the app may see, newest first, or only those in
+  /// the album [albumId]: its id, "video", "live" or "photo", when it was
+  /// taken, and a video's length. An album that's gone lists nothing.
   ///
-  static func list() -> [[String: Any]] {
-    let options = PHFetchOptions()
-    options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-    options.predicate = NSPredicate(
-      format: "mediaType == %d || mediaType == %d",
-      PHAssetMediaType.image.rawValue, PHAssetMediaType.video.rawValue)
-    let assets = PHAsset.fetchAssets(with: options)
+  static func list(albumId: String?) -> [[String: Any]] {
+    let assets: PHFetchResult<PHAsset>
+    if let albumId {
+      guard let album = albumWith(albumId) else { return [] }
+      assets = PHAsset.fetchAssets(in: album, options: newestFirst())
+    } else {
+      assets = PHAsset.fetchAssets(with: newestFirst())
+    }
     var items: [[String: Any]] = []
     items.reserveCapacity(assets.count)
     assets.enumerateObjects { asset, _, _ in
@@ -49,6 +51,31 @@ enum PhotosBrowser {
       items.append(map)
     }
     return items
+  }
+
+  ///
+  /// The albums worth showing, each with its id, name, number of videos
+  /// and photos, and the newest item's id for a cover: first the ones
+  /// Photos makes itself (Favorites, Videos, Selfies and so on), then the
+  /// user's own albums, shared ones included. Empty albums are left out,
+  /// and so are Recents (the "Days" view shows all of it) and Hidden.
+  ///
+  static func albums() -> [[String: Any]] {
+    var result: [[String: Any]] = []
+    let skipped: Set<PHAssetCollectionSubtype> = [
+      .smartAlbumUserLibrary, .smartAlbumAllHidden, .smartAlbumRecentlyAdded,
+    ]
+    let smart = PHAssetCollection.fetchAssetCollections(
+      with: .smartAlbum, subtype: .any, options: nil)
+    smart.enumerateObjects { album, _, _ in
+      if skipped.contains(album.assetCollectionSubtype) { return }
+      if let entry = describe(album, own: false) { result.append(entry) }
+    }
+    let own = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .any, options: nil)
+    own.enumerateObjects { album, _, _ in
+      if let entry = describe(album, own: true) { result.append(entry) }
+    }
+    return result
   }
 
   ///
@@ -149,6 +176,42 @@ enum PhotosBrowser {
     ]
     if let date = asset.creationDate { map["takenAt"] = milliseconds(date) }
     return map
+  }
+
+  ///
+  /// The album's entry for [albums], or nil when it holds no videos or
+  /// photos the app may see.
+  ///
+  private static func describe(_ album: PHAssetCollection, own: Bool) -> [String: Any]? {
+    let items = PHAsset.fetchAssets(in: album, options: newestFirst())
+    guard let cover = items.firstObject else { return nil }
+    return [
+      "id": album.localIdentifier,
+      "title": album.localizedTitle ?? "",
+      "count": items.count,
+      "coverId": cover.localIdentifier,
+      "own": own,
+    ]
+  }
+
+  ///
+  /// The album with [id], if it still exists.
+  ///
+  private static func albumWith(_ id: String) -> PHAssetCollection? {
+    PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [id], options: nil)
+      .firstObject
+  }
+
+  ///
+  /// Fetch options for videos and photos only, newest first.
+  ///
+  private static func newestFirst() -> PHFetchOptions {
+    let options = PHFetchOptions()
+    options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+    options.predicate = NSPredicate(
+      format: "mediaType == %d || mediaType == %d",
+      PHAssetMediaType.image.rawValue, PHAssetMediaType.video.rawValue)
+    return options
   }
 
   ///

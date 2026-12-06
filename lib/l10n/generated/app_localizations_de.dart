@@ -118,6 +118,32 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noDate => 'Ohne Datum';
 
   @override
+  String get byDays => 'Tage';
+
+  @override
+  String get byAlbums => 'Alben';
+
+  @override
+  String get collections => 'Sammlungen';
+
+  @override
+  String get myAlbums => 'Meine Alben';
+
+  @override
+  String get albumsEmpty => 'Keine Alben mit Videos oder Fotos.';
+
+  @override
+  String albumCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Objekte',
+      one: '1 Objekt',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get usedHere => 'Benutzt';
 
   @override
@@ -158,7 +184,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zieh den Rahmen dahin, wo der Clip anfangen soll.';
 
   @override
-  String get playClip => 'Clip abspielen';
+  String get playVideo => 'Ganzes Video abspielen';
+
+  @override
+  String get preview => 'Vorschau';
+
+  @override
+  String get stopPreview => 'Stopp';
 
   @override
   String get pauseClip => 'Pause';
@@ -219,9 +251,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get dragHint => 'Halte einen Clip gedrückt, um ihn zu verschieben.';
-
-  @override
-  String get preview => 'Vorschau';
 
   @override
   String get render => 'Erstellen';

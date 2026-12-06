@@ -117,6 +117,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noDate => 'No date';
 
   @override
+  String get byDays => 'Days';
+
+  @override
+  String get byAlbums => 'Albums';
+
+  @override
+  String get collections => 'Collections';
+
+  @override
+  String get myAlbums => 'My albums';
+
+  @override
+  String get albumsEmpty => 'No albums with videos or photos.';
+
+  @override
+  String albumCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get usedHere => 'Used';
 
   @override
@@ -156,7 +182,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dragToChoose => 'Drag the frame to choose where the clip starts.';
 
   @override
-  String get playClip => 'Play clip';
+  String get playVideo => 'Play the whole video';
+
+  @override
+  String get preview => 'Preview';
+
+  @override
+  String get stopPreview => 'Stop';
 
   @override
   String get pauseClip => 'Pause';
@@ -217,9 +249,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dragHint => 'Touch and hold a clip to move it.';
-
-  @override
-  String get preview => 'Preview';
 
   @override
   String get render => 'Render';

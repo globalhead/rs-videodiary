@@ -113,6 +113,51 @@ class Original {
 
 /* *****************************************
  *
+ * An album in the Photos library, as the app's picker lists it: one that
+ * Photos makes itself (such as Favorites or Videos) or one of the user's.
+ *
+ */
+class Album {
+  ///
+  /// Creates the album entry.
+  ///
+  const Album({
+    required this.id,
+    required this.title,
+    required this.count,
+    required this.coverId,
+    required this.own,
+  });
+
+  ///
+  /// Reads what the iPhone side sends back for one album.
+  ///
+  factory Album.fromMap(Map<Object?, Object?> map) => Album(
+    id: map['id']! as String,
+    title: map['title'] as String? ?? '',
+    count: map['count'] as int? ?? 0,
+    coverId: map['coverId']! as String,
+    own: map['own'] as bool? ?? false,
+  );
+
+  /// The Photos library's id for the album.
+  final String id;
+
+  /// Its name, in the phone's language for the ones Photos makes.
+  final String title;
+
+  /// How many videos and photos the app may see in it.
+  final int count;
+
+  /// The newest item's id, for the cover picture.
+  final String coverId;
+
+  /// Whether the user made it, rather than Photos.
+  final bool own;
+}
+
+/* *****************************************
+ *
  * A video's length, its picture size the way it's shown (turned upright),
  * and whether it has sound.
  *
@@ -251,9 +296,16 @@ abstract class VideoEngine {
   Future<PhotosAccess> requestPhotosAccess();
 
   ///
-  /// The videos and photos the app may see, newest first.
+  /// The videos and photos the app may see, newest first; only those in
+  /// the album [albumId] when given.
   ///
-  Future<List<Original>> listOriginals();
+  Future<List<Original>> listOriginals({String? albumId});
+
+  ///
+  /// The albums with videos or photos the app may see: Photos' own first,
+  /// then the user's.
+  ///
+  Future<List<Album>> listAlbums();
 
   ///
   /// A square JPEG thumbnail of about [size] pixels for the item [id], or
@@ -401,13 +453,28 @@ class MethodChannelVideoEngine implements VideoEngine {
   /// Asks the Swift side for the list of videos and photos.
   ///
   @override
-  Future<List<Original>> listOriginals() async {
+  Future<List<Original>> listOriginals({String? albumId}) async {
     final items = await _channel.invokeListMethod<Map<Object?, Object?>>(
       'listOriginals',
+      {'albumId': ?albumId},
     );
     return [
       for (final item in items ?? const <Map<Object?, Object?>>[])
         Original.fromMap(item),
+    ];
+  }
+
+  ///
+  /// Asks the Swift side for the albums.
+  ///
+  @override
+  Future<List<Album>> listAlbums() async {
+    final items = await _channel.invokeListMethod<Map<Object?, Object?>>(
+      'listAlbums',
+    );
+    return [
+      for (final item in items ?? const <Map<Object?, Object?>>[])
+        Album.fromMap(item),
     ];
   }
 

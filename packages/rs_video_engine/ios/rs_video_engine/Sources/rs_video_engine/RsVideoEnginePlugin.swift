@@ -40,7 +40,9 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
     case "requestPhotosAccess":
       reply.run { await PhotosBrowser.requestAccess() }
     case "listOriginals":
-      reply.run { PhotosBrowser.list() }
+      reply.run { PhotosBrowser.list(albumId: args["albumId"] as? String) }
+    case "listAlbums":
+      reply.run { PhotosBrowser.albums() }
     case "thumbnail":
       reply.run { await PhotosBrowser.thumbnail(id: args.string("id"), size: args.int("size")) }
     case "copyOriginals":

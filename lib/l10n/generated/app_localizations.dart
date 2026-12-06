@@ -266,6 +266,42 @@ abstract class AppLocalizations {
   /// **'No date'**
   String get noDate;
 
+  /// No description provided for @byDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get byDays;
+
+  /// No description provided for @byAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get byAlbums;
+
+  /// No description provided for @collections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get collections;
+
+  /// No description provided for @myAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'My albums'**
+  String get myAlbums;
+
+  /// No description provided for @albumsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No albums with videos or photos.'**
+  String get albumsEmpty;
+
+  /// No description provided for @albumCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String albumCount(int count);
+
   /// Mark on a picker tile whose original this movie already uses.
   ///
   /// In en, this message translates to:
@@ -332,11 +368,23 @@ abstract class AppLocalizations {
   /// **'Drag the frame to choose where the clip starts.'**
   String get dragToChoose;
 
-  /// No description provided for @playClip.
+  /// No description provided for @playVideo.
   ///
   /// In en, this message translates to:
-  /// **'Play clip'**
-  String get playClip;
+  /// **'Play the whole video'**
+  String get playVideo;
+
+  /// No description provided for @preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get preview;
+
+  /// No description provided for @stopPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stopPreview;
 
   /// No description provided for @pauseClip.
   ///
@@ -451,12 +499,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Touch and hold a clip to move it.'**
   String get dragHint;
-
-  /// No description provided for @preview.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview'**
-  String get preview;
 
   /// No description provided for @render.
   ///

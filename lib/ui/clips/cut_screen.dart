@@ -72,7 +72,13 @@ class _CutScreenState extends State<CutScreen> {
   List<String> _strip = const [];
   bool _loading = true;
   bool _saving = false;
-  bool _playing = false;
+
+  /// What's playing: nothing, the whole original, or the chosen part.
+  _Playing _playing = _Playing.nothing;
+
+  /// Whether the whole original was paused part-way, so the play arrow
+  /// carries on from there instead of starting over.
+  bool _wholePaused = false;
 
   /// Kept from one original to the next, the way 1SE carries it.
   int _seconds = Clip.minSeconds;
@@ -116,6 +122,8 @@ class _CutScreenState extends State<CutScreen> {
     setState(() {
       _loading = true;
       _start = Duration.zero;
+      _playing = _Playing.nothing;
+      _wholePaused = false;
       _strip = const [];
       _info = null;
       _caption.clear();
@@ -158,36 +166,75 @@ class _CutScreenState extends State<CutScreen> {
   }
 
   ///
-  /// While the clip plays, stops it at the end of the chosen part and jumps
-  /// back to its start.
+  /// Stops a preview at the end of the chosen part, and the whole
+  /// original at its end; either way the picture goes back to the start of
+  /// the chosen part.
   ///
   void _onTick() {
     final player = _player;
-    if (player == null || !_playing) return;
-    if (player.value.position >= _start + _length || !player.value.isPlaying) {
-      _playing = false;
-      unawaited(player.pause());
-      unawaited(player.seekTo(_start));
-      if (mounted) setState(() {});
-    }
+    if (player == null || _playing == _Playing.nothing) return;
+    final value = player.value;
+    final done = switch (_playing) {
+      _Playing.part => value.position >= _start + _length || !value.isPlaying,
+      _ => value.isCompleted || !value.isPlaying,
+    };
+    if (done) unawaited(_stop());
+  }
+
+  ///
+  /// Stops playing and shows the first frame of the chosen part.
+  ///
+  Future<void> _stop() async {
+    _playing = _Playing.nothing;
+    _wholePaused = false;
+    if (mounted) setState(() {});
+    await _player?.pause();
+    await _player?.seekTo(_start);
   }
 
   ///
   /// Plays the chosen part once, or stops it when it's playing.
   ///
-  Future<void> _togglePlay() async {
+  Future<void> _togglePreview() async {
     final player = _player;
     if (player == null) return;
-    if (_playing) {
-      _playing = false;
+    if (_playing == _Playing.part) return _stop();
+    await player.pause();
+    await player.seekTo(_start);
+    setState(() {
+      _playing = _Playing.part;
+      _wholePaused = false;
+    });
+    await player.play();
+  }
+
+  ///
+  /// Plays the whole original like any video, from the beginning or from
+  /// where it was paused.
+  ///
+  Future<void> _playWhole() async {
+    final player = _player;
+    if (player == null) return;
+    if (!_wholePaused) {
       await player.pause();
-      await player.seekTo(_start);
-    } else {
-      await player.seekTo(_start);
-      _playing = true;
-      await player.play();
+      await player.seekTo(Duration.zero);
     }
-    if (mounted) setState(() {});
+    setState(() {
+      _playing = _Playing.whole;
+      _wholePaused = false;
+    });
+    await player.play();
+  }
+
+  ///
+  /// Pauses the whole original where it is.
+  ///
+  Future<void> _pauseWhole() async {
+    setState(() {
+      _playing = _Playing.nothing;
+      _wholePaused = true;
+    });
+    await _player?.pause();
   }
 
   ///
@@ -197,8 +244,11 @@ class _CutScreenState extends State<CutScreen> {
   void _setStart(Duration start) {
     final clamped = clampStart(start, _original, _length);
     if (clamped == _start) return;
-    setState(() => _start = clamped);
-    _playing = false;
+    setState(() {
+      _start = clamped;
+      _playing = _Playing.nothing;
+      _wholePaused = false;
+    });
     unawaited(_player?.pause());
     unawaited(_player?.seekTo(clamped));
   }
@@ -221,8 +271,10 @@ class _CutScreenState extends State<CutScreen> {
   Future<void> _save() async {
     final controller = LibraryScope.read(context);
     final t = AppLocalizations.of(context);
-    setState(() => _saving = true);
-    _playing = false;
+    setState(() {
+      _saving = true;
+      _playing = _Playing.nothing;
+    });
     await _player?.pause();
     try {
       await controller.cutClip(
@@ -296,7 +348,7 @@ class _CutScreenState extends State<CutScreen> {
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                     children: [
-                      _picture(),
+                      _picture(t),
                       const SizedBox(height: 16),
                       if (!_isPhoto) ..._videoControls(t),
                       _lengthRow(t),
@@ -347,9 +399,10 @@ class _CutScreenState extends State<CutScreen> {
   }
 
   ///
-  /// The original: the video player, or the photo, on black.
+  /// The original: the photo, or the video with a play arrow in the
+  /// middle for watching all of it. Tapping a playing video pauses it.
   ///
-  Widget _picture() {
+  Widget _picture(AppLocalizations t) {
     final player = _player;
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
@@ -361,11 +414,46 @@ class _CutScreenState extends State<CutScreen> {
               ? Image.file(File(_item.media.path), fit: BoxFit.contain)
               : player == null
               ? const SizedBox.expand()
-              : Center(
-                  child: AspectRatio(
-                    aspectRatio: player.value.aspectRatio,
-                    child: VideoPlayer(player),
-                  ),
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Center(
+                      child: AspectRatio(
+                        aspectRatio: player.value.aspectRatio,
+                        child: VideoPlayer(player),
+                      ),
+                    ),
+                    if (_playing == _Playing.whole)
+                      Semantics(
+                        button: true,
+                        label: t.pauseClip,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _pauseWhole,
+                        ),
+                      )
+                    else if (_playing == _Playing.nothing)
+                      Center(
+                        child: _PlayArrow(
+                          tooltip: t.playVideo,
+                          onTap: _playWhole,
+                        ),
+                      ),
+                    if (_playing == _Playing.whole || _wholePaused)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: VideoProgressIndicator(
+                          player,
+                          allowScrubbing: false,
+                          padding: const EdgeInsets.only(top: 8),
+                          colors: const VideoProgressColors(
+                            playedColor: AppColors.violet,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
         ),
       ),
@@ -401,10 +489,10 @@ class _CutScreenState extends State<CutScreen> {
             ),
           ),
         ),
-        CircleIconButton(
-          icon: _playing ? Icons.pause : Icons.play_arrow,
-          tooltip: _playing ? t.pauseClip : t.playClip,
-          onPressed: _togglePlay,
+        _PreviewButton(
+          label: _playing == _Playing.part ? t.stopPreview : t.preview,
+          icon: _playing == _Playing.part ? Icons.stop : Icons.play_arrow,
+          onPressed: _togglePreview,
         ),
         const SizedBox(width: 8),
         CircleIconButton(
@@ -449,6 +537,98 @@ class _CutScreenState extends State<CutScreen> {
               : null,
         ),
       ],
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * What the cutting screen is playing.
+ *
+ */
+enum _Playing {
+  nothing,
+
+  /// The whole original, like any video.
+  whole,
+
+  /// Only the chosen part, once.
+  part,
+}
+
+/* *****************************************
+ *
+ * The big round play arrow over the middle of the video.
+ *
+ */
+class _PlayArrow extends StatelessWidget {
+  ///
+  /// Creates the arrow.
+  ///
+  const _PlayArrow({required this.tooltip, required this.onTap});
+
+  final String tooltip;
+  final VoidCallback onTap;
+
+  ///
+  /// Draws a white arrow on a dark see-through circle.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: ClipOval(
+        child: Material(
+          color: const Color(0x80000000),
+          child: InkWell(
+            onTap: onTap,
+            child: const SizedBox.square(
+              dimension: 64,
+              child: Icon(Icons.play_arrow, size: 40, color: AppColors.white),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * The small labelled button that plays only the chosen part.
+ *
+ */
+class _PreviewButton extends StatelessWidget {
+  ///
+  /// Creates the button.
+  ///
+  const _PreviewButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  ///
+  /// Draws an outlined violet pill with the icon and label.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.violet,
+        side: const BorderSide(color: AppColors.violet, width: 1.5),
+        shape: const StadiumBorder(),
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        textStyle: AppText.smallStrong,
+      ),
     );
   }
 }

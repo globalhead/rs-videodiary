@@ -69,6 +69,10 @@ class FakeVideoEngine implements VideoEngine {
   PhotosAccess accessAfterAsking = PhotosAccess.full;
   List<Original> originals = const [];
 
+  /// The albums, and what each holds, by album id.
+  List<Album> albums = const [];
+  Map<String, List<Original>> albumItems = const {};
+
   ///
   /// Returns [access].
   ///
@@ -85,10 +89,17 @@ class FakeVideoEngine implements VideoEngine {
   }
 
   ///
-  /// Returns [originals].
+  /// Returns [originals], or an album's items from [albumItems].
   ///
   @override
-  Future<List<Original>> listOriginals() async => originals;
+  Future<List<Original>> listOriginals({String? albumId}) async =>
+      albumId == null ? originals : albumItems[albumId] ?? const [];
+
+  ///
+  /// Returns [albums].
+  ///
+  @override
+  Future<List<Album>> listAlbums() async => albums;
 
   ///
   /// Has no pictures.
