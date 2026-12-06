@@ -83,22 +83,18 @@ void main() {
         id: 'm',
         name: 'Snow: day/night',
         createdAt: DateTime(2026),
-        style: const MovieStyle(
-          showDates: false,
-          quality: MovieQuality.uhd4K,
-          sound: false,
-        ),
+        style: const MovieStyle(showDates: false, quality: MovieQuality.uhd4K),
       );
       final output = await renderer.render(
         movie: movie,
-        clips: [withText, noCaption],
+        clips: [withText, noCaption.copyWith(sound: false)],
         videoPath: (c) => '/clips/${c.fileName}',
       );
       final job = t.engine.lastJob!;
       // No clip is 4K, so it renders at 1080p.
       expect(job.width, 1920);
       expect(job.height, 1080);
-      expect(job.sound, isFalse);
+      expect(job.clips.map((c) => c.sound), [true, false]);
       expect(job.clips.map((c) => c.path), ['/clips/a.mov', '/clips/b.mov']);
       expect(job.clips[0].overlayPath, isNotNull);
       expect(File(job.clips[0].overlayPath!).lengthSync(), greaterThan(0));

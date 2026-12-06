@@ -158,7 +158,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addClips => 'Add clips';
 
   @override
-  String clipLength(int seconds) {
+  String clipLength(String seconds) {
     return '$seconds s';
   }
 
@@ -248,7 +248,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'No clips yet. Add some, then drag them into the order you like.';
 
   @override
-  String get dragHint => 'Touch and hold a clip to move it.';
+  String get dragHint => 'Touch and hold a clip to move it or for more.';
 
   @override
   String get render => 'Render';
@@ -324,6 +324,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sound => 'Sound';
+
+  @override
+  String get soundOff => 'Sound off';
+
+  @override
+  String get noSoundInClip => 'No sound in this clip';
 
   @override
   String get quality => 'Quality';

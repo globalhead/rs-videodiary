@@ -11,19 +11,22 @@ import '../theme.dart';
  * A movie's clips as a grid of numbered tiles, like the camera roll, that
  * can be put in a new order by touching and holding a tile and dragging
  * it. The other tiles move aside while it's dragged, and the grid scrolls
- * when the finger nears its top or bottom edge.
+ * when the finger nears its top or bottom edge. Touching and holding a
+ * tile and letting go without moving opens its menu instead.
  *
  */
 class ReorderableClipGrid extends StatefulWidget {
   ///
   /// Creates the grid. [onReorder] gets the clip's old and new position
-  /// once it is dropped. [addTile] is shown after the last clip.
+  /// once it is dropped. [onMenu] gets a held clip and where its tile is
+  /// on screen. [addTile] is shown after the last clip.
   ///
   const ReorderableClipGrid({
     super.key,
     required this.clips,
     required this.onReorder,
     required this.onTap,
+    required this.onMenu,
     required this.addTile,
     this.header,
   });
@@ -31,6 +34,7 @@ class ReorderableClipGrid extends StatefulWidget {
   final List<Clip> clips;
   final void Function(int from, int to) onReorder;
   final void Function(Clip clip) onTap;
+  final void Function(Clip clip, Rect tile) onMenu;
   final Widget addTile;
   final Widget? header;
 
@@ -60,6 +64,12 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
   int? _dragFrom;
   String? _draggedId;
 
+  /// How far the finger has moved since the hold began.
+  double _moved = 0;
+
+  /// Moving less than this between holding and letting go opens the menu.
+  static const _stillDistance = 12.0;
+
   List<Clip> get _shown => _dragOrder ?? widget.clips;
 
   ///
@@ -80,6 +90,7 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
       _dragOrder = [...widget.clips];
       _dragFrom = widget.clips.indexWhere((c) => c.id == clip.id);
       _draggedId = clip.id;
+      _moved = 0;
     });
   }
 
@@ -95,6 +106,19 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
       final clip = order.removeAt(from);
       order.insert(index, clip);
     });
+  }
+
+  ///
+  /// Ends a hold: opens the clip's menu when the finger barely moved,
+  /// otherwise ends the drag as [_end] does.
+  ///
+  void _release(Clip clip, BuildContext tileContext) {
+    final still = _moved < _stillDistance && _dragOrder != null;
+    _end();
+    if (!still || !tileContext.mounted) return;
+    final box = tileContext.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    widget.onMenu(clip, box.localToGlobal(Offset.zero) & box.size);
   }
 
   ///
@@ -201,12 +225,14 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
         _hover(index);
         return true;
       },
-      onAcceptWithDetails: (_) => _end(),
       builder: (context, _, _) => LongPressDraggable<String>(
         data: clip.id,
         onDragStarted: () => _start(clip),
-        onDragUpdate: (d) => _edgeScroll(d.globalPosition),
-        onDragEnd: (_) => _end(),
+        onDragUpdate: (d) {
+          _moved += d.delta.distance;
+          _edgeScroll(d.globalPosition);
+        },
+        onDragEnd: (_) => _release(clip, context),
         feedback: SizedBox.square(
           dimension: size * 1.08,
           child: Material(
@@ -223,7 +249,14 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
             borderRadius: BorderRadius.circular(6),
           ),
         ),
-        child: tile,
+        child: Semantics(
+          onLongPress: () {
+            final box = context.findRenderObject() as RenderBox?;
+            if (box == null || !box.hasSize) return;
+            widget.onMenu(clip, box.localToGlobal(Offset.zero) & box.size);
+          },
+          child: tile,
+        ),
       ),
     );
   }

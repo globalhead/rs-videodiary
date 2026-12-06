@@ -103,6 +103,9 @@ class FileLibraryStore implements LibraryStore {
   /// Turns the file's text back into data. Throws for a file written by a
   /// newer version of the app, rather than guessing at its layout.
   ///
+  /// Sound used to be one switch per movie; a movie saved with it off has
+  /// its clips' sound turned off instead.
+  ///
   LibraryData _decode(String text) {
     final json = jsonDecode(text) as Map<String, Object?>;
     final schema = json['schema'] as int? ?? 1;
@@ -110,10 +113,17 @@ class FileLibraryStore implements LibraryStore {
       throw FormatException('Saved by a newer version (schema $schema)');
     }
     List<Object?> list(String key) => (json[key] as List<Object?>?) ?? const [];
+    final silent = <Object?>{
+      for (final m in list('movies').cast<Map<String, Object?>>())
+        if ((m['style'] as Map<String, Object?>?)?['sound'] == false)
+          ...?(m['clipIds'] as List<Object?>?),
+    };
     return LibraryData(
       clips: [
-        for (final c in list('clips'))
-          Clip.fromJson(c! as Map<String, Object?>),
+        for (final c in list('clips').cast<Map<String, Object?>>())
+          silent.contains(c['id']) && c['sound'] == null
+              ? Clip.fromJson(c).copyWith(sound: false)
+              : Clip.fromJson(c),
       ],
       movies: [
         for (final m in list('movies'))

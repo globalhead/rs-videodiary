@@ -49,6 +49,31 @@ void main() {
     expect(File('${dir.path}/library.json.tmp').existsSync(), isFalse);
   });
 
+  test('clips keep their sound setting', () async {
+    final store = FileLibraryStore(dir);
+    await store.save(
+      LibraryData(
+        clips: [
+          makeClip('a', const LocalDate(2026, 5, 1)).copyWith(sound: false),
+          makeClip('b', const LocalDate(2026, 5, 1)),
+        ],
+      ),
+    );
+    final back = await store.load();
+    expect(back.clips.map((c) => c.sound), [false, true]);
+  });
+
+  test(
+    'a movie saved with its sound off turns its clips\' sound off',
+    () async {
+      await File('${dir.path}/library.json').writeAsString(
+        r'''{"schema": 1, "clips": [{"id": "a", "file": "a.mov", "thumbnail": "a.jpg", "date": "2026-05-01", "durationMs": 1000, "width": 1920, "height": 1080, "hasAudio": true, "source": "video", "addedAt": "2026-05-01T00:00:00.000", "caption": ""}, {"id": "b", "file": "b.mov", "thumbnail": "b.jpg", "date": "2026-05-01", "durationMs": 1000, "width": 1920, "height": 1080, "hasAudio": true, "source": "video", "addedAt": "2026-05-01T00:00:00.000", "caption": ""}], "movies": [{"id": "m", "name": "Quiet", "createdAt": "2026-05-02T00:00:00.000", "clipIds": ["a"], "style": {"sound": false}}, {"id": "n", "name": "Loud", "createdAt": "2026-05-03T00:00:00.000", "clipIds": ["b"], "style": {"sound": true}}]}''',
+      );
+      final data = await FileLibraryStore(dir).load();
+      expect(data.clips.map((c) => c.sound), [false, true]);
+    },
+  );
+
   test('keeps an unreadable file aside and starts empty', () async {
     await File('${dir.path}/library.json').writeAsString('{not json');
     final data = await FileLibraryStore(dir).load();

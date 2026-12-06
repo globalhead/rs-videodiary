@@ -88,7 +88,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
     );
     _players[i] = player;
     await player.initialize();
-    await player.setVolume(_style.sound ? 1 : 0);
+    await player.setVolume(_clips[i].sound ? 1 : 0);
     return player;
   }
 

@@ -80,8 +80,9 @@ class _CutScreenState extends State<CutScreen> {
   /// carries on from there instead of starting over.
   bool _wholePaused = false;
 
-  /// Kept from one original to the next, the way 1SE carries it.
-  int _seconds = Clip.minSeconds;
+  /// Kept from one original to the next, the way 1SE carries it. The
+  /// length is the chosen step of [Clip.lengths].
+  int _lengthStep = 0;
   Duration _start = Duration.zero;
   late LocalDate _date;
   final _caption = TextEditingController();
@@ -90,8 +91,9 @@ class _CutScreenState extends State<CutScreen> {
   bool get _isPhoto => _item.media.kind == MediaKind.photo;
 
   Duration get _original => _info?.duration ?? Duration.zero;
-  Duration get _length =>
-      _isPhoto ? Duration(seconds: _seconds) : cutLength(_original, _seconds);
+  Duration get _length => _isPhoto ? _chosen : cutLength(_original, _chosen);
+
+  Duration get _chosen => Clip.lengths[_lengthStep];
 
   ///
   /// Starts loading the first original.
@@ -254,13 +256,14 @@ class _CutScreenState extends State<CutScreen> {
   }
 
   ///
-  /// Changes the length by [delta] seconds, within 1 to 20, and keeps the
-  /// start where the longer clip still fits.
+  /// Moves the length [delta] steps along [Clip.lengths] (half seconds up
+  /// to 5, then whole seconds up to 20), and keeps the start where the
+  /// longer clip still fits.
   ///
-  void _changeSeconds(int delta) {
-    final next = (_seconds + delta).clamp(Clip.minSeconds, Clip.maxSeconds);
+  void _changeLength(int delta) {
+    final next = (_lengthStep + delta).clamp(0, Clip.lengths.length - 1);
     setState(() {
-      _seconds = next;
+      _lengthStep = next;
       _start = clampStart(_start, _original, _length);
     });
   }
@@ -281,7 +284,7 @@ class _CutScreenState extends State<CutScreen> {
         media: _item.media,
         source: _item.source,
         start: _start,
-        seconds: _seconds,
+        length: _chosen,
         date: _date,
         caption: _caption.text,
         movieId: widget.movieId,
@@ -352,7 +355,7 @@ class _CutScreenState extends State<CutScreen> {
                       const SizedBox(height: 16),
                       if (!_isPhoto) ..._videoControls(t),
                       _lengthRow(t),
-                      if (!_isPhoto && _original < Duration(seconds: _seconds))
+                      if (!_isPhoto && _original < _chosen)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
@@ -517,14 +520,14 @@ class _CutScreenState extends State<CutScreen> {
         CircleIconButton(
           icon: Icons.remove,
           tooltip: t.shorter,
-          onPressed: _seconds > Clip.minSeconds
-              ? () => _changeSeconds(-1)
-              : null,
+          onPressed: _lengthStep > 0 ? () => _changeLength(-1) : null,
         ),
         SizedBox(
           width: 72,
           child: Text(
-            t.clipLength(_seconds),
+            t.clipLength(
+              formatSeconds(_chosen, LibraryScope.of(context).localeName),
+            ),
             textAlign: TextAlign.center,
             style: AppText.bigNumber(26, AppColors.ink),
           ),
@@ -532,8 +535,8 @@ class _CutScreenState extends State<CutScreen> {
         CircleIconButton(
           icon: Icons.add,
           tooltip: t.longer,
-          onPressed: _seconds < Clip.maxSeconds
-              ? () => _changeSeconds(1)
+          onPressed: _lengthStep < Clip.lengths.length - 1
+              ? () => _changeLength(1)
               : null,
         ),
       ],

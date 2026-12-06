@@ -36,6 +36,7 @@ class Clip {
     required this.addedAt,
     this.caption = '',
     this.originalId,
+    this.sound = true,
   });
 
   ///
@@ -54,14 +55,22 @@ class Clip {
     addedAt: DateTime.parse(json['addedAt']! as String),
     caption: json['caption'] as String? ?? '',
     originalId: json['originalId'] as String?,
+    sound: json['sound'] as bool? ?? true,
   );
 
   /// The longest caption, in characters.
   static const int maxCaptionLength = 120;
 
-  /// The shortest and longest clip that can be cut, in whole seconds.
-  static const int minSeconds = 1;
-  static const int maxSeconds = 20;
+  /// The lengths a clip can be cut to: half-second steps from 1 to 5
+  /// seconds, then whole seconds up to 20.
+  static final List<Duration> lengths = List.unmodifiable([
+    for (var ms = 1000; ms <= 5000; ms += 500) Duration(milliseconds: ms),
+    for (var s = 6; s <= 20; s++) Duration(seconds: s),
+  ]);
+
+  /// The shortest and longest clip that can be cut.
+  static Duration get shortest => lengths.first;
+  static Duration get longest => lengths.last;
 
   final String id;
   final String fileName;
@@ -84,13 +93,16 @@ class Clip {
   /// for camera recordings and when Photos didn't say.
   final String? originalId;
 
+  /// Whether the clip's sound plays in the movie. Clips start with it on.
+  final bool sound;
+
   /// Whether the clip is big enough to be worth a 4K movie.
   bool get is4K => (width > height ? width : height) >= 3840;
 
   ///
-  /// A copy with a new [date] or [caption].
+  /// A copy with a new [date], [caption] or [sound].
   ///
-  Clip copyWith({LocalDate? date, String? caption}) => Clip(
+  Clip copyWith({LocalDate? date, String? caption, bool? sound}) => Clip(
     id: id,
     fileName: fileName,
     thumbnailName: thumbnailName,
@@ -103,6 +115,7 @@ class Clip {
     addedAt: addedAt,
     caption: caption ?? this.caption,
     originalId: originalId,
+    sound: sound ?? this.sound,
   );
 
   ///
@@ -126,6 +139,7 @@ class Clip {
     addedAt: addedAt,
     caption: caption,
     originalId: originalId,
+    sound: sound,
   );
 
   ///
@@ -144,5 +158,6 @@ class Clip {
     'addedAt': addedAt.toIso8601String(),
     'caption': caption,
     'originalId': ?originalId,
+    'sound': sound,
   };
 }

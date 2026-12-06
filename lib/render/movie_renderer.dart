@@ -57,6 +57,7 @@ class MovieRenderer {
       entries.add(
         RenderClip(
           path: videoPath(clips[i]),
+          sound: clips[i].sound,
           overlayPath: overlay?.path,
           overlayRect: overlay?.rect,
         ),
@@ -68,7 +69,6 @@ class MovieRenderer {
         clips: entries,
         width: quality.width,
         height: quality.height,
-        sound: movie.style.sound,
         outputPath: output,
       ),
     );

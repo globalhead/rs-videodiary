@@ -96,7 +96,7 @@ void main() {
     );
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
+    await tester.longPress(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Copy to another movie'));
     await tester.pumpAndSettle();
@@ -158,6 +158,41 @@ void main() {
     expect(t.controller.movieById('m')!.style.font, CaptionFont.pacifico);
   });
 
+  testWidgets('holding a clip turns its sound off and on', (tester) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b'],
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    final first = find.bySemanticsLabel(RegExp('^1, Jan 1, 2026'));
+    await tester.longPress(first);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit clip'), findsOneWidget);
+    await tester.tap(find.text('Sound'));
+    await tester.pumpAndSettle();
+    expect(t.controller.clipById('a')!.sound, isFalse);
+    expect(t.controller.clipById('b')!.sound, isTrue);
+    expect(find.bySemanticsLabel(RegExp('Sound off')), findsOneWidget);
+    expect(find.byIcon(Icons.volume_off), findsOneWidget);
+
+    await tester.longPress(first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sound'));
+    await tester.pumpAndSettle();
+    expect(t.controller.clipById('a')!.sound, isTrue);
+  });
+
   testWidgets('deleting a clip asks first', (tester) async {
     final t = await pump(
       tester,
@@ -176,7 +211,7 @@ void main() {
     );
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
+    await tester.longPress(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete clip'));
     await tester.pumpAndSettle();

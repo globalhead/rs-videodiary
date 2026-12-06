@@ -45,7 +45,8 @@ login, the ads and the branding.
   This needs Photos read access; with access to only some photos the
   picker offers to share more, and without access it offers Settings or
   the system picker (which can't mark anything).
-- Length: 1 to 20 seconds in one-second steps. Default 1 second. If the
+- Length: 1 to 20 seconds, in half-second steps up to 5 seconds and
+  one-second steps after that. Default 1 second. If the
   original is shorter than the chosen length, the whole original is used and
   the clip is shorter.
 - A still photo becomes a clip that shows the photo for the chosen length.
@@ -72,12 +73,15 @@ login, the ads and the branding.
 - A movie is an ordered list of its clips, shown as tiles like the iPhone
   camera roll. New clips are first put in date order; after that the order
   is changed by dragging tiles.
-- Tapping a clip offers: edit date and caption, copy to another movie, or
-  delete.
+- Tapping a clip opens it. Touching and holding a clip and dragging it
+  moves it; letting go without moving opens a menu: edit, sound on/off,
+  copy to another movie, delete.
 - Every movie is landscape 16:9. Portrait clips, and clips in any other
   shape, are shown whole with black bars, never cropped.
-- Sound: each clip keeps its original sound; sound is switched on or off per
-  movie. No music.
+- Sound: each clip keeps its original sound, on by default; it's switched
+  on or off per clip, and a muted clip shows a crossed-out speaker. Movies
+  that had sound switched off as a whole keep it off for their clips. No
+  music.
 - Clips follow each other with hard cuts, no transitions.
 - A preview plays the whole movie with dates and captions before rendering.
 

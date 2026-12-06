@@ -73,7 +73,7 @@
   "deleteClipBody": "Er wird aus diesem Film gelöscht. Das Original in Fotos bleibt.",
 
   "movieEmpty": "Noch keine Clips. Füge welche hinzu und zieh sie in die Reihenfolge, die du magst.",
-  "dragHint": "Halte einen Clip gedrückt, um ihn zu verschieben.",
+  "dragHint": "Halte einen Clip gedrückt, um ihn zu verschieben oder für mehr.",
   "preview": "Vorschau",
   "render": "Erstellen",
   "movieSettings": "Film-Einstellungen",
@@ -100,6 +100,8 @@
   "sizeLarge": "Groß",
   "font": "Schrift",
   "sound": "Ton",
+  "soundOff": "Ton aus",
+  "noSoundInClip": "Clip hat keinen Ton",
   "quality": "Qualität",
   "only4K": "4K gibt es, sobald mindestens ein Clip 4K ist.",
   "sampleCaption": "Ein Tag zum Erinnern",

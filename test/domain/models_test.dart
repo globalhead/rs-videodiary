@@ -38,7 +38,6 @@ void main() {
         position: CaptionPosition.top,
         size: CaptionSize.large,
         font: CaptionFont.caveat,
-        sound: false,
         quality: MovieQuality.hd720,
       ),
     );

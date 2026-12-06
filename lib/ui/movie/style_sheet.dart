@@ -93,7 +93,6 @@ class _StyleSheet extends StatelessWidget {
         _switch(t.showCaptions, style.showCaptions, (v) {
           set(style.copyWith(showCaptions: v));
         }),
-        _switch(t.sound, style.sound, (v) => set(style.copyWith(sound: v))),
         const SizedBox(height: 12),
         _heading(t.position),
         _segments<CaptionPosition>(

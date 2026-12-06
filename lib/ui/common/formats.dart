@@ -30,6 +30,15 @@ String formatPosition(Duration position) {
 }
 
 ///
+/// A clip's length in seconds to the nearest half, such as "1.5" or "12"
+/// ("1,5" in German), at least "0.5".
+///
+String formatSeconds(Duration length, String localeName) {
+  final halves = (length.inMilliseconds / 500).round().clamp(1, 1 << 30);
+  return NumberFormat('0.#', localeName).format(halves / 2);
+}
+
+///
 /// A day written short in the phone's language, such as "Dec 4, 2026".
 ///
 String formatDay(LocalDate day, String localeName) =>

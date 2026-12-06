@@ -336,7 +336,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{seconds} s'**
-  String clipLength(int seconds);
+  String clipLength(String seconds);
 
   /// No description provided for @newClip.
   ///
@@ -497,7 +497,7 @@ abstract class AppLocalizations {
   /// No description provided for @dragHint.
   ///
   /// In en, this message translates to:
-  /// **'Touch and hold a clip to move it.'**
+  /// **'Touch and hold a clip to move it or for more.'**
   String get dragHint;
 
   /// No description provided for @render.
@@ -643,6 +643,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sound'**
   String get sound;
+
+  /// No description provided for @soundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound off'**
+  String get soundOff;
+
+  /// No description provided for @noSoundInClip.
+  ///
+  /// In en, this message translates to:
+  /// **'No sound in this clip'**
+  String get noSoundInClip;
 
   /// No description provided for @quality.
   ///

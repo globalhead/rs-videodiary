@@ -76,58 +76,91 @@ class MovieScreen extends StatelessWidget {
   }
 
   ///
-  /// Shows what can be done with a tapped clip: edit it, copy it into
-  /// another movie, or delete it.
+  /// Opens the clip's own screen, to watch it and change its date and
+  /// caption.
   ///
-  Future<void> _clipActions(BuildContext context, Clip clip) async {
+  Future<void> _openClip(BuildContext context, Clip clip) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => ClipScreen(clipId: clip.id)));
+
+  ///
+  /// The menu of a held clip, next to its [tile]: edit it, turn its sound
+  /// on or off, copy it into another movie, or delete it.
+  ///
+  Future<void> _clipMenu(BuildContext context, Clip clip, Rect tile) async {
     final t = AppLocalizations.of(context);
-    final others = LibraryScope.read(context).moviesNewestFirst
+    final controller = LibraryScope.read(context);
+    final others = controller.moviesNewestFirst
         .where((m) => m.id != movieId)
         .toList();
-    final choice = await showModalBottomSheet<String>(
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    Widget entry(IconData icon, String label, {Color? color, Widget? end}) =>
+        Row(
+          children: [
+            Icon(icon, size: 22, color: color ?? AppColors.violet),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: AppText.body.copyWith(
+                  color: color == AppColors.danger ? color : null,
+                ),
+              ),
+            ),
+            ?end,
+          ],
+        );
+    final choice = await showMenu<String>(
       context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(
-                  Icons.edit_outlined,
-                  color: AppColors.violet,
-                ),
-                title: Text(t.editClip, style: AppText.body),
-                onTap: () => Navigator.of(context).pop('edit'),
-              ),
-              if (others.isNotEmpty)
-                ListTile(
-                  leading: const Icon(
-                    Icons.copy_outlined,
-                    color: AppColors.violet,
-                  ),
-                  title: Text(t.copyToMovie, style: AppText.body),
-                  onTap: () => Navigator.of(context).pop('copy'),
-                ),
-              ListTile(
-                leading: const Icon(
-                  Icons.delete_outline,
-                  color: AppColors.danger,
-                ),
-                title: Text(t.deleteClip, style: AppText.body),
-                onTap: () => Navigator.of(context).pop('delete'),
-              ),
-            ],
+      position: RelativeRect.fromRect(tile, Offset.zero & overlay.size),
+      color: AppColors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      constraints: const BoxConstraints(minWidth: 230),
+      items: [
+        PopupMenuItem(
+          value: 'edit',
+          child: entry(Icons.edit_outlined, t.editClip),
+        ),
+        PopupMenuItem(
+          value: 'sound',
+          enabled: clip.hasAudio,
+          child: entry(
+            clip.hasAudio && clip.sound ? Icons.volume_up : Icons.volume_off,
+            clip.hasAudio ? t.sound : t.noSoundInClip,
+            color: clip.hasAudio ? null : AppColors.muted,
+            end: clip.hasAudio
+                ? IgnorePointer(
+                    child: Switch(
+                      value: clip.sound,
+                      onChanged: (_) {},
+                      activeTrackColor: AppColors.violet,
+                    ),
+                  )
+                : null,
           ),
         ),
-      ),
+        if (others.isNotEmpty)
+          PopupMenuItem(
+            value: 'copy',
+            child: entry(Icons.copy_outlined, t.copyToMovie),
+          ),
+        PopupMenuItem(
+          value: 'delete',
+          child: entry(
+            Icons.delete_outline,
+            t.deleteClip,
+            color: AppColors.danger,
+          ),
+        ),
+      ],
     );
     if (!context.mounted) return;
     switch (choice) {
       case 'edit':
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => ClipScreen(clipId: clip.id)),
-        );
+        await _openClip(context, clip);
+      case 'sound':
+        await controller.editClip(clip.id, sound: !clip.sound);
       case 'copy':
         await _copy(context, clip, others);
       case 'delete':
@@ -241,7 +274,8 @@ class MovieScreen extends StatelessWidget {
               ),
               onReorder: (from, to) =>
                   controller.moveClipInMovie(movieId, from, to),
-              onTap: (clip) => _clipActions(context, clip),
+              onTap: (clip) => _openClip(context, clip),
+              onMenu: (clip, tile) => _clipMenu(context, clip, tile),
               addTile: _AddTile(
                 label: t.addClips,
                 onTap: () => showAddClipSheet(context, movieId),

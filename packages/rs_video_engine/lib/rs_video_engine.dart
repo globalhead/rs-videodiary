@@ -192,7 +192,8 @@ class MediaInfo {
 /* *****************************************
  *
  * One clip in a movie to render: its file, and the picture of its date and
- * caption, if any, with where that picture goes in the frame.
+ * caption, if any, with where that picture goes in the frame, and
+ * whether its sound is kept.
  *
  */
 class RenderClip {
@@ -200,9 +201,15 @@ class RenderClip {
   /// Creates the entry. [overlayPath] is a transparent PNG that is placed
   /// at [overlayRect], in pixels of the finished movie, top-left origin.
   ///
-  const RenderClip({required this.path, this.overlayPath, this.overlayRect});
+  const RenderClip({
+    required this.path,
+    this.sound = true,
+    this.overlayPath,
+    this.overlayRect,
+  });
 
   final String path;
+  final bool sound;
   final String? overlayPath;
   final Rect? overlayRect;
 
@@ -211,6 +218,7 @@ class RenderClip {
   ///
   Map<String, Object?> toMap() => {
     'path': path,
+    'sound': sound,
     if (overlayPath != null && overlayRect != null) ...{
       'overlayPath': overlayPath,
       'overlayX': overlayRect!.left,
@@ -224,7 +232,7 @@ class RenderClip {
 /* *****************************************
  *
  * Everything the iPhone side needs to render a movie: the clips in order,
- * the frame size, whether to keep the sound, and where to write the file.
+ * the frame size, and where to write the file.
  *
  */
 class RenderJob {
@@ -235,14 +243,12 @@ class RenderJob {
     required this.clips,
     required this.width,
     required this.height,
-    required this.sound,
     required this.outputPath,
   });
 
   final List<RenderClip> clips;
   final int width;
   final int height;
-  final bool sound;
   final String outputPath;
 
   ///
@@ -252,7 +258,6 @@ class RenderJob {
     'clips': [for (final c in clips) c.toMap()],
     'width': width,
     'height': height,
-    'sound': sound,
     'outputPath': outputPath,
   };
 }

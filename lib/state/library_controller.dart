@@ -119,15 +119,15 @@ class LibraryController extends ChangeNotifier {
   ///
   /// Cuts a clip from [media] into the movie [movieId], after the last
   /// clip with the same or an earlier date. A video is cut from [start]
-  /// for [seconds], or less when it's shorter; a photo shows for
-  /// [seconds]. The clip is kept only in the app; the original is only
+  /// for [length], or less when it's shorter; a photo shows for
+  /// [length]. The clip is kept only in the app; the original is only
   /// read.
   ///
   Future<Clip> cutClip({
     required PickedMedia media,
     required ClipSource source,
     required Duration start,
-    required int seconds,
+    required Duration length,
     required LocalDate date,
     required String caption,
     required String movieId,
@@ -135,9 +135,7 @@ class LibraryController extends ChangeNotifier {
     final id = _newId();
     final fileName = '$id.mov';
     final thumbnailName = '$id.jpg';
-    final length = Duration(
-      seconds: seconds.clamp(Clip.minSeconds, Clip.maxSeconds),
-    );
+    length = clampLength(length);
     final info = media.kind == MediaKind.photo
         ? await engine.photoToClip(
             source: media.path,
@@ -177,10 +175,15 @@ class LibraryController extends ChangeNotifier {
   }
 
   ///
-  /// Changes the clip's [date] and [caption]. The caption is cleaned the
-  /// same way as when the clip was cut.
+  /// Changes the clip's [date], [caption] or [sound]. The caption is
+  /// cleaned the same way as when the clip was cut.
   ///
-  Future<void> editClip(String id, {LocalDate? date, String? caption}) async {
+  Future<void> editClip(
+    String id, {
+    LocalDate? date,
+    String? caption,
+    bool? sound,
+  }) async {
     await _update(
       LibraryData(
         clips: [
@@ -189,6 +192,7 @@ class LibraryController extends ChangeNotifier {
                 ? c.copyWith(
                     date: date,
                     caption: caption == null ? null : cleanCaption(caption),
+                    sound: sound,
                   )
                 : c,
         ],

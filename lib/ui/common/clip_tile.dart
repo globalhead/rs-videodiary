@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../domain/clip.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../library_scope.dart';
 import '../theme.dart';
 import 'formats.dart';
@@ -46,8 +47,9 @@ class ClipThumbnail extends StatelessWidget {
 /* *****************************************
  *
  * One square tile in a grid of clips: the thumbnail, the clip's length in
- * the top corner, its day along the bottom, and optionally a number badge
- * for its place in the movie.
+ * the top corner, its day along the bottom, a crossed-out speaker when
+ * its sound is off, and optionally a number badge for its place in the
+ * movie.
  *
  */
 class ClipTile extends StatelessWidget {
@@ -76,13 +78,16 @@ class ClipTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = LibraryScope.of(context);
     final day = formatDayShort(clip.date, controller.localeName);
-    final seconds = (clip.duration.inMilliseconds / 1000).ceil();
+    final seconds = formatSeconds(clip.duration, controller.localeName);
+    final muted = clip.hasAudio && !clip.sound;
+    final t = AppLocalizations.of(context);
     return Semantics(
       button: onTap != null,
       label: [
         if (number != null) '$number',
         formatDay(clip.date, controller.localeName),
         if (clip.caption.isNotEmpty) clip.caption,
+        if (muted) t.soundOff,
       ].join(', '),
       child: GestureDetector(
         onTap: onTap,
@@ -104,7 +109,7 @@ class ClipTile extends StatelessWidget {
               ),
               Positioned(
                 left: 6,
-                right: 6,
+                right: muted ? 24 : 6,
                 bottom: 5,
                 child: Text(
                   day,
@@ -117,6 +122,17 @@ class ClipTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (muted)
+                const Positioned(
+                  right: 5,
+                  bottom: 4,
+                  child: Icon(
+                    Icons.volume_off,
+                    size: 15,
+                    color: AppColors.white,
+                    shadows: [Shadow(blurRadius: 3)],
+                  ),
+                ),
               Positioned(top: 5, right: 5, child: _Badge('${seconds}s')),
               if (number != null)
                 Positioned(

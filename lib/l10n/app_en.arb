@@ -51,7 +51,7 @@
   "kindPhoto": "Photo",
   "addClips": "Add clips",
   "clipLength": "{seconds} s",
-  "@clipLength": {"placeholders": {"seconds": {"type": "int"}}},
+  "@clipLength": {"placeholders": {"seconds": {"type": "String"}}},
 
   "newClip": "New clip",
   "clipOfCount": "Clip {index} of {count}",
@@ -83,7 +83,7 @@
   "deleteClipBody": "It's deleted from this movie. The original in Photos stays.",
 
   "movieEmpty": "No clips yet. Add some, then drag them into the order you like.",
-  "dragHint": "Touch and hold a clip to move it.",
+  "dragHint": "Touch and hold a clip to move it or for more.",
   "preview": "Preview",
   "render": "Render",
   "movieSettings": "Movie settings",
@@ -111,6 +111,8 @@
   "sizeLarge": "Large",
   "font": "Font",
   "sound": "Sound",
+  "soundOff": "Sound off",
+  "noSoundInClip": "No sound in this clip",
   "quality": "Quality",
   "only4K": "4K is offered when at least one clip is 4K.",
   "sampleCaption": "A day to remember",

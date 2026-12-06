@@ -5,12 +5,13 @@ import UIKit
 /* *****************************************
  *
  * One clip of a movie to render, as the Dart side sends it: the clip's
- * file, and optionally a picture of its date and caption with where it
+ * file, whether its sound is kept, and optionally a picture of its date and caption with where it
  * goes, in pixels from the frame's top-left corner.
  *
  */
 struct RenderClip {
   let url: URL
+  let sound: Bool
   let overlay: URL?
   let overlayRect: CGRect
 
@@ -19,6 +20,7 @@ struct RenderClip {
   ///
   init(_ map: [String: Any]) {
     url = URL(fileURLWithPath: map.string("path"))
+    sound = map["sound"] as? Bool ?? true
     let path = map["overlayPath"] as? String
     overlay = path.map { URL(fileURLWithPath: $0) }
     overlayRect = CGRect(
@@ -29,14 +31,13 @@ struct RenderClip {
 
 /* *****************************************
  *
- * A whole render job: the clips in order, the frame size, whether to keep
- * sound, and the file to write.
+ * A whole render job: the clips in order, the frame size, and the file to
+ * write.
  *
  */
 struct RenderJob {
   let clips: [RenderClip]
   let size: CGSize
-  let sound: Bool
   let output: URL
 
   ///
@@ -45,7 +46,6 @@ struct RenderJob {
   init(_ args: [String: Any]) {
     clips = (args["clips"] as? [[String: Any]] ?? []).map(RenderClip.init)
     size = CGSize(width: args.int("width"), height: args.int("height"))
-    sound = args.bool("sound")
     output = URL(fileURLWithPath: args.string("outputPath"))
   }
 }
@@ -53,8 +53,9 @@ struct RenderJob {
 /* *****************************************
  *
  * Renders a movie: lays the clips end to end, fits each whole into the
- * 16:9 frame with black bars, keeps or drops the sound, and shows each
- * clip's date-and-caption picture while that clip plays.
+ * 16:9 frame with black bars, keeps each clip's sound unless it's turned
+ * off, and shows each clip's date-and-caption picture while that clip
+ * plays.
  *
  * One render runs at a time. Its progress can be read and it can be
  * stopped from any thread.
@@ -98,11 +99,8 @@ final class MovieRenderer: @unchecked Sendable {
       let videoTrack = composition.addMutableTrack(
         withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
     else { throw EngineError.exportFailed("no video track") }
-    let audioTrack =
-      job.sound
-      ? composition.addMutableTrack(
-        withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
-      : nil
+    let audioTrack = composition.addMutableTrack(
+      withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
     let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: videoTrack)
     var overlays: [CALayer] = []
     var cursor = CMTime.zero
@@ -118,7 +116,7 @@ final class MovieRenderer: @unchecked Sendable {
       let range = try await source.load(.timeRange)
       let duration = range.duration
       try videoTrack.insertTimeRange(range, of: source, at: cursor)
-      if let audioTrack,
+      if clip.sound, let audioTrack,
         let sound = try await asset.loadTracks(withMediaType: .audio).first
       {
         // Only where sound and picture overlap, so the sound stays in step
@@ -138,7 +136,7 @@ final class MovieRenderer: @unchecked Sendable {
       }
       cursor = CMTimeAdd(cursor, duration)
     }
-    // A movie made only of silent clips gets no sound track at all; an
+    // A movie made only of silent or muted clips gets no sound track at all; an
     // empty one can make the export fail.
     if let audioTrack, audioTrack.segments.isEmpty {
       composition.removeTrack(audioTrack)

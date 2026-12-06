@@ -51,8 +51,8 @@ enum MovieQuality {
 
 /* *****************************************
  *
- * A movie's settings: what text shows on the clips and how, whether the
- * clips' sound plays, and the quality to render at.
+ * A movie's settings: what text shows on the clips and how, and the
+ * quality to render at. Whether sound plays is set on each clip.
  *
  */
 @immutable
@@ -66,7 +66,6 @@ class MovieStyle {
     this.position = CaptionPosition.bottom,
     this.size = CaptionSize.medium,
     this.font = CaptionFont.sora,
-    this.sound = true,
     this.quality = MovieQuality.hd1080,
   });
 
@@ -84,7 +83,6 @@ class MovieStyle {
       position: pick(CaptionPosition.values, json['position'], d.position),
       size: pick(CaptionSize.values, json['size'], d.size),
       font: pick(CaptionFont.values, json['font'], d.font),
-      sound: json['sound'] as bool? ?? d.sound,
       quality: pick(MovieQuality.values, json['quality'], d.quality),
     );
   }
@@ -94,7 +92,6 @@ class MovieStyle {
   final CaptionPosition position;
   final CaptionSize size;
   final CaptionFont font;
-  final bool sound;
   final MovieQuality quality;
 
   ///
@@ -106,7 +103,6 @@ class MovieStyle {
     CaptionPosition? position,
     CaptionSize? size,
     CaptionFont? font,
-    bool? sound,
     MovieQuality? quality,
   }) => MovieStyle(
     showDates: showDates ?? this.showDates,
@@ -114,7 +110,6 @@ class MovieStyle {
     position: position ?? this.position,
     size: size ?? this.size,
     font: font ?? this.font,
-    sound: sound ?? this.sound,
     quality: quality ?? this.quality,
   );
 
@@ -127,7 +122,6 @@ class MovieStyle {
     'position': position.name,
     'size': size.name,
     'font': font.name,
-    'sound': sound,
     'quality': quality.name,
   };
 
@@ -142,19 +136,11 @@ class MovieStyle {
       other.position == position &&
       other.size == size &&
       other.font == font &&
-      other.sound == sound &&
       other.quality == quality;
 
   @override
-  int get hashCode => Object.hash(
-    showDates,
-    showCaptions,
-    position,
-    size,
-    font,
-    sound,
-    quality,
-  );
+  int get hashCode =>
+      Object.hash(showDates, showCaptions, position, size, font, quality);
 }
 
 /* *****************************************

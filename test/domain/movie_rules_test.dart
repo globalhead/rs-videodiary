@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rs_videodiary/domain/clip.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
 import 'package:rs_videodiary/domain/movie_rules.dart';
@@ -94,22 +95,41 @@ void main() {
   group('cutting', () {
     test('uses the chosen length, or all of a shorter original', () {
       expect(
-        cutLength(const Duration(seconds: 30), 5),
+        cutLength(const Duration(seconds: 30), const Duration(seconds: 5)),
         const Duration(seconds: 5),
       );
       expect(
-        cutLength(const Duration(milliseconds: 2500), 5),
+        cutLength(
+          const Duration(milliseconds: 2500),
+          const Duration(seconds: 5),
+        ),
         const Duration(milliseconds: 2500),
       );
     });
 
+    test('lengths go in half seconds up to 5, then whole seconds', () {
+      expect(Clip.lengths.take(4).map((d) => d.inMilliseconds), [
+        1000,
+        1500,
+        2000,
+        2500,
+      ]);
+      expect(Clip.lengths.skip(8).take(3).map((d) => d.inMilliseconds), [
+        5000,
+        6000,
+        7000,
+      ]);
+      expect(Clip.lengths.last, const Duration(seconds: 20));
+      expect(Clip.lengths, hasLength(24));
+    });
+
     test('keeps the length between 1 and 20 seconds', () {
       expect(
-        cutLength(const Duration(minutes: 5), 0),
+        cutLength(const Duration(minutes: 5), Duration.zero),
         const Duration(seconds: 1),
       );
       expect(
-        cutLength(const Duration(minutes: 5), 99),
+        cutLength(const Duration(minutes: 5), const Duration(seconds: 99)),
         const Duration(seconds: 20),
       );
     });

@@ -74,15 +74,23 @@ Duration totalDuration(Iterable<Clip> clips) =>
     clips.fold(Duration.zero, (sum, c) => sum + c.duration);
 
 ///
-/// The clip's length for a chosen number of [seconds]: the chosen length,
-/// or the whole original when it's shorter.
+/// The clip's length for a [chosen] length: the chosen length, kept
+/// within [Clip.shortest] and [Clip.longest], or the whole original when
+/// it's shorter.
 ///
-Duration cutLength(Duration original, int seconds) {
-  final chosen = Duration(
-    seconds: seconds.clamp(Clip.minSeconds, Clip.maxSeconds),
-  );
-  return original < chosen ? original : chosen;
+Duration cutLength(Duration original, Duration chosen) {
+  final length = clampLength(chosen);
+  return original < length ? original : length;
 }
+
+///
+/// [chosen] kept within [Clip.shortest] and [Clip.longest].
+///
+Duration clampLength(Duration chosen) => chosen < Clip.shortest
+    ? Clip.shortest
+    : chosen > Clip.longest
+    ? Clip.longest
+    : chosen;
 
 ///
 /// The latest point a clip of [length] can start at in [original].
