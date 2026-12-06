@@ -38,7 +38,9 @@ login, the ads and the branding.
 - The app's own picker shows the Photos library newest first, grouped by
   day. Originals already used in the movie being edited are greyed out but
   can still be picked. Originals used only in other movies look normal.
-  (Planned next; until then the system picker is used.)
+  This needs Photos read access; with access to only some photos the
+  picker offers to share more, and without access it offers Settings or
+  the system picker (which can't mark anything).
 - Length: 1 to 20 seconds in one-second steps. Default 1 second. If the
   original is shorter than the chosen length, the whole original is used and
   the clip is shorter.

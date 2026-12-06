@@ -46,9 +46,8 @@ class ClipThumbnail extends StatelessWidget {
 /* *****************************************
  *
  * One square tile in a grid of clips: the thumbnail, the clip's length in
- * the top corner, and its day along the bottom. Optional extras: a number
- * badge for its place in a movie, a check mark when selected, and a dimmed
- * look with a label.
+ * the top corner, its day along the bottom, and optionally a number badge
+ * for its place in the movie.
  *
  */
 class ClipTile extends StatelessWidget {
@@ -61,8 +60,6 @@ class ClipTile extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.number,
-    this.selected,
-    this.dimLabel,
   });
 
   final Clip clip;
@@ -71,13 +68,6 @@ class ClipTile extends StatelessWidget {
 
   /// The clip's place in a movie, starting at 1.
   final int? number;
-
-  /// Null when the grid isn't selecting; otherwise whether this one is.
-  final bool? selected;
-
-  /// When set, the tile is dimmed and shows this label, such as "In this
-  /// movie".
-  final String? dimLabel;
 
   ///
   /// Draws the tile with its badges, and names it for screen readers.
@@ -89,7 +79,6 @@ class ClipTile extends StatelessWidget {
     final seconds = (clip.duration.inMilliseconds / 1000).ceil();
     return Semantics(
       button: onTap != null,
-      selected: selected ?? false,
       label: [
         if (number != null) '$number',
         formatDay(clip.date, controller.localeName),
@@ -115,7 +104,7 @@ class ClipTile extends StatelessWidget {
               ),
               Positioned(
                 left: 6,
-                right: selected == null ? 6 : 34,
+                right: 6,
                 bottom: 5,
                 child: Text(
                   day,
@@ -134,26 +123,6 @@ class ClipTile extends StatelessWidget {
                   top: 5,
                   left: 5,
                   child: _Badge('$number', dark: true),
-                ),
-              if (dimLabel != null)
-                ColoredBox(
-                  color: AppColors.white.withValues(alpha: 0.7),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Text(
-                        dimLabel!,
-                        textAlign: TextAlign.center,
-                        style: AppText.label.copyWith(fontSize: 11),
-                      ),
-                    ),
-                  ),
-                ),
-              if (selected != null)
-                Positioned(
-                  bottom: 5,
-                  right: 5,
-                  child: _Check(selected: selected!),
                 ),
             ],
           ),
@@ -199,39 +168,6 @@ class _Badge extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/* *****************************************
- *
- * The round check mark on a tile while choosing clips.
- *
- */
-class _Check extends StatelessWidget {
-  ///
-  /// Creates the mark, filled when [selected].
-  ///
-  const _Check({required this.selected});
-
-  final bool selected;
-
-  ///
-  /// Draws an empty ring, or a violet disc with a tick.
-  ///
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected ? AppColors.violet : const Color(0x33000000),
-        border: Border.all(color: AppColors.white, width: 2),
-      ),
-      child: selected
-          ? const Icon(Icons.check, size: 15, color: AppColors.white)
-          : null,
     );
   }
 }
