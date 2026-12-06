@@ -55,6 +55,9 @@ class FakeVideoEngine implements VideoEngine {
   final List<String> saved = [];
   RenderJob? lastJob;
 
+  /// What each file written so far holds, by path.
+  final written = <String, MediaInfo>{};
+
   ///
   /// Returns [picked].
   ///
@@ -201,6 +204,47 @@ class FakeVideoEngine implements VideoEngine {
   }
 
   ///
+  /// Copies the source's placeholder and reports it, turned when the look
+  /// turns it on its side.
+  ///
+  @override
+  Future<MediaInfo> adjustClip({
+    required String source,
+    required String dest,
+    required String thumbnail,
+    required int quarterTurns,
+    required bool flipped,
+    required double colourShift,
+    required double volume,
+  }) async {
+    calls.add('adjustClip $quarterTurns $flipped $colourShift $volume');
+    final info = written[source]!;
+    final turned = quarterTurns.isOdd
+        ? MediaInfo(
+            duration: info.duration,
+            width: info.height,
+            height: info.width,
+            hasAudio: info.hasAudio,
+          )
+        : info;
+    await File(dest).writeAsString('adjusted');
+    await File(thumbnail).writeAsString('thumb');
+    return written[dest] = turned;
+  }
+
+  ///
+  /// Writes a placeholder picture.
+  ///
+  @override
+  Future<void> stillFrame({
+    required String source,
+    required String dest,
+  }) async {
+    calls.add('stillFrame');
+    await File(dest).writeAsString('still');
+  }
+
+  ///
   /// Remembers the save and answers [photosAllowed].
   ///
   @override
@@ -249,7 +293,7 @@ class FakeVideoEngine implements VideoEngine {
     if (failCuts) throw Exception('broken');
     await File(dest).writeAsString('clip');
     await File(thumbnail).writeAsString('thumb');
-    return MediaInfo(
+    return written[dest] = MediaInfo(
       duration: length,
       width: width,
       height: height,

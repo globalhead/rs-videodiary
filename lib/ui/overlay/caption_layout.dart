@@ -24,7 +24,8 @@ String movieDate(Clip clip, String localeName) =>
 class CaptionLayout {
   ///
   /// Lays out [clip]'s date and caption for a [frame] with the movie's
-  /// [style]. Hidden or empty parts are left out.
+  /// [style], changed by the clip's own font, size and place. Hidden or
+  /// empty parts are left out.
   ///
   factory CaptionLayout({
     required Size frame,
@@ -32,6 +33,7 @@ class CaptionLayout {
     required Clip clip,
     required String localeName,
   }) {
+    style = clip.text.applyTo(style);
     final captionSize = frame.height * style.size.heightShare;
     final dateSize = captionSize * 0.72;
     final marginX = frame.width * 0.05;
@@ -219,6 +221,7 @@ class _CaptionPainter extends CustomPainter {
       old.clip.id != clip.id ||
       old.clip.caption != clip.caption ||
       old.clip.date != clip.date ||
+      old.clip.text != clip.text ||
       old.style != style ||
       old.localeName != localeName;
 }

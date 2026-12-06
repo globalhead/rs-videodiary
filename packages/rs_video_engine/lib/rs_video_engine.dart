@@ -387,6 +387,27 @@ abstract class VideoEngine {
   });
 
   ///
+  /// Writes the upright clip at [source] to [dest] with its picture turned
+  /// [quarterTurns] clockwise, then mirrored when [flipped], every colour
+  /// lifted or lowered by [colourShift] (a share of white, such as 0.1),
+  /// and its sound at [volume] (0 to 1). Writes a thumbnail to [thumbnail].
+  ///
+  Future<MediaInfo> adjustClip({
+    required String source,
+    required String dest,
+    required String thumbnail,
+    required int quarterTurns,
+    required bool flipped,
+    required double colourShift,
+    required double volume,
+  });
+
+  ///
+  /// Saves the first frame of the video at [source] as a JPEG at [dest].
+  ///
+  Future<void> stillFrame({required String source, required String dest});
+
+  ///
   /// Saves a copy of the video at [path] to the camera roll. Returns false
   /// when the user doesn't allow adding to Photos, or saving failed.
   ///
@@ -607,6 +628,40 @@ class MethodChannelVideoEngine implements VideoEngine {
       'thumbnail': thumbnail,
     }))!,
   );
+
+  ///
+  /// Asks the Swift side to change the clip's look.
+  ///
+  @override
+  Future<MediaInfo> adjustClip({
+    required String source,
+    required String dest,
+    required String thumbnail,
+    required int quarterTurns,
+    required bool flipped,
+    required double colourShift,
+    required double volume,
+  }) async => MediaInfo.fromMap(
+    (await _channel.invokeMapMethod<Object?, Object?>('adjustClip', {
+      'source': source,
+      'dest': dest,
+      'thumbnail': thumbnail,
+      'quarterTurns': quarterTurns,
+      'flipped': flipped,
+      'colourShift': colourShift,
+      'volume': volume,
+    }))!,
+  );
+
+  ///
+  /// Asks the Swift side for the first frame.
+  ///
+  @override
+  Future<void> stillFrame({required String source, required String dest}) =>
+      _channel.invokeMethod<void>('stillFrame', {
+        'source': source,
+        'dest': dest,
+      });
 
   ///
   /// Asks the Swift side to save to Photos.

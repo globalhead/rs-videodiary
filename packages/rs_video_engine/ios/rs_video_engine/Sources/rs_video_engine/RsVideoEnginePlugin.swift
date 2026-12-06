@@ -90,6 +90,24 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           dest: URL(fileURLWithPath: args.string("dest")),
           thumbnail: URL(fileURLWithPath: args.string("thumbnail")))
       }
+    case "adjustClip":
+      reply.run {
+        try await MediaTools.adjust(
+          source: URL(fileURLWithPath: args.string("source")),
+          dest: URL(fileURLWithPath: args.string("dest")),
+          thumbnail: URL(fileURLWithPath: args.string("thumbnail")),
+          quarterTurns: args.int("quarterTurns"),
+          flipped: args.bool("flipped"),
+          colourShift: args.double("colourShift"),
+          volume: Float(args.double("volume")))
+      }
+    case "stillFrame":
+      reply.run {
+        try await MediaTools.stillFrame(
+          of: URL(fileURLWithPath: args.string("source")),
+          to: URL(fileURLWithPath: args.string("dest")))
+        return nil
+      }
     case "saveToPhotos":
       reply.run { await PhotosSaver.save(URL(fileURLWithPath: args.string("path"))) }
     case "render":

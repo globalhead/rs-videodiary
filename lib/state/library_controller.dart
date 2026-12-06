@@ -7,6 +7,7 @@ import 'package:rs_video_engine/rs_video_engine.dart';
 import '../data/folders.dart';
 import '../data/library_store.dart';
 import '../domain/clip.dart';
+import '../domain/clip_look.dart';
 import '../domain/local_date.dart';
 import '../domain/movie.dart';
 import '../domain/movie_rules.dart';
@@ -128,7 +129,8 @@ class LibraryController extends ChangeNotifier {
   /// Cuts a clip from [media] into the movie [movieId], after the last
   /// clip with the same or an earlier date. A video is cut from [start]
   /// for [length], or less when it's shorter; a photo shows for
-  /// [length]. The clip is kept only in the app; the original is only
+  /// [length]. Its picture and sound are changed by [look], and its text
+  /// uses [text]. The clip is kept only in the app; the original is only
   /// read.
   ///
   Future<Clip> cutClip({
@@ -139,38 +141,36 @@ class LibraryController extends ChangeNotifier {
     required LocalDate date,
     required String caption,
     required String movieId,
+    ClipLook look = const ClipLook(),
+    ClipText text = const ClipText(),
   }) async {
     final id = _newId();
-    final fileName = '$id.mov';
-    final thumbnailName = '$id.jpg';
-    length = clampLength(length);
-    final info = media.kind == MediaKind.photo
-        ? await engine.photoToClip(
-            source: media.path,
-            length: length,
-            dest: folders.clipPath(fileName),
-            thumbnail: folders.clipPath(thumbnailName),
-          )
-        : await engine.cutVideo(
-            source: media.path,
-            start: start,
-            length: length,
-            dest: folders.clipPath(fileName),
-            thumbnail: folders.clipPath(thumbnailName),
-          );
+    final made = await _makeFiles(
+      stem: id,
+      media: media,
+      start: start,
+      length: clampLength(length),
+      look: look,
+    );
     final clip = Clip(
       id: id,
-      fileName: fileName,
-      thumbnailName: thumbnailName,
+      fileName: '$id.mov',
+      thumbnailName: '$id.jpg',
       date: date,
-      duration: info.duration,
-      width: info.width,
-      height: info.height,
-      hasAudio: info.hasAudio,
+      duration: made.info.duration,
+      width: made.info.width,
+      height: made.info.height,
+      hasAudio: made.info.hasAudio,
       source: source,
       addedAt: now,
       caption: cleanCaption(caption),
       originalId: media.originalId,
+      start: media.kind == MediaKind.video && media.originalId != null
+          ? start
+          : null,
+      baseName: made.baseName,
+      look: look,
+      text: text,
     );
     final movies = [
       for (final m in _data.movies)
@@ -181,6 +181,211 @@ class LibraryController extends ChangeNotifier {
     await _update(LibraryData(clips: [..._data.clips, clip], movies: movies));
     return clip;
   }
+
+  ///
+  /// What the clip can be cut again from, copied into [tempDir] where
+  /// needed: its original, when it's still in Photos and the app may read
+  /// it; otherwise its base, the unchanged part it was cut from. A photo
+  /// clip without its photo gets a still of its picture, so its length
+  /// can still change.
+  ///
+  Future<EditSource> editSourceFor(Clip clip, {required String tempDir}) async {
+    final originalId = clip.originalId;
+    if (originalId != null) {
+      final access = await engine.photosAccess();
+      if (access == PhotosAccess.full || access == PhotosAccess.limited) {
+        List<PickedMedia> copies;
+        try {
+          copies = await engine.copyOriginals([originalId], tempDir: tempDir);
+        } on Object {
+          copies = const [];
+        }
+        if (copies.isNotEmpty) {
+          final media = copies.first;
+          return EditSource(
+            media: media,
+            fromOriginal: true,
+            start: media.kind == MediaKind.video
+                ? clip.start ?? Duration.zero
+                : Duration.zero,
+            startKnown: media.kind != MediaKind.video || clip.start != null,
+          );
+        }
+      }
+    }
+    final base = clip.baseName == null
+        ? videoPath(clip)
+        : folders.clipPath(clip.baseName!);
+    if (clip.source == ClipSource.photo) {
+      final still = '$tempDir/still.jpg';
+      await engine.stillFrame(source: base, dest: still);
+      return EditSource(
+        media: PickedMedia(path: still, kind: MediaKind.photo),
+        fromOriginal: false,
+        start: Duration.zero,
+      );
+    }
+    return EditSource(
+      media: PickedMedia(path: base, kind: MediaKind.video),
+      fromOriginal: false,
+      start: clip.baseOffset,
+    );
+  }
+
+  ///
+  /// Makes the clip [clipId] again from [source] (see [editSourceFor]):
+  /// [length] from [start], with [look], and gives it [date], [caption]
+  /// and [text]. Its old files are replaced by new ones under a new name,
+  /// so nothing shows a stale picture.
+  ///
+  Future<Clip?> recutClip({
+    required String clipId,
+    required EditSource source,
+    required Duration start,
+    required Duration length,
+    required ClipLook look,
+    required ClipText text,
+    required LocalDate date,
+    required String caption,
+  }) async {
+    final clip = clipById(clipId);
+    if (clip == null) return null;
+    final stem = '${clip.id}-${_newId().substring(0, 6)}';
+    length = clampLength(length);
+    final media = source.media;
+    String? baseName;
+    Duration baseOffset;
+    Duration? originalStart;
+    MediaInfo info;
+    if (source.fromOriginal || media.kind == MediaKind.photo) {
+      final made = await _makeFiles(
+        stem: stem,
+        media: media,
+        start: start,
+        length: length,
+        look: look,
+      );
+      info = made.info;
+      baseName = made.baseName;
+      baseOffset = Duration.zero;
+      originalStart = source.fromOriginal && media.kind == MediaKind.video
+          ? start
+          : null;
+    } else {
+      // Cut again from the base, which stays as it is. A clip edited for
+      // the first time keeps its current file as its base.
+      baseName = clip.baseName ?? '$stem.base.mov';
+      if (clip.baseName == null) {
+        await File(videoPath(clip)).copy(folders.clipPath(baseName));
+      }
+      final temp = await folders.freshTemp('recut');
+      final plain = look.isPlain;
+      final cut = plain
+          ? folders.clipPath('$stem.mov')
+          : '${temp.path}/cut.mov';
+      info = await engine.cutVideo(
+        source: folders.clipPath(baseName),
+        start: start,
+        length: length,
+        dest: cut,
+        thumbnail: plain
+            ? folders.clipPath('$stem.jpg')
+            : '${temp.path}/cut.jpg',
+      );
+      if (!plain) info = await _adjust(cut, stem, look);
+      baseOffset = start;
+      final known = clip.start;
+      originalStart = known == null ? null : known - clip.baseOffset + start;
+    }
+    final edited = Clip(
+      id: clip.id,
+      fileName: '$stem.mov',
+      thumbnailName: '$stem.jpg',
+      date: date,
+      duration: info.duration,
+      width: info.width,
+      height: info.height,
+      hasAudio: info.hasAudio,
+      source: clip.source,
+      addedAt: clip.addedAt,
+      caption: cleanCaption(caption),
+      originalId: clip.originalId,
+      sound: clip.sound,
+      start: originalStart,
+      baseName: baseName,
+      baseOffset: baseOffset,
+      look: look,
+      text: text,
+    );
+    await _update(
+      LibraryData(
+        clips: [for (final c in _data.clips) c.id == clipId ? edited : c],
+        movies: _data.movies,
+      ),
+    );
+    await _deletePaths([
+      videoPath(clip),
+      thumbnailPath(clip),
+      if (clip.baseName case final old? when old != baseName)
+        folders.clipPath(old),
+    ]);
+    return edited;
+  }
+
+  ///
+  /// Writes a clip's files under the name [stem]: [length] of [media] from
+  /// [start], then changed by [look]. A clip with a plain look is its own
+  /// base; otherwise the unchanged cut is kept as `[stem].base.mov`, whose
+  /// name is returned.
+  ///
+  Future<({MediaInfo info, String? baseName})> _makeFiles({
+    required String stem,
+    required PickedMedia media,
+    required Duration start,
+    required Duration length,
+    required ClipLook look,
+  }) async {
+    final plain = look.isPlain;
+    final cutName = plain ? '$stem.mov' : '$stem.base.mov';
+    final temp = plain ? null : await folders.freshTemp('make');
+    final thumbnail = temp == null
+        ? folders.clipPath('$stem.jpg')
+        : '${temp.path}/base.jpg';
+    final info = media.kind == MediaKind.photo
+        ? await engine.photoToClip(
+            source: media.path,
+            length: length,
+            dest: folders.clipPath(cutName),
+            thumbnail: thumbnail,
+          )
+        : await engine.cutVideo(
+            source: media.path,
+            start: start,
+            length: length,
+            dest: folders.clipPath(cutName),
+            thumbnail: thumbnail,
+          );
+    if (plain) return (info: info, baseName: null);
+    return (
+      info: await _adjust(folders.clipPath(cutName), stem, look),
+      baseName: cutName,
+    );
+  }
+
+  ///
+  /// Writes the clip file `[stem].mov` and its thumbnail from the upright
+  /// video at [source], changed by [look].
+  ///
+  Future<MediaInfo> _adjust(String source, String stem, ClipLook look) =>
+      engine.adjustClip(
+        source: source,
+        dest: folders.clipPath('$stem.mov'),
+        thumbnail: folders.clipPath('$stem.jpg'),
+        quarterTurns: look.quarterTurns,
+        flipped: look.flipped,
+        colourShift: look.colourShift,
+        volume: look.volume,
+      );
 
   ///
   /// Changes the clip's [date], [caption] or [sound]. The caption is
@@ -396,30 +601,50 @@ class LibraryController extends ChangeNotifier {
   }
 
   ///
-  /// A copy of [clip] with a new id and its own copies of the files.
+  /// A copy of [clip] with a new id and its own copies of the files,
+  /// its base included.
   ///
   Future<Clip> _copyFiles(Clip clip) async {
     final id = _newId();
-    final copy = clip.copyWithFiles(
+    final base = clip.baseName;
+    final copy = clip.copyWith(
       id: id,
       fileName: '$id.mov',
       thumbnailName: '$id.jpg',
+      baseName: base == null ? null : '$id.base.mov',
     );
     await File(videoPath(clip)).copy(videoPath(copy));
     final thumbnail = File(thumbnailPath(clip));
     if (await thumbnail.exists()) await thumbnail.copy(thumbnailPath(copy));
+    if (base != null) {
+      final file = File(folders.clipPath(base));
+      if (await file.exists()) {
+        await file.copy(folders.clipPath(copy.baseName!));
+      }
+    }
     return copy;
   }
 
   ///
-  /// Deletes the video and thumbnail files of [clips].
+  /// Deletes the video, thumbnail and base files of [clips].
   ///
   Future<void> _deleteFiles(Iterable<Clip> clips) async {
     for (final clip in clips) {
-      for (final path in [videoPath(clip), thumbnailPath(clip)]) {
-        final file = File(path);
-        if (await file.exists()) await file.delete();
-      }
+      await _deletePaths([
+        videoPath(clip),
+        thumbnailPath(clip),
+        if (clip.baseName case final base?) folders.clipPath(base),
+      ]);
+    }
+  }
+
+  ///
+  /// Deletes the files at [paths] that exist.
+  ///
+  Future<void> _deletePaths(Iterable<String> paths) async {
+    for (final path in paths) {
+      final file = File(path);
+      if (await file.exists()) await file.delete();
     }
   }
 
@@ -469,4 +694,29 @@ class LibraryController extends ChangeNotifier {
   ///
   String _newId() =>
       List.generate(12, (_) => _random.nextInt(16).toRadixString(16)).join();
+}
+
+/* *****************************************
+ *
+ * What a clip is cut again from when it's edited: its original, copied
+ * in again from Photos, or its base. [start] is where the clip starts in
+ * it now; [startKnown] is false for older clips cut from a video before
+ * the app kept where they start, which then start at the beginning.
+ *
+ */
+class EditSource {
+  ///
+  /// Creates the source.
+  ///
+  const EditSource({
+    required this.media,
+    required this.fromOriginal,
+    required this.start,
+    this.startKnown = true,
+  });
+
+  final PickedMedia media;
+  final bool fromOriginal;
+  final Duration start;
+  final bool startKnown;
 }

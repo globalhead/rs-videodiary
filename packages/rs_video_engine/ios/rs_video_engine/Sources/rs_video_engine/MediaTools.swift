@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import ImageIO
 import UIKit
 
@@ -150,6 +151,87 @@ enum MediaTools {
   }
 
   ///
+  /// Writes [source], an upright clip, to [dest] with its look changed:
+  /// turned [quarterTurns] clockwise, then mirrored left to right when
+  /// [flipped], every colour lifted (or lowered) by [colourShift] as a
+  /// share of white, and its sound at [volume] (0 to 1). Writes a
+  /// thumbnail to [thumbnail] and returns the new clip's details.
+  ///
+  static func adjust(
+    source: URL, dest: URL, thumbnail: URL,
+    quarterTurns: Int, flipped: Bool, colourShift: Double, volume: Float
+  ) async throws -> [String: Any] {
+    let asset = AVURLAsset(url: source)
+    guard let video = try await asset.loadTracks(withMediaType: .video).first else {
+      throw EngineError.noVideoTrack
+    }
+    let size = try await uprightSize(video)
+    let turns = ((quarterTurns % 4) + 4) % 4
+    let renderSize =
+      turns % 2 == 1 ? CGSize(width: size.height, height: size.width) : size
+    // Core Image's y axis points up, so a negative angle turns clockwise.
+    let rotation = CGAffineTransform(rotationAngle: -CGFloat(turns) * .pi / 2)
+    let frame = CGRect(origin: .zero, size: renderSize)
+    let composition = try await AVMutableVideoComposition.videoComposition(
+      with: asset
+    ) { request in
+      var image = atOrigin(request.sourceImage.transformed(by: rotation))
+      if flipped {
+        image = atOrigin(image.transformed(by: CGAffineTransform(scaleX: -1, y: 1)))
+      }
+      if colourShift != 0, let filter = CIFilter(name: "CIColorControls") {
+        filter.setValue(image, forKey: kCIInputImageKey)
+        filter.setValue(colourShift, forKey: kCIInputBrightnessKey)
+        image = filter.outputImage ?? image
+      }
+      request.finish(with: image.cropped(to: frame), context: nil)
+    }
+    composition.renderSize = renderSize
+    composition.frameDuration = frameDuration
+    useStandardColour(composition)
+
+    var audioMix: AVAudioMix?
+    if volume < 1, let sound = try await asset.loadTracks(withMediaType: .audio).first {
+      let level = AVMutableAudioMixInputParameters(track: sound)
+      level.setVolume(max(0, volume), at: .zero)
+      let mix = AVMutableAudioMix()
+      mix.inputParameters = [level]
+      audioMix = mix
+    }
+    try await export(
+      asset, to: dest, videoComposition: composition, audioMix: audioMix,
+      preset: preset(for: asset, big: max(renderSize.width, renderSize.height) > 1920))
+    try await writeThumbnail(of: dest, to: thumbnail)
+    return try await inspect(dest)
+  }
+
+  ///
+  /// Saves the first frame of the video at [source] as a full-size JPEG
+  /// at [dest], so a photo clip can be made again at another length when
+  /// its photo is gone.
+  ///
+  static func stillFrame(of source: URL, to dest: URL) async throws {
+    let generator = AVAssetImageGenerator(asset: AVURLAsset(url: source))
+    generator.appliesPreferredTrackTransform = true
+    generator.requestedTimeToleranceBefore = .zero
+    generator.requestedTimeToleranceAfter = .zero
+    let (image, _) = try await generator.image(at: .zero)
+    guard let data = UIImage(cgImage: image).jpegData(compressionQuality: 0.95) else {
+      throw EngineError.exportFailed("still frame")
+    }
+    try data.write(to: dest)
+  }
+
+  ///
+  /// [image] moved so its picture starts at the origin, as turning or
+  /// mirroring moves it away.
+  ///
+  private static func atOrigin(_ image: CIImage) -> CIImage {
+    let box = image.extent
+    return image.transformed(by: CGAffineTransform(translationX: -box.minX, y: -box.minY))
+  }
+
+  ///
   /// When the video was recorded, from its own metadata. Nil when it
   /// doesn't say.
   ///
@@ -239,6 +321,7 @@ enum MediaTools {
     to dest: URL,
     range: CMTimeRange? = nil,
     videoComposition: AVVideoComposition?,
+    audioMix: AVAudioMix? = nil,
     preset: String,
     session onSession: ((AVAssetExportSession) -> Void)? = nil
   ) async throws {
@@ -250,6 +333,7 @@ enum MediaTools {
     session.outputFileType = .mov
     session.shouldOptimizeForNetworkUse = true
     session.videoComposition = videoComposition
+    session.audioMix = audioMix
     if let range { session.timeRange = range }
     onSession?(session)
     await withCheckedContinuation { continuation in
