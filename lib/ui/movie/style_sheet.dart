@@ -6,6 +6,7 @@ import '../../domain/local_date.dart';
 import '../../domain/movie.dart';
 import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../common/choice_segments.dart';
 import '../common/clip_tile.dart';
 import '../library_scope.dart';
 import '../overlay/caption_layout.dart';
@@ -95,7 +96,7 @@ class _StyleSheet extends StatelessWidget {
         }),
         const SizedBox(height: 12),
         _heading(t.position),
-        _segments<CaptionPosition>(
+        ChoiceSegments<CaptionPosition>(
           value: style.position,
           options: {
             CaptionPosition.top: t.positionTop,
@@ -106,7 +107,7 @@ class _StyleSheet extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _heading(t.size),
-        _segments<CaptionSize>(
+        ChoiceSegments<CaptionSize>(
           value: style.size,
           options: {
             CaptionSize.small: t.sizeSmall,
@@ -117,7 +118,7 @@ class _StyleSheet extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _heading(t.quality),
-        _segments<MovieQuality>(
+        ChoiceSegments<MovieQuality>(
           value: effectiveQuality(style, clips),
           options: {
             MovieQuality.hd720: '720p',
@@ -187,39 +188,6 @@ class _StyleSheet extends StatelessWidget {
         value: value,
         onChanged: onChanged,
       );
-
-  ///
-  /// A row of choices, one of them picked. Choices not in [enabled] are
-  /// greyed out.
-  ///
-  Widget _segments<T>({
-    required T value,
-    required Map<T, String> options,
-    required ValueChanged<T> onChanged,
-    Set<T>? enabled,
-  }) => SizedBox(
-    width: double.infinity,
-    child: SegmentedButton<T>(
-      showSelectedIcon: false,
-      segments: [
-        for (final e in options.entries)
-          ButtonSegment<T>(
-            value: e.key,
-            label: Text(e.value),
-            enabled: enabled?.contains(e.key) ?? true,
-          ),
-      ],
-      selected: {value},
-      onSelectionChanged: (s) => onChanged(s.first),
-      style: SegmentedButton.styleFrom(
-        selectedBackgroundColor: AppColors.violet,
-        selectedForegroundColor: AppColors.white,
-        foregroundColor: AppColors.ink,
-        side: const BorderSide(color: AppColors.lavenderBorder),
-        textStyle: AppText.smallStrong,
-      ),
-    ),
-  );
 }
 
 /* *****************************************

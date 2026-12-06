@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:rs_video_engine/rs_video_engine.dart';
 import 'package:rs_videodiary/app.dart';
 import 'package:rs_videodiary/data/library_store.dart';
 import 'package:rs_videodiary/domain/caption_font.dart';
+import 'package:rs_videodiary/domain/clip.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
+import 'package:rs_videodiary/ui/clips/cut_screen.dart';
 import 'package:rs_videodiary/ui/movie/movie_screen.dart';
 
 import '../helpers.dart';
@@ -49,6 +52,21 @@ void main() {
       );
     }
     await tester.pumpAndSettle();
+  }
+
+  ///
+  /// Pumps frames, letting real file work run between them, until [done]
+  /// is true or about four seconds have passed. For screens with a
+  /// spinner, which never settle.
+  ///
+  Future<void> waitFor(WidgetTester tester, bool Function() done) async {
+    for (var i = 0; i < 40 && !done(); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
+    await tester.pump(const Duration(milliseconds: 500));
   }
 
   final clips = [
@@ -291,6 +309,76 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Year'), findsOneWidget);
     expect(find.text('Add clips'), findsOneWidget);
+  });
+
+  testWidgets('a held clip opens in the editor and saves its changes', (
+    tester,
+  ) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: [
+          makeClip(
+            'p',
+            const LocalDate(2026, 1, 1),
+            caption: 'Snow',
+            seconds: 2,
+            source: ClipSource.photo,
+          ),
+        ],
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['p'],
+          ),
+        ],
+      ),
+      files: true,
+    );
+    t.engine.written[t.controller.videoPath(
+      t.controller.clipById('p')!,
+    )] = const MediaInfo(
+      duration: Duration(seconds: 2),
+      width: 1920,
+      height: 1080,
+      hasAudio: false,
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit clip'));
+    // A spinner shows while the clip's source is found, so wait for the
+    // editor rather than for everything to settle.
+    await waitFor(tester, () => find.byType(CutScreen).evaluate().isNotEmpty);
+    expect(find.byType(CutScreen), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
+    expect(find.text('2 s'), findsOneWidget);
+    expect(find.text('Snow'), findsOneWidget);
+    expect(t.engine.calls, contains('stillFrame'));
+
+    await tester.tap(find.text('Rotate'));
+    await tester.pump();
+    final list = find
+        .descendant(
+          of: find.byType(CutScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(find.text('Inter'), 200, scrollable: list);
+    await tester.tap(find.text('Inter'));
+    await tester.pump();
+    expect(find.text("Use the movie's"), findsOneWidget);
+    await tester.tap(find.text('Save changes'));
+    await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);
+    final edited = t.controller.clipById('p')!;
+    expect(edited.look.quarterTurns, 1);
+    expect(edited.text.font, CaptionFont.inter);
+    expect(edited.caption, 'Snow');
+    expect(edited.fileName, isNot('p.mov'));
+    expect(find.byType(CutScreen), findsNothing);
   });
 
   testWidgets('deleting a clip asks first', (tester) async {

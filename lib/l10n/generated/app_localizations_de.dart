@@ -184,6 +184,48 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zieh den Rahmen dahin, wo der Clip anfangen soll.';
 
   @override
+  String get editFromBase =>
+      'Das Original ist nicht mehr in Fotos, darum lässt sich der Clip nur kürzen oder in sich verschieben.';
+
+  @override
+  String get editStartUnknown =>
+      'Dieser Clip wurde geschnitten, bevor sich die App den Anfang gemerkt hat. Such die Stelle bitte noch einmal.';
+
+  @override
+  String get saveChanges => 'Änderungen sichern';
+
+  @override
+  String get picture => 'Bild';
+
+  @override
+  String get rotate => 'Drehen';
+
+  @override
+  String get flip => 'Spiegeln';
+
+  @override
+  String get brightness => 'Helligkeit';
+
+  @override
+  String get volume => 'Lautstärke';
+
+  @override
+  String get reset => 'Zurücksetzen';
+
+  @override
+  String get textStyle => 'Textstil';
+
+  @override
+  String get sameAsMovie => 'Wie im Film';
+
+  @override
+  String get gettingOriginal => 'Original wird geholt …';
+
+  @override
+  String get editFailed =>
+      'Der Clip konnte nicht zum Bearbeiten geöffnet werden.';
+
+  @override
   String get playVideo => 'Ganzes Video abspielen';
 
   @override

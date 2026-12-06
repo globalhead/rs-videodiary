@@ -368,6 +368,84 @@ abstract class AppLocalizations {
   /// **'Drag the frame to choose where the clip starts.'**
   String get dragToChoose;
 
+  /// No description provided for @editFromBase.
+  ///
+  /// In en, this message translates to:
+  /// **'The original isn\'t in Photos any more, so the clip can only be shortened or moved within itself.'**
+  String get editFromBase;
+
+  /// No description provided for @editStartUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip was cut before the app remembered where it starts, so find the part again.'**
+  String get editStartUnknown;
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChanges;
+
+  /// No description provided for @picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get picture;
+
+  /// No description provided for @rotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get rotate;
+
+  /// No description provided for @flip.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip'**
+  String get flip;
+
+  /// No description provided for @brightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get brightness;
+
+  /// No description provided for @volume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get volume;
+
+  /// No description provided for @reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get reset;
+
+  /// No description provided for @textStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Text style'**
+  String get textStyle;
+
+  /// No description provided for @sameAsMovie.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the movie\'s'**
+  String get sameAsMovie;
+
+  /// No description provided for @gettingOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the original…'**
+  String get gettingOriginal;
+
+  /// No description provided for @editFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The clip couldn\'t be opened for editing.'**
+  String get editFailed;
+
   /// No description provided for @playVideo.
   ///
   /// In en, this message translates to:

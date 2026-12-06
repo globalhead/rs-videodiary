@@ -314,6 +314,7 @@ Clip makeClip(
   int height = 1080,
   DateTime? addedAt,
   String? originalId,
+  ClipSource source = ClipSource.video,
 }) => Clip(
   id: id,
   fileName: '$id.mov',
@@ -322,8 +323,8 @@ Clip makeClip(
   duration: Duration(seconds: seconds),
   width: width,
   height: height,
-  hasAudio: true,
-  source: ClipSource.video,
+  hasAudio: source != ClipSource.photo,
+  source: source,
   addedAt: addedAt ?? DateTime(2026, 12, 1),
   caption: caption,
   originalId: originalId,

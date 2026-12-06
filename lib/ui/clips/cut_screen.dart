@@ -5,14 +5,20 @@ import 'package:flutter/material.dart';
 import 'package:rs_video_engine/rs_video_engine.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../domain/caption_font.dart';
 import '../../domain/clip.dart';
+import '../../domain/clip_look.dart';
 import '../../domain/local_date.dart';
+import '../../domain/movie.dart';
 import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../state/library_controller.dart';
 import '../common/buttons.dart';
+import '../common/choice_segments.dart';
 import '../common/formats.dart';
 import '../common/title_bar.dart';
 import '../library_scope.dart';
+import '../overlay/caption_layout.dart';
 import '../theme.dart';
 import 'clip_fields.dart';
 
@@ -35,8 +41,13 @@ class CutItem {
 /* *****************************************
  *
  * The cutting screen: choose how long the clip is and where it starts,
- * give it a date and a caption, and save it. With several originals
- * picked, it goes through them one after another.
+ * turn, mirror, lighten or darken it and set its loudness, give it a date
+ * and a caption with its own font, size and place, and save it. The
+ * frame at the top shows the clip as the movie will. With several
+ * originals picked, it goes through them one after another.
+ *
+ * The same screen edits a clip that's already in a movie: it's cut again
+ * from its original or its base.
  *
  */
 class CutScreen extends StatefulWidget {
@@ -44,10 +55,30 @@ class CutScreen extends StatefulWidget {
   /// Creates the screen for [items]. Saved clips go into the movie
   /// [movieId].
   ///
-  const CutScreen({super.key, required this.items, required this.movieId});
+  const CutScreen({super.key, required this.items, required this.movieId})
+    : editing = null,
+      source = null;
+
+  ///
+  /// Creates the screen for editing [clip] of the movie [movieId], cut
+  /// again from [source].
+  ///
+  CutScreen.edit({
+    super.key,
+    required Clip clip,
+    required EditSource this.source,
+    required this.movieId,
+  }) : editing = clip,
+       items = [CutItem(source.media, clip.source)];
 
   final List<CutItem> items;
   final String movieId;
+
+  /// The clip being edited, or null when cutting new clips.
+  final Clip? editing;
+
+  /// What [editing] is cut again from.
+  final EditSource? source;
 
   ///
   /// Creates the state that holds the current original and the choices.
@@ -86,6 +117,13 @@ class _CutScreenState extends State<CutScreen> {
   Duration _start = Duration.zero;
   late LocalDate _date;
   final _caption = TextEditingController();
+
+  /// The picture and sound changes; each original starts plain.
+  ClipLook _look = const ClipLook();
+
+  /// The text's own font, size and place; kept from one original to the
+  /// next.
+  ClipText _text = const ClipText();
 
   CutItem get _item => widget.items[_index];
   bool get _isPhoto => _item.media.kind == MediaKind.photo;
@@ -129,6 +167,7 @@ class _CutScreenState extends State<CutScreen> {
       _strip = const [];
       _info = null;
       _caption.clear();
+      _look = const ClipLook();
       _date = switch (_item.media.takenAt) {
         final DateTime t => LocalDate.fromDateTime(t),
         null => controller.today,
@@ -157,6 +196,9 @@ class _CutScreenState extends State<CutScreen> {
           _player = player;
           _strip = strip;
         });
+        _startEditing();
+        await player.setVolume(_look.volume);
+        await player.seekTo(_start);
       } on Object {
         if (!mounted) return;
         _showSnack(AppLocalizations.of(context).cutFailed);
@@ -164,7 +206,39 @@ class _CutScreenState extends State<CutScreen> {
         return;
       }
     }
+    if (_isPhoto) _startEditing();
     if (mounted) setState(() => _loading = false);
+  }
+
+  ///
+  /// When editing, starts from the clip as it is: its part of the
+  /// original, look, date, caption and text.
+  ///
+  void _startEditing() {
+    final clip = widget.editing;
+    final source = widget.source;
+    if (clip == null || source == null) return;
+    var best = 0;
+    for (var i = 0; i < Clip.lengths.length; i++) {
+      final gap = (Clip.lengths[i] - clip.duration).abs();
+      if (gap < (Clip.lengths[best] - clip.duration).abs()) best = i;
+    }
+    _lengthStep = best;
+    _date = clip.date;
+    _caption.text = clip.caption;
+    _look = clip.look;
+    _text = clip.text;
+    _start = _isPhoto
+        ? Duration.zero
+        : clampStart(source.start, _original, _length);
+  }
+
+  ///
+  /// Changes the look, and the preview's loudness with it.
+  ///
+  void _setLook(ClipLook look) {
+    setState(() => _look = look);
+    unawaited(_player?.setVolume(look.volume));
   }
 
   ///
@@ -279,16 +353,32 @@ class _CutScreenState extends State<CutScreen> {
       _playing = _Playing.nothing;
     });
     await _player?.pause();
+    final editing = widget.editing;
     try {
-      await controller.cutClip(
-        media: _item.media,
-        source: _item.source,
-        start: _start,
-        length: _chosen,
-        date: _date,
-        caption: _caption.text,
-        movieId: widget.movieId,
-      );
+      if (editing != null) {
+        await controller.recutClip(
+          clipId: editing.id,
+          source: widget.source!,
+          start: _start,
+          length: _chosen,
+          look: _look,
+          text: _text,
+          date: _date,
+          caption: _caption.text,
+        );
+      } else {
+        await controller.cutClip(
+          media: _item.media,
+          source: _item.source,
+          start: _start,
+          length: _chosen,
+          date: _date,
+          caption: _caption.text,
+          movieId: widget.movieId,
+          look: _look,
+          text: _text,
+        );
+      }
     } on Object {
       _showSnack(t.cutFailed);
       if (mounted) setState(() => _saving = false);
@@ -329,11 +419,16 @@ class _CutScreenState extends State<CutScreen> {
     final t = AppLocalizations.of(context);
     final many = widget.items.length > 1;
     final last = _index == widget.items.length - 1;
+    final editing = widget.editing != null;
+    final source = widget.source;
+    final hasSound = !_isPhoto && (_info?.hasAudio ?? false);
     return Scaffold(
       body: Column(
         children: [
           ScreenBar(
-            title: many
+            title: editing
+                ? t.editClip
+                : many
                 ? t.clipOfCount(_index + 1, widget.items.length)
                 : t.newClip,
             closeIcon: Icons.close,
@@ -353,6 +448,10 @@ class _CutScreenState extends State<CutScreen> {
                     children: [
                       _picture(t),
                       const SizedBox(height: 16),
+                      if (source != null && !_isPhoto && !source.fromOriginal)
+                        _Note(t.editFromBase),
+                      if (source != null && !source.startKnown)
+                        _Note(t.editStartUnknown),
                       if (!_isPhoto) ..._videoControls(t),
                       _lengthRow(t),
                       if (!_isPhoto && _original < _chosen)
@@ -363,11 +462,24 @@ class _CutScreenState extends State<CutScreen> {
                             style: AppText.small,
                           ),
                         ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
+                      _LookControls(
+                        look: _look,
+                        hasSound: hasSound,
+                        onChanged: _setLook,
+                      ),
+                      const SizedBox(height: 24),
                       ClipFields(
                         date: _date,
                         onDate: (d) => setState(() => _date = d),
                         caption: _caption,
+                        onCaptionChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: 8),
+                      _TextControls(
+                        text: _text,
+                        movieStyle: _movieStyle,
+                        onChanged: (text) => setState(() => _text = text),
                       ),
                     ],
                   ),
@@ -391,8 +503,12 @@ class _CutScreenState extends State<CutScreen> {
                     ),
                   )
                 : PrimaryButton(
-                    label: many && !last ? t.saveAndNext : t.saveClip,
-                    icon: Icons.content_cut,
+                    label: editing
+                        ? t.saveChanges
+                        : many && !last
+                        ? t.saveAndNext
+                        : t.saveClip,
+                    icon: editing ? Icons.check : Icons.content_cut,
                     onPressed: _loading ? null : _save,
                   ),
           ),
@@ -402,62 +518,113 @@ class _CutScreenState extends State<CutScreen> {
   }
 
   ///
-  /// The original: the photo, or the video with a play arrow in the
-  /// middle for watching all of it. Tapping a playing video pauses it.
+  /// The movie's settings, for showing the text as the movie will.
+  ///
+  MovieStyle get _movieStyle =>
+      LibraryScope.read(context).movieById(widget.movieId)?.style ??
+      const MovieStyle();
+
+  ///
+  /// The clip as it will look, for its text in the frame.
+  ///
+  Clip _draft() => Clip(
+    id: 'draft',
+    fileName: '',
+    thumbnailName: '',
+    date: _date,
+    duration: _length,
+    width: 0,
+    height: 0,
+    hasAudio: false,
+    source: _item.source,
+    addedAt: DateTime(2000),
+    caption: _caption.text.trim(),
+    text: _text,
+  );
+
+  ///
+  /// The clip as the movie will show it: the photo or video in a 16:9
+  /// frame, turned, mirrored and lightened as chosen, with its date and
+  /// caption. A video gets a play arrow in the middle for watching all of
+  /// it; tapping a playing video pauses it.
   ///
   Widget _picture(AppLocalizations t) {
     final player = _player;
+    final shift = _look.colourShift * 255;
+    Widget picture = _isPhoto
+        ? Image.file(
+            File(_item.media.path),
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const SizedBox.expand(),
+          )
+        : player == null
+        ? const SizedBox.expand()
+        : AspectRatio(
+            aspectRatio: player.value.aspectRatio,
+            child: VideoPlayer(player),
+          );
+    picture = Transform.flip(
+      flipX: _look.flipped,
+      child: RotatedBox(quarterTurns: _look.quarterTurns, child: picture),
+    );
+    if (shift != 0) {
+      picture = ColorFiltered(
+        colorFilter: ColorFilter.matrix([
+          1, 0, 0, 0, shift, //
+          0, 1, 0, 0, shift, //
+          0, 0, 1, 0, shift, //
+          0, 0, 0, 1, 0, //
+        ]),
+        child: picture,
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: ColoredBox(
         color: AppColors.screen,
         child: AspectRatio(
-          aspectRatio: 4 / 3,
-          child: _isPhoto
-              ? Image.file(File(_item.media.path), fit: BoxFit.contain)
-              : player == null
-              ? const SizedBox.expand()
-              : Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Center(
-                      child: AspectRatio(
-                        aspectRatio: player.value.aspectRatio,
-                        child: VideoPlayer(player),
-                      ),
-                    ),
-                    if (_playing == _Playing.whole)
-                      Semantics(
-                        button: true,
-                        label: t.pauseClip,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _pauseWhole,
-                        ),
-                      )
-                    else if (_playing == _Playing.nothing)
-                      Center(
-                        child: _PlayArrow(
-                          tooltip: t.playVideo,
-                          onTap: _playWhole,
-                        ),
-                      ),
-                    if (_playing == _Playing.whole || _wholePaused)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: VideoProgressIndicator(
-                          player,
-                          allowScrubbing: false,
-                          padding: const EdgeInsets.only(top: 8),
-                          colors: const VideoProgressColors(
-                            playedColor: AppColors.violet,
-                          ),
-                        ),
-                      ),
-                  ],
+          aspectRatio: 16 / 9,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(child: picture),
+              IgnorePointer(
+                child: CaptionOverlay(
+                  clip: _draft(),
+                  style: _movieStyle,
+                  localeName: LibraryScope.of(context).localeName,
                 ),
+              ),
+              if (player != null && _playing == _Playing.whole)
+                Semantics(
+                  button: true,
+                  label: t.pauseClip,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _pauseWhole,
+                  ),
+                )
+              else if (player != null && _playing == _Playing.nothing)
+                Center(
+                  child: _PlayArrow(tooltip: t.playVideo, onTap: _playWhole),
+                ),
+              if (player != null &&
+                  (_playing == _Playing.whole || _wholePaused))
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: VideoProgressIndicator(
+                    player,
+                    allowScrubbing: false,
+                    padding: const EdgeInsets.only(top: 8),
+                    colors: const VideoProgressColors(
+                      playedColor: AppColors.violet,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -732,6 +899,345 @@ class _Filmstrip extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * A short note in a soft box, such as why the cut can't be moved far.
+ *
+ */
+class _Note extends StatelessWidget {
+  ///
+  /// Creates the note with [text].
+  ///
+  const _Note(this.text);
+
+  final String text;
+
+  ///
+  /// Draws the text on lavender.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.lavender,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(text, style: AppText.small),
+        ),
+      ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * Turning, mirroring and brightness of the picture, and the loudness of
+ * the sound when there is any.
+ *
+ */
+class _LookControls extends StatelessWidget {
+  ///
+  /// Creates the controls for [look].
+  ///
+  const _LookControls({
+    required this.look,
+    required this.hasSound,
+    required this.onChanged,
+  });
+
+  final ClipLook look;
+  final bool hasSound;
+  final ValueChanged<ClipLook> onChanged;
+
+  ///
+  /// Draws the rotate and flip buttons and the two sliders.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(t.picture, style: AppText.title),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _ToolButton(
+                icon: Icons.rotate_right,
+                label: t.rotate,
+                onPressed: () => onChanged(
+                  look.copyWith(quarterTurns: look.quarterTurns + 1),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _ToolButton(
+                icon: Icons.flip,
+                label: t.flip,
+                active: look.flipped,
+                onPressed: () =>
+                    onChanged(look.copyWith(flipped: !look.flipped)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _SliderRow(
+          icon: Icons.brightness_6_outlined,
+          label: t.brightness,
+          value: look.brightness,
+          min: -1,
+          max: 1,
+          shown:
+              '${look.brightness > 0 ? '+' : ''}${(look.brightness * 100).round()}',
+          onChanged: (v) => onChanged(look.copyWith(brightness: v)),
+          onReset: look.brightness == 0
+              ? null
+              : () => onChanged(look.copyWith(brightness: 0)),
+        ),
+        if (hasSound)
+          _SliderRow(
+            icon: look.volume == 0 ? Icons.volume_off : Icons.volume_up,
+            label: t.volume,
+            value: look.volume,
+            min: 0,
+            max: 1,
+            shown: '${(look.volume * 100).round()}%',
+            onChanged: (v) => onChanged(look.copyWith(volume: v)),
+            onReset: look.volume == 1
+                ? null
+                : () => onChanged(look.copyWith(volume: 1)),
+          ),
+      ],
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * An outlined button with an icon and a word, lavender when [active].
+ *
+ */
+class _ToolButton extends StatelessWidget {
+  ///
+  /// Creates the button.
+  ///
+  const _ToolButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool active;
+
+  ///
+  /// Draws the button.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.violet,
+        backgroundColor: active ? AppColors.lavender : null,
+        side: BorderSide(
+          color: active ? AppColors.violet : AppColors.lavenderBorder,
+          width: active ? 2 : 1,
+        ),
+        shape: const StadiumBorder(),
+        minimumSize: const Size(0, 48),
+        textStyle: AppText.smallStrong,
+      ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * A labelled slider with its value, and a reset button once it's moved.
+ *
+ */
+class _SliderRow extends StatelessWidget {
+  ///
+  /// Creates the row.
+  ///
+  const _SliderRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.shown,
+    required this.onChanged,
+    required this.onReset,
+  });
+
+  final IconData icon;
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+
+  /// The value as written next to the label.
+  final String shown;
+  final ValueChanged<double> onChanged;
+
+  /// Null when the value is already where it starts.
+  final VoidCallback? onReset;
+
+  ///
+  /// Draws the label line and the slider.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 20, color: AppColors.violet),
+            const SizedBox(width: 8),
+            Expanded(child: Text(label, style: AppText.body)),
+            Text(shown, style: AppText.smallStrong),
+            if (onReset != null)
+              TextButton(onPressed: onReset, child: Text(t.reset)),
+          ],
+        ),
+        Slider(
+          value: value.clamp(min, max),
+          min: min,
+          max: max,
+          divisions: 40,
+          activeColor: AppColors.violet,
+          semanticFormatterCallback: (_) => shown,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * The clip's own place, size and font for its date and caption, starting
+ * from the movie's. A button goes back to the movie's.
+ *
+ */
+class _TextControls extends StatelessWidget {
+  ///
+  /// Creates the controls for [text] over the movie's [movieStyle].
+  ///
+  const _TextControls({
+    required this.text,
+    required this.movieStyle,
+    required this.onChanged,
+  });
+
+  final ClipText text;
+  final MovieStyle movieStyle;
+  final ValueChanged<ClipText> onChanged;
+
+  ///
+  /// Draws the place and size choices and the font chips.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final style = text.applyTo(movieStyle);
+    ClipText change({
+      CaptionFont? font,
+      CaptionSize? size,
+      CaptionPosition? position,
+    }) => ClipText(
+      font: font ?? text.font,
+      size: size ?? text.size,
+      position: position ?? text.position,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(t.textStyle, style: AppText.title)),
+            if (!text.followsMovie)
+              TextButton(
+                onPressed: () => onChanged(const ClipText()),
+                child: Text(t.sameAsMovie),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ChoiceSegments<CaptionPosition>(
+          value: style.position,
+          options: {
+            CaptionPosition.top: t.positionTop,
+            CaptionPosition.middle: t.positionMiddle,
+            CaptionPosition.bottom: t.positionBottom,
+          },
+          onChanged: (v) => onChanged(change(position: v)),
+        ),
+        const SizedBox(height: 10),
+        ChoiceSegments<CaptionSize>(
+          value: style.size,
+          options: {
+            CaptionSize.small: t.sizeSmall,
+            CaptionSize.medium: t.sizeMedium,
+            CaptionSize.large: t.sizeLarge,
+          },
+          onChanged: (v) => onChanged(change(size: v)),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 48,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final font in CaptionFont.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(
+                      font.displayName,
+                      style: TextStyle(
+                        fontFamily: font.family,
+                        fontWeight: font.weight == null
+                            ? null
+                            : FontWeight.values[font.weight! ~/ 100 - 1],
+                        fontSize: 16,
+                      ),
+                    ),
+                    selected: font == style.font,
+                    selectedColor: AppColors.lavender,
+                    side: BorderSide(
+                      color: font == style.font
+                          ? AppColors.violet
+                          : AppColors.lavenderBorder,
+                    ),
+                    showCheckmark: false,
+                    onSelected: (_) => onChanged(change(font: font)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

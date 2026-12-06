@@ -182,6 +182,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dragToChoose => 'Drag the frame to choose where the clip starts.';
 
   @override
+  String get editFromBase =>
+      'The original isn\'t in Photos any more, so the clip can only be shortened or moved within itself.';
+
+  @override
+  String get editStartUnknown =>
+      'This clip was cut before the app remembered where it starts, so find the part again.';
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get picture => 'Picture';
+
+  @override
+  String get rotate => 'Rotate';
+
+  @override
+  String get flip => 'Flip';
+
+  @override
+  String get brightness => 'Brightness';
+
+  @override
+  String get volume => 'Volume';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get textStyle => 'Text style';
+
+  @override
+  String get sameAsMovie => 'Use the movie\'s';
+
+  @override
+  String get gettingOriginal => 'Getting the original…';
+
+  @override
+  String get editFailed => 'The clip couldn\'t be opened for editing.';
+
+  @override
   String get playVideo => 'Play the whole video';
 
   @override

@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide Clip;
 
 import '../../domain/clip.dart';
 import '../../domain/movie.dart';
 import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../state/library_controller.dart';
 import '../clips/add_clip_flow.dart';
 import '../clips/clip_screen.dart';
+import '../clips/cut_screen.dart';
 import '../common/buttons.dart';
 import '../common/formats.dart';
 import '../common/title_bar.dart';
@@ -102,6 +106,56 @@ class _MovieScreenState extends State<MovieScreen> {
   ).push(MaterialPageRoute<void>(builder: (_) => ClipScreen(clipId: clip.id)));
 
   ///
+  /// Opens the clip in the editor, once its original is copied in again
+  /// (or its base is found), with a note while that takes.
+  ///
+  Future<void> _editClip(BuildContext context, Clip clip) async {
+    final t = AppLocalizations.of(context);
+    final controller = LibraryScope.read(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            content: Row(
+              children: [
+                const SizedBox.square(
+                  dimension: 22,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                ),
+                const SizedBox(width: 16),
+                Expanded(child: Text(t.gettingOriginal, style: AppText.body)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    EditSource? source;
+    try {
+      final dir = await controller.folders.freshTemp('edit');
+      source = await controller.editSourceFor(clip, tempDir: dir.path);
+    } on Object {
+      source = null;
+    }
+    navigator.pop();
+    if (source == null) {
+      messenger.showSnackBar(SnackBar(content: Text(t.editFailed)));
+      return;
+    }
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            CutScreen.edit(clip: clip, source: source!, movieId: movieId),
+      ),
+    );
+  }
+
+  ///
   /// The menu of a held clip, next to its [tile]: edit it, turn its sound
   /// on or off, post copies of it to other movies, or delete it.
   ///
@@ -176,7 +230,7 @@ class _MovieScreenState extends State<MovieScreen> {
     if (!context.mounted) return;
     switch (choice) {
       case 'edit':
-        await _openClip(context, clip);
+        await _editClip(context, clip);
       case 'sound':
         await controller.editClip(clip.id, sound: !clip.sound);
       case 'post':

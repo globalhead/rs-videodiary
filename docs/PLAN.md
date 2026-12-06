@@ -73,6 +73,14 @@ login, the ads and the branding.
 - A movie is an ordered list of its clips, shown as tiles like the iPhone
   camera roll. New clips are first put in date order; after that the order
   is changed by dragging tiles.
+- Editing a clip (from the hold menu) opens the cutting screen for it:
+  length, where it starts in the original, rotation in quarter turns,
+  mirroring, brightness, volume, date, caption, and the caption's own
+  font, size and place (or the movie's). A 16:9 frame shows the clip as
+  the movie will. The clip is cut again from its original, copied in
+  again from Photos; when the original is gone, from its base, the
+  unchanged cut it keeps from its first edit, so it can still be
+  shortened or moved within that. New clips get the same controls.
 - Tapping a clip opens it. Touching and holding a clip and dragging it
   moves it; letting go without moving opens a menu: edit, sound on/off,
   post to other movies, delete. Posting lists the other movies, last
