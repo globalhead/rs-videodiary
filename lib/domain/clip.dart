@@ -4,7 +4,7 @@ import 'local_date.dart';
 
 /* *****************************************
  *
- * Where a clip was cut from: a video or Live Photo from the library, a
+ * Where a clip was cut from: a video or Live Photo from Photos, a
  * still photo, or a video recorded in the app's camera.
  *
  */
@@ -12,15 +12,16 @@ enum ClipSource { video, photo, camera }
 
 /* *****************************************
  *
- * One short clip in the library: its own video file, cut from an original
- * that may since have been deleted, with a date and a caption.
+ * One short clip in a movie: its own video file, cut from an original that
+ * may since have been deleted, with a date and a caption. A clip belongs
+ * to exactly one movie; using it in another movie makes a copy.
  *
  */
 @immutable
 class Clip {
   ///
   /// Creates a clip. Files are named relative to the clips folder, so the
-  /// library survives the app's folder moving between installs.
+  /// clips survive the app's folder moving between installs.
   ///
   const Clip({
     required this.id,
@@ -34,6 +35,7 @@ class Clip {
     required this.source,
     required this.addedAt,
     this.caption = '',
+    this.originalId,
   });
 
   ///
@@ -51,6 +53,7 @@ class Clip {
     source: ClipSource.values.byName(json['source']! as String),
     addedAt: DateTime.parse(json['addedAt']! as String),
     caption: json['caption'] as String? ?? '',
+    originalId: json['originalId'] as String?,
   );
 
   /// The longest caption, in characters.
@@ -77,6 +80,10 @@ class Clip {
   /// Empty when there is none.
   final String caption;
 
+  /// The Photos library's id for the original the clip was cut from. Null
+  /// for camera recordings and when Photos didn't say.
+  final String? originalId;
+
   /// Whether the clip is big enough to be worth a 4K movie.
   bool get is4K => (width > height ? width : height) >= 3840;
 
@@ -95,6 +102,30 @@ class Clip {
     source: source,
     addedAt: addedAt,
     caption: caption ?? this.caption,
+    originalId: originalId,
+  );
+
+  ///
+  /// The same clip under a new [id] and file names, for a copy with its
+  /// own files.
+  ///
+  Clip copyWithFiles({
+    required String id,
+    required String fileName,
+    required String thumbnailName,
+  }) => Clip(
+    id: id,
+    fileName: fileName,
+    thumbnailName: thumbnailName,
+    date: date,
+    duration: duration,
+    width: width,
+    height: height,
+    hasAudio: hasAudio,
+    source: source,
+    addedAt: addedAt,
+    caption: caption,
+    originalId: originalId,
   );
 
   ///
@@ -112,5 +143,6 @@ class Clip {
     'source': source.name,
     'addedAt': addedAt.toIso8601String(),
     'caption': caption,
+    'originalId': ?originalId,
   };
 }

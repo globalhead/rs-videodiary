@@ -7,9 +7,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record sound with your videos.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Save backup copies of your clips and your finished movies to Photos.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Keep backup copies of your clips and your movies in their own albums in Photos.</string>
+	<string>Save your finished movies to Photos.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>

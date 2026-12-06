@@ -159,8 +159,8 @@ class MovieStyle {
 
 /* *****************************************
  *
- * A movie: a name, clips from the library in the order they play, and
- * its settings. The same clip can be in many movies.
+ * A movie: a name, its own clips in the order they play, and its
+ * settings. Each clip belongs to one movie only.
  *
  */
 @immutable

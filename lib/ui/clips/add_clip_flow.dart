@@ -6,13 +6,12 @@ import '../../l10n/generated/app_localizations.dart';
 import '../library_scope.dart';
 import '../theme.dart';
 import 'cut_screen.dart';
-import 'library_screen.dart';
 
 ///
 /// Opens the Photos picker and then the cutting screen for each picked
-/// item. Clips go into the movie [intoMovieId] too, when given.
+/// item. The clips go into the movie [movieId].
 ///
-Future<void> addFromPhotos(BuildContext context, {String? intoMovieId}) async {
+Future<void> addFromPhotos(BuildContext context, String movieId) async {
   final controller = LibraryScope.read(context);
   final dir = await controller.folders.freshTemp('pick');
   final picked = await controller.engine.pickFromLibrary(tempDir: dir.path);
@@ -27,16 +26,17 @@ Future<void> addFromPhotos(BuildContext context, {String? intoMovieId}) async {
               m.kind == MediaKind.photo ? ClipSource.photo : ClipSource.video,
             ),
         ],
-        intoMovieId: intoMovieId,
+        movieId: movieId,
       ),
     ),
   );
 }
 
 ///
-/// Opens the camera and then the cutting screen for the recording.
+/// Opens the camera and then the cutting screen for the recording. The
+/// clip goes into the movie [movieId].
 ///
-Future<void> addFromCamera(BuildContext context, {String? intoMovieId}) async {
+Future<void> addFromCamera(BuildContext context, String movieId) async {
   final controller = LibraryScope.read(context);
   final dir = await controller.folders.freshTemp('camera');
   final recorded = await controller.engine.record(tempDir: dir.path);
@@ -45,20 +45,17 @@ Future<void> addFromCamera(BuildContext context, {String? intoMovieId}) async {
     MaterialPageRoute<void>(
       builder: (_) => CutScreen(
         items: [CutItem(recorded, ClipSource.camera)],
-        intoMovieId: intoMovieId,
+        movieId: movieId,
       ),
     ),
   );
 }
 
 ///
-/// Asks where new clips should come from: the library of clips (only for
-/// a movie), Photos, or the camera, then starts that.
+/// Asks where the movie's new clips should come from, Photos or the
+/// camera, then starts that.
 ///
-Future<void> showAddClipSheet(
-  BuildContext context, {
-  String? intoMovieId,
-}) async {
+Future<void> showAddClipSheet(BuildContext context, String movieId) async {
   final t = AppLocalizations.of(context);
   final choice = await showModalBottomSheet<_AddChoice>(
     context: context,
@@ -68,12 +65,6 @@ Future<void> showAddClipSheet(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (intoMovieId != null)
-              _SheetOption(
-                icon: Icons.video_library_outlined,
-                label: t.fromMyClips,
-                choice: _AddChoice.library,
-              ),
             _SheetOption(
               icon: Icons.photo_library_outlined,
               label: t.fromPhotos,
@@ -91,16 +82,10 @@ Future<void> showAddClipSheet(
   );
   if (choice == null || !context.mounted) return;
   switch (choice) {
-    case _AddChoice.library:
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => LibraryScreen(selectForMovieId: intoMovieId),
-        ),
-      );
     case _AddChoice.photos:
-      await addFromPhotos(context, intoMovieId: intoMovieId);
+      await addFromPhotos(context, movieId);
     case _AddChoice.camera:
-      await addFromCamera(context, intoMovieId: intoMovieId);
+      await addFromCamera(context, movieId);
   }
 }
 
@@ -109,7 +94,7 @@ Future<void> showAddClipSheet(
  * Where new clips come from.
  *
  */
-enum _AddChoice { library, photos, camera }
+enum _AddChoice { photos, camera }
 
 /* *****************************************
  *

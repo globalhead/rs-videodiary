@@ -32,9 +32,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get openClips => 'All clips';
-
-  @override
   String get nameMovieTitle => 'Name your movie';
 
   @override
@@ -64,38 +61,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get done => 'Done';
 
   @override
-  String get clipsTitle => 'Clips';
-
-  @override
-  String get clipsEmpty =>
-      'No clips yet. Cut your first one from a video or photo.';
-
-  @override
   String get fromPhotos => 'From Photos';
 
   @override
   String get fromCamera => 'Camera';
 
   @override
-  String get fromMyClips => 'From my clips';
-
-  @override
   String get addClips => 'Add clips';
-
-  @override
-  String addCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Add $count clips',
-      one: 'Add 1 clip',
-      zero: 'Add clips',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get alreadyInMovie => 'In this movie';
 
   @override
   String clipLength(int seconds) {
@@ -165,23 +137,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'That one couldn\'t be cut. Try another video or photo.';
 
   @override
-  String get backupNoAlbum =>
-      'Clip saved. Its backup copy went to Photos without an album, because the app may only add to Photos.';
-
-  @override
-  String get backupNotAllowed =>
-      'Clip saved, but no backup copy went to Photos. Allow Photos access in Settings to back up clips.';
-
-  @override
   String get clipTitle => 'Clip';
-
-  @override
-  String usedIn(String names) {
-    return 'In $names';
-  }
-
-  @override
-  String get usedInNothing => 'Not in any movie yet.';
 
   @override
   String get deleteClip => 'Delete clip';
@@ -191,18 +147,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteClipBody =>
-      'It\'s deleted from the app. The backup copy in Photos stays.';
-
-  @override
-  String deleteClipBodyUsed(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'It\'s also taken out of $count movies.',
-      one: 'It\'s also taken out of 1 movie.',
-    );
-    return '$_temp0 The backup copy in Photos stays.';
-  }
+      'It\'s deleted from this movie. The original in Photos stays.';
 
   @override
   String get movieEmpty =>
@@ -233,18 +178,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteMovieTitle => 'Delete this movie?';
 
   @override
-  String get deleteMovieBody => 'Its clips stay in your clips.';
+  String get deleteMovieBody =>
+      'Its clips are deleted with it. The originals in Photos stay.';
 
   @override
   String get editClip => 'Edit clip';
 
   @override
-  String get removeFromMovie => 'Remove from movie';
+  String get copyToMovie => 'Copy to another movie';
 
   @override
-  String clipNumber(int number) {
-    return 'Clip $number';
+  String get copyToMovieTitle => 'Copy to which movie?';
+
+  @override
+  String copied(String name) {
+    return 'Copied to $name';
   }
+
+  @override
+  String get copyFailed => 'The clip couldn\'t be copied.';
 
   @override
   String get showDates => 'Show dates';
@@ -312,14 +264,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keepOpen => 'Keep the app open until it\'s done.';
 
   @override
-  String get renderDone => 'Saved to Photos';
-
-  @override
-  String get renderDoneNoAlbum => 'Saved to Photos, without an album';
+  String get renderDone => 'Saved to your camera roll';
 
   @override
   String get renderNotSaved =>
-      'Rendered, but not saved to Photos. Allow Photos access in Settings, or share it.';
+      'Rendered, but not saved. Allow adding to Photos in Settings, or share it.';
 
   @override
   String get renderFailed =>

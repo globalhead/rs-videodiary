@@ -11,26 +11,9 @@ import '../domain/local_date.dart';
 import '../domain/movie.dart';
 import '../domain/movie_rules.dart';
 
-/// The Photos album that gets a backup copy of every new clip.
-const clipsAlbum = 'RS Video Diary Clips';
-
-/// The Photos album that rendered movies are saved to.
-const moviesAlbum = 'RS Video Diary';
-
-/* *****************************************
- *
- * A clip that was just cut, and how saving its backup copy to Photos went.
- *
- */
-class CutOutcome {
-  ///
-  /// Creates the outcome.
-  ///
-  const CutOutcome(this.clip, this.backup);
-
-  final Clip clip;
-  final AlbumSaveResult backup;
-}
+/// The name of the movie that collects clips from before every clip
+/// belonged to a movie. The same word in English and German.
+const looseClipsMovie = 'Clips';
 
 /* *****************************************
  *
@@ -72,10 +55,6 @@ class LibraryController extends ChangeNotifier {
   DateTime get now => _clock();
   LocalDate get today => LocalDate.fromDateTime(_clock());
 
-  /// Newest date first, as the library shows them.
-  List<Clip> get clipsNewestFirst =>
-      [..._data.clips]..sort((a, b) => compareByDate(b, a));
-
   /// Newest first, as the home screen lists them.
   List<Movie> get moviesNewestFirst => _data.movies.reversed.toList();
 
@@ -98,10 +77,17 @@ class LibraryController extends ChangeNotifier {
   ];
 
   ///
-  /// The movies that use the clip with [clipId].
+  /// The Photos ids of the originals the movie's clips were cut from.
   ///
-  List<Movie> moviesUsing(String clipId) =>
-      _data.movies.where((m) => m.clipIds.contains(clipId)).toList();
+  Set<String> originalsIn(Movie movie) => {
+    for (final clip in clipsOf(movie)) ?clip.originalId,
+  };
+
+  ///
+  /// The movie the clip with [clipId] belongs to, or null.
+  ///
+  Movie? movieOf(String clipId) =>
+      _data.movies.where((m) => m.clipIds.contains(clipId)).firstOrNull;
 
   ///
   /// Where the clip's video file is.
@@ -114,28 +100,37 @@ class LibraryController extends ChangeNotifier {
   String thumbnailPath(Clip clip) => folders.clipPath(clip.thumbnailName);
 
   ///
-  /// Reads the saved library and movies.
+  /// Reads the saved movies and their clips.
+  ///
+  /// Every clip belongs to exactly one movie. Data from before that rule
+  /// is put right once: a clip used in several movies gets its own copy
+  /// for each, and clips in no movie go into a new movie called "Clips",
+  /// so none are lost.
   ///
   Future<void> load() async {
-    _data = await store.load();
+    final data = await store.load();
+    final fixed = await _oneMoviePerClip(data);
+    _data = fixed;
     _loaded = true;
     notifyListeners();
+    if (!identical(fixed, data)) await store.save(fixed);
   }
 
   ///
-  /// Cuts a clip from [media] and adds it to the library, and to the movie
-  /// [intoMovieId] when given. A video is cut from [start] for [seconds],
-  /// or less when it's shorter; a photo shows for [seconds]. Then a backup
-  /// copy goes to the Photos album.
+  /// Cuts a clip from [media] into the movie [movieId], after the last
+  /// clip with the same or an earlier date. A video is cut from [start]
+  /// for [seconds], or less when it's shorter; a photo shows for
+  /// [seconds]. The clip is kept only in the app; the original is only
+  /// read.
   ///
-  Future<CutOutcome> cutClip({
+  Future<Clip> cutClip({
     required PickedMedia media,
     required ClipSource source,
     required Duration start,
     required int seconds,
     required LocalDate date,
     required String caption,
-    String? intoMovieId,
+    required String movieId,
   }) async {
     final id = _newId();
     final fileName = '$id.mov';
@@ -169,16 +164,16 @@ class LibraryController extends ChangeNotifier {
       source: source,
       addedAt: now,
       caption: cleanCaption(caption),
+      originalId: media.originalId,
     );
     final movies = [
       for (final m in _data.movies)
-        m.id == intoMovieId
+        m.id == movieId
             ? m.copyWith(clipIds: insertByDate(m.clipIds, _clipMap(), [clip]))
             : m,
     ];
     await _update(LibraryData(clips: [..._data.clips, clip], movies: movies));
-    final backup = await _backUp(clip);
-    return CutOutcome(clip, backup);
+    return clip;
   }
 
   ///
@@ -203,8 +198,7 @@ class LibraryController extends ChangeNotifier {
   }
 
   ///
-  /// Deletes the clip from the library and from every movie that uses it,
-  /// then deletes its files. The backup copy in Photos stays.
+  /// Deletes the clip from its movie, and its files with it.
   ///
   Future<void> deleteClip(String id) async {
     final clip = clipById(id);
@@ -218,10 +212,31 @@ class LibraryController extends ChangeNotifier {
         ],
       ),
     );
-    for (final path in [videoPath(clip), thumbnailPath(clip)]) {
-      final file = File(path);
-      if (await file.exists()) await file.delete();
-    }
+    await _deleteFiles([clip]);
+  }
+
+  ///
+  /// Puts a copy of the clip, with its own files, date and caption, into
+  /// the movie [movieId], after the last clip with the same or an earlier
+  /// date. Returns the copy.
+  ///
+  Future<Clip?> copyClipToMovie(String clipId, String movieId) async {
+    final clip = clipById(clipId);
+    if (clip == null || movieById(movieId) == null) return null;
+    final copy = await _copyFiles(clip);
+    final map = {..._clipMap(), copy.id: copy};
+    await _update(
+      LibraryData(
+        clips: [..._data.clips, copy],
+        movies: [
+          for (final m in _data.movies)
+            m.id == movieId
+                ? m.copyWith(clipIds: insertByDate(m.clipIds, map, [copy]))
+                : m,
+        ],
+      ),
+    );
+    return copy;
   }
 
   ///
@@ -245,15 +260,20 @@ class LibraryController extends ChangeNotifier {
   }
 
   ///
-  /// Deletes the movie. Its clips stay in the library.
+  /// Deletes the movie with its clips and their files.
   ///
   Future<void> deleteMovie(String id) async {
+    final movie = movieById(id);
+    if (movie == null) return;
+    final gone = clipsOf(movie);
+    final ids = movie.clipIds.toSet();
     await _update(
       LibraryData(
-        clips: _data.clips,
+        clips: _data.clips.where((c) => !ids.contains(c.id)).toList(),
         movies: _data.movies.where((m) => m.id != id).toList(),
       ),
     );
+    await _deleteFiles(gone);
   }
 
   ///
@@ -261,28 +281,6 @@ class LibraryController extends ChangeNotifier {
   ///
   Future<void> setStyle(String id, MovieStyle style) =>
       _changeMovie(id, (m) => m.copyWith(style: style));
-
-  ///
-  /// Adds library clips to the movie, each after the last clip with the
-  /// same or an earlier date.
-  ///
-  Future<void> addClipsToMovie(String id, Iterable<String> clipIds) {
-    final map = _clipMap();
-    final clips = [for (final c in clipIds) ?map[c]];
-    return _changeMovie(
-      id,
-      (m) => m.copyWith(clipIds: insertByDate(m.clipIds, map, clips)),
-    );
-  }
-
-  ///
-  /// Takes the clip out of the movie. It stays in the library and in every
-  /// other movie.
-  ///
-  Future<void> removeClipFromMovie(String id, String clipId) => _changeMovie(
-    id,
-    (m) => m.copyWith(clipIds: m.clipIds.where((c) => c != clipId).toList()),
-  );
 
   ///
   /// Moves the clip at [from] to [to] in the movie's order.
@@ -316,21 +314,82 @@ class LibraryController extends ChangeNotifier {
   }
 
   ///
-  /// Saves a copy of the new clip to the clips album. A failure there never
-  /// loses the clip itself, so it is reported, not thrown.
-  ///
-  Future<AlbumSaveResult> _backUp(Clip clip) async {
-    try {
-      return await engine.saveToAlbum(videoPath(clip), album: clipsAlbum);
-    } on Object {
-      return AlbumSaveResult.notAllowed;
-    }
-  }
-
-  ///
   /// The clips by id.
   ///
   Map<String, Clip> _clipMap() => {for (final c in _data.clips) c.id: c};
+
+  ///
+  /// [data] with every clip in exactly one movie (see [load]), or [data]
+  /// itself when nothing needed fixing.
+  ///
+  Future<LibraryData> _oneMoviePerClip(LibraryData data) async {
+    final byId = {for (final c in data.clips) c.id: c};
+    final used = <String>{};
+    final clips = <Clip>[];
+    final movies = <Movie>[];
+    var changed = false;
+    for (final movie in data.movies) {
+      final ids = <String>[];
+      for (final id in movie.clipIds) {
+        final clip = byId[id];
+        if (clip == null) {
+          changed = true;
+        } else if (used.add(id)) {
+          clips.add(clip);
+          ids.add(id);
+        } else {
+          final copy = await _copyFiles(clip);
+          clips.add(copy);
+          ids.add(copy.id);
+          changed = true;
+        }
+      }
+      movies.add(changed ? movie.copyWith(clipIds: ids) : movie);
+    }
+    final loose = data.clips.where((c) => !used.contains(c.id)).toList()
+      ..sort(compareByDate);
+    if (loose.isNotEmpty) {
+      clips.addAll(loose);
+      movies.add(
+        Movie(
+          id: _newId(),
+          name: looseClipsMovie,
+          createdAt: now,
+          clipIds: [for (final c in loose) c.id],
+        ),
+      );
+      changed = true;
+    }
+    return changed ? LibraryData(clips: clips, movies: movies) : data;
+  }
+
+  ///
+  /// A copy of [clip] with a new id and its own copies of the files.
+  ///
+  Future<Clip> _copyFiles(Clip clip) async {
+    final id = _newId();
+    final copy = clip.copyWithFiles(
+      id: id,
+      fileName: '$id.mov',
+      thumbnailName: '$id.jpg',
+    );
+    await File(videoPath(clip)).copy(videoPath(copy));
+    final thumbnail = File(thumbnailPath(clip));
+    if (await thumbnail.exists()) await thumbnail.copy(thumbnailPath(copy));
+    return copy;
+  }
+
+  ///
+  /// Deletes the video and thumbnail files of [clips].
+  ///
+  Future<void> _deleteFiles(Iterable<Clip> clips) async {
+    for (final clip in clips) {
+      for (final path in [videoPath(clip), thumbnailPath(clip)]) {
+        final file = File(path);
+        if (await file.exists()) await file.delete();
+      }
+    }
+  }
 
   ///
   /// Applies [change] to the movie with [id] and saves.

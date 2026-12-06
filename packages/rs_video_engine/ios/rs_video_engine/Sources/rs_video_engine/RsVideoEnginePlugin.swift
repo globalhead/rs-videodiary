@@ -65,11 +65,8 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           dest: URL(fileURLWithPath: args.string("dest")),
           thumbnail: URL(fileURLWithPath: args.string("thumbnail")))
       }
-    case "saveToAlbum":
-      reply.run {
-        await PhotosAlbum.save(
-          URL(fileURLWithPath: args.string("path")), album: args.string("album"))
-      }
+    case "saveToPhotos":
+      reply.run { await PhotosSaver.save(URL(fileURLWithPath: args.string("path"))) }
     case "render":
       reply.run {
         try await self.renderer.render(RenderJob(args))

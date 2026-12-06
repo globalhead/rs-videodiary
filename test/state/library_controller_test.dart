@@ -10,109 +10,116 @@ import 'package:rs_videodiary/state/library_controller.dart';
 
 import '../helpers.dart';
 
-const _video = PickedMedia(path: '/tmp/original.mov', kind: MediaKind.video);
+const _video = PickedMedia(
+  path: '/tmp/original.mov',
+  kind: MediaKind.video,
+  originalId: 'photos-1',
+);
 const _photo = PickedMedia(path: '/tmp/photo.heic', kind: MediaKind.photo);
 
 ///
-/// The controller: cutting clips, editing and deleting them, and making
-/// and changing movies.
+/// The controller: cutting clips into movies, editing, copying and
+/// deleting them, and making and changing movies.
 ///
 void main() {
+  ///
+  /// A controller with one empty movie, "m".
+  ///
+  Future<TestSetup> withMovie({List<Clip> clips = const []}) => makeController(
+    data: LibraryData(
+      clips: clips,
+      movies: [
+        Movie(
+          id: 'm',
+          name: 'Year',
+          createdAt: DateTime(2026),
+          clipIds: [for (final c in clips) c.id],
+        ),
+      ],
+    ),
+  );
+
+  ///
+  /// Cuts a one-second clip dated [date] from the test video into [movieId].
+  ///
+  Future<Clip> cut(
+    TestSetup t,
+    LocalDate date, {
+    String movieId = 'm',
+    String caption = '',
+  }) => t.controller.cutClip(
+    media: _video,
+    source: ClipSource.video,
+    start: Duration.zero,
+    seconds: 1,
+    date: date,
+    caption: caption,
+    movieId: movieId,
+  );
+
   group('cutting', () {
-    test('cuts a video into the library and backs it up', () async {
-      final t = await makeController();
-      final outcome = await t.controller.cutClip(
+    test('cuts a video into the movie and nowhere else', () async {
+      final t = await withMovie();
+      final clip = await t.controller.cutClip(
         media: _video,
         source: ClipSource.video,
         start: const Duration(seconds: 3),
         seconds: 5,
         date: const LocalDate(2026, 7, 4),
         caption: '  Fireworks  ',
+        movieId: 'm',
       );
-      final clip = outcome.clip;
       expect(t.engine.calls, contains('cutVideo 3000 5000'));
       expect(clip.caption, 'Fireworks');
       expect(clip.date, const LocalDate(2026, 7, 4));
       expect(clip.duration, const Duration(seconds: 5));
+      expect(clip.originalId, 'photos-1');
       expect(File(t.controller.videoPath(clip)).existsSync(), isTrue);
-      expect(t.engine.saved.single.album, clipsAlbum);
-      expect(outcome.backup, AlbumSaveResult.saved);
+      expect(t.engine.saved, isEmpty);
+      expect(t.controller.movieById('m')!.clipIds, [clip.id]);
       expect(t.store.data.clips.single.id, clip.id);
     });
 
     test('turns a photo into a silent clip of the chosen length', () async {
-      final t = await makeController();
-      final outcome = await t.controller.cutClip(
+      final t = await withMovie();
+      final clip = await t.controller.cutClip(
         media: _photo,
         source: ClipSource.photo,
         start: Duration.zero,
         seconds: 3,
         date: const LocalDate(2026, 7, 4),
         caption: '',
+        movieId: 'm',
       );
       expect(t.engine.calls, contains('photoToClip 3000'));
-      expect(outcome.clip.hasAudio, isFalse);
-      expect(outcome.clip.source, ClipSource.photo);
+      expect(clip.hasAudio, isFalse);
+      expect(clip.source, ClipSource.photo);
     });
 
-    test('adds the new clip to a movie in date order', () async {
-      final early = makeClip('e', const LocalDate(2026, 1, 1));
-      final late = makeClip('l', const LocalDate(2026, 12, 1));
-      final t = await makeController(
-        data: LibraryData(
-          clips: [early, late],
-          movies: [
-            Movie(
-              id: 'm',
-              name: 'Year',
-              createdAt: DateTime(2026),
-              clipIds: const ['e', 'l'],
-            ),
-          ],
-        ),
+    test('puts the new clip in date order', () async {
+      final t = await withMovie(
+        clips: [
+          makeClip('e', const LocalDate(2026, 1, 1)),
+          makeClip('l', const LocalDate(2026, 12, 1)),
+        ],
       );
-      final outcome = await t.controller.cutClip(
-        media: _video,
-        source: ClipSource.video,
-        start: Duration.zero,
-        seconds: 1,
-        date: const LocalDate(2026, 6, 1),
-        caption: '',
-        intoMovieId: 'm',
-      );
-      expect(t.controller.movieById('m')!.clipIds, ['e', outcome.clip.id, 'l']);
-    });
-
-    test('keeps the clip when the backup to Photos fails', () async {
-      final t = await makeController();
-      t.engine.albumResult = AlbumSaveResult.notAllowed;
-      final outcome = await t.controller.cutClip(
-        media: _video,
-        source: ClipSource.camera,
-        start: Duration.zero,
-        seconds: 1,
-        date: const LocalDate(2026, 7, 4),
-        caption: '',
-      );
-      expect(outcome.backup, AlbumSaveResult.notAllowed);
-      expect(t.controller.clipsNewestFirst, hasLength(1));
+      final clip = await cut(t, const LocalDate(2026, 6, 1));
+      expect(t.controller.movieById('m')!.clipIds, ['e', clip.id, 'l']);
     });
 
     test('a failed cut adds nothing', () async {
-      final t = await makeController();
+      final t = await withMovie();
       t.engine.failCuts = true;
-      await expectLater(
-        t.controller.cutClip(
-          media: _video,
-          source: ClipSource.video,
-          start: Duration.zero,
-          seconds: 1,
-          date: const LocalDate(2026, 7, 4),
-          caption: '',
-        ),
-        throwsException,
-      );
-      expect(t.controller.clipsNewestFirst, isEmpty);
+      await expectLater(cut(t, const LocalDate(2026, 7, 4)), throwsException);
+      expect(t.controller.movieById('m')!.clipIds, isEmpty);
+    });
+
+    test('remembers which originals a movie used', () async {
+      final t = await withMovie();
+      await cut(t, const LocalDate(2026, 7, 4));
+      await cut(t, const LocalDate(2026, 7, 5));
+      final movie = t.controller.movieById('m')!;
+      expect(t.controller.originalsIn(movie), {'photos-1'});
     });
 
     test('cuts captions to 120 characters', () {
@@ -124,8 +131,8 @@ void main() {
 
   group('clips', () {
     test('editing changes date and caption', () async {
-      final t = await makeController(
-        data: LibraryData(clips: [makeClip('a', const LocalDate(2026, 1, 1))]),
+      final t = await withMovie(
+        clips: [makeClip('a', const LocalDate(2026, 1, 1))],
       );
       await t.controller.editClip(
         'a',
@@ -137,113 +144,150 @@ void main() {
       expect(clip.caption, 'New');
     });
 
-    test('the library lists the newest date first', () async {
-      final t = await makeController(
-        data: LibraryData(
-          clips: [
-            makeClip('old', const LocalDate(2025, 1, 1)),
-            makeClip('new', const LocalDate(2026, 1, 1)),
-          ],
-        ),
-      );
-      expect(t.controller.clipsNewestFirst.map((c) => c.id), ['new', 'old']);
+    test('deleting takes it out of its movie and deletes its files', () async {
+      final t = await withMovie();
+      final clip = await cut(t, const LocalDate(2026, 1, 1));
+      await t.controller.deleteClip(clip.id);
+      expect(t.controller.clipById(clip.id), isNull);
+      expect(t.controller.movieById('m')!.clipIds, isEmpty);
+      expect(File(t.controller.videoPath(clip)).existsSync(), isFalse);
+      expect(File(t.controller.thumbnailPath(clip)).existsSync(), isFalse);
     });
 
-    test(
-      'deleting removes it from every movie and deletes its files',
-      () async {
-        final t = await makeController();
-        final clip = (await t.controller.cutClip(
-          media: _video,
-          source: ClipSource.video,
-          start: Duration.zero,
-          seconds: 1,
-          date: const LocalDate(2026, 1, 1),
-          caption: '',
-        )).clip;
-        final one = await t.controller.createMovie('One');
-        final two = await t.controller.createMovie('Two');
-        await t.controller.addClipsToMovie(one.id, [clip.id]);
-        await t.controller.addClipsToMovie(two.id, [clip.id]);
-        expect(t.controller.moviesUsing(clip.id), hasLength(2));
+    test('copying makes an own copy in the other movie', () async {
+      final t = await withMovie();
+      final other = await t.controller.createMovie('Other');
+      final clip = await cut(t, const LocalDate(2026, 1, 1), caption: 'Hi');
+      final copy = (await t.controller.copyClipToMovie(clip.id, other.id))!;
+      expect(copy.id, isNot(clip.id));
+      expect(copy.caption, 'Hi');
+      expect(copy.originalId, clip.originalId);
+      expect(t.controller.movieById(other.id)!.clipIds, [copy.id]);
+      expect(t.controller.movieById('m')!.clipIds, [clip.id]);
+      expect(File(t.controller.videoPath(copy)).existsSync(), isTrue);
 
-        await t.controller.deleteClip(clip.id);
-        expect(t.controller.clipById(clip.id), isNull);
-        expect(t.controller.movieById(one.id)!.clipIds, isEmpty);
-        expect(t.controller.movieById(two.id)!.clipIds, isEmpty);
-        expect(File(t.controller.videoPath(clip)).existsSync(), isFalse);
-        expect(File(t.controller.thumbnailPath(clip)).existsSync(), isFalse);
-      },
-    );
+      // The copy lives on its own.
+      await t.controller.editClip(copy.id, caption: 'Changed');
+      await t.controller.deleteClip(clip.id);
+      expect(t.controller.clipById(copy.id)!.caption, 'Changed');
+      expect(File(t.controller.videoPath(copy)).existsSync(), isTrue);
+    });
   });
 
   group('movies', () {
     late TestSetup t;
 
     setUp(() async {
-      t = await makeController(
-        data: LibraryData(
-          clips: [
-            makeClip('a', const LocalDate(2026, 1, 1)),
-            makeClip('b', const LocalDate(2026, 1, 2)),
-            makeClip('c', const LocalDate(2026, 1, 3)),
-          ],
-        ),
+      t = await withMovie(
+        clips: [
+          makeClip('a', const LocalDate(2026, 1, 1)),
+          makeClip('b', const LocalDate(2026, 1, 2)),
+          makeClip('c', const LocalDate(2026, 1, 3)),
+        ],
       );
     });
 
     test('a new movie is empty and listed first', () async {
-      await t.controller.createMovie('First');
       final second = await t.controller.createMovie('  Second  ');
       expect(second.name, 'Second');
       expect(second.clipIds, isEmpty);
       expect(t.controller.moviesNewestFirst.first.id, second.id);
     });
 
-    test('removing a clip from one movie keeps it in the other', () async {
-      final one = await t.controller.createMovie('One');
-      final two = await t.controller.createMovie('Two');
-      await t.controller.addClipsToMovie(one.id, ['a', 'b']);
-      await t.controller.addClipsToMovie(two.id, ['a']);
-      await t.controller.removeClipFromMovie(one.id, 'a');
-      expect(t.controller.movieById(one.id)!.clipIds, ['b']);
-      expect(t.controller.movieById(two.id)!.clipIds, ['a']);
-      expect(t.controller.clipById('a'), isNotNull);
-    });
-
-    test('clips are added by date, then moved by dragging', () async {
-      final movie = await t.controller.createMovie('M');
-      await t.controller.addClipsToMovie(movie.id, ['c', 'a', 'b']);
-      expect(t.controller.movieById(movie.id)!.clipIds, ['a', 'b', 'c']);
-      await t.controller.moveClipInMovie(movie.id, 2, 0);
-      expect(t.controller.movieById(movie.id)!.clipIds, ['c', 'a', 'b']);
+    test('clips are moved by dragging', () async {
+      await t.controller.moveClipInMovie('m', 2, 0);
+      expect(t.controller.movieById('m')!.clipIds, ['c', 'a', 'b']);
     });
 
     test('renaming ignores a blank name', () async {
-      final movie = await t.controller.createMovie('Keep');
-      await t.controller.renameMovie(movie.id, '   ');
-      expect(t.controller.movieById(movie.id)!.name, 'Keep');
-      await t.controller.renameMovie(movie.id, 'New');
-      expect(t.controller.movieById(movie.id)!.name, 'New');
+      await t.controller.renameMovie('m', '   ');
+      expect(t.controller.movieById('m')!.name, 'Year');
+      await t.controller.renameMovie('m', 'New');
+      expect(t.controller.movieById('m')!.name, 'New');
     });
 
-    test('deleting a movie keeps its clips', () async {
-      final movie = await t.controller.createMovie('Gone');
-      await t.controller.addClipsToMovie(movie.id, ['a']);
-      await t.controller.deleteMovie(movie.id);
-      expect(t.controller.movieById(movie.id), isNull);
-      expect(t.controller.clipById('a'), isNotNull);
+    test('deleting a movie deletes its clips and their files', () async {
+      final clip = await cut(t, const LocalDate(2026, 2, 1));
+      await t.controller.deleteMovie('m');
+      expect(t.controller.movieById('m'), isNull);
+      expect(t.controller.clipById('a'), isNull);
+      expect(t.store.data.clips, isEmpty);
+      expect(File(t.controller.videoPath(clip)).existsSync(), isFalse);
     });
 
     test('settings are saved per movie', () async {
-      final movie = await t.controller.createMovie('S');
       await t.controller.setStyle(
-        movie.id,
+        'm',
         const MovieStyle(showDates: false, size: CaptionSize.large),
       );
-      final style = t.controller.movieById(movie.id)!.style;
+      final style = t.controller.movieById('m')!.style;
       expect(style.showDates, isFalse);
       expect(style.size, CaptionSize.large);
+    });
+  });
+
+  group('data from before every clip had one movie', () {
+    test('a clip in two movies gets its own copy for the second', () async {
+      final t = await makeController(
+        data: LibraryData(
+          clips: [makeClip('a', const LocalDate(2026, 1, 1), caption: 'Hi')],
+          movies: [
+            Movie(
+              id: 'm1',
+              name: 'One',
+              createdAt: DateTime(2026),
+              clipIds: const ['a'],
+            ),
+            Movie(
+              id: 'm2',
+              name: 'Two',
+              createdAt: DateTime(2026),
+              clipIds: const ['a'],
+            ),
+          ],
+        ),
+        files: true,
+      );
+      final one = t.controller.movieById('m1')!.clipIds;
+      final two = t.controller.movieById('m2')!.clipIds;
+      expect(one, ['a']);
+      expect(two.single, isNot('a'));
+      final copy = t.controller.clipById(two.single)!;
+      expect(copy.caption, 'Hi');
+      expect(File(t.controller.videoPath(copy)).existsSync(), isTrue);
+      expect(t.store.data.clips, hasLength(2));
+    });
+
+    test('clips in no movie go into a movie called "Clips"', () async {
+      final t = await makeController(
+        data: LibraryData(
+          clips: [
+            makeClip('late', const LocalDate(2026, 3, 1)),
+            makeClip('early', const LocalDate(2026, 1, 1)),
+          ],
+        ),
+        files: true,
+      );
+      final movie = t.controller.moviesNewestFirst.single;
+      expect(movie.name, looseClipsMovie);
+      expect(movie.clipIds, ['early', 'late']);
+      expect(t.store.data.movies, hasLength(1));
+    });
+
+    test('tidy data is left as it is', () async {
+      final data = LibraryData(
+        clips: [makeClip('a', const LocalDate(2026, 1, 1))],
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'M',
+            createdAt: DateTime(2026),
+            clipIds: const ['a'],
+          ),
+        ],
+      );
+      final t = await makeController(data: data);
+      expect(identical(t.store.data, data), isTrue);
     });
   });
 }

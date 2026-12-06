@@ -38,7 +38,7 @@ class FakeVideoEngine implements VideoEngine {
   PickedMedia? recorded;
 
   /// What saving to Photos answers.
-  AlbumSaveResult albumResult = AlbumSaveResult.saved;
+  bool photosAllowed = true;
 
   /// The size the fake clips claim to have.
   int width = 1920;
@@ -51,7 +51,7 @@ class FakeVideoEngine implements VideoEngine {
   bool cancelRenders = false;
 
   final List<String> calls = [];
-  final List<({String path, String album})> saved = [];
+  final List<String> saved = [];
   RenderJob? lastJob;
 
   ///
@@ -126,15 +126,12 @@ class FakeVideoEngine implements VideoEngine {
   }
 
   ///
-  /// Remembers the save and answers [albumResult].
+  /// Remembers the save and answers [photosAllowed].
   ///
   @override
-  Future<AlbumSaveResult> saveToAlbum(
-    String path, {
-    required String album,
-  }) async {
-    saved.add((path: path, album: album));
-    return albumResult;
+  Future<bool> saveToPhotos(String path) async {
+    if (photosAllowed) saved.add(path);
+    return photosAllowed;
   }
 
   ///
@@ -197,6 +194,7 @@ Clip makeClip(
   int width = 1920,
   int height = 1080,
   DateTime? addedAt,
+  String? originalId,
 }) => Clip(
   id: id,
   fileName: '$id.mov',
@@ -209,6 +207,7 @@ Clip makeClip(
   source: ClipSource.video,
   addedAt: addedAt ?? DateTime(2026, 12, 1),
   caption: caption,
+  originalId: originalId,
 );
 
 /// What [makeController] returns: the controller and what's behind it.
@@ -222,10 +221,13 @@ typedef TestSetup = ({
 ///
 /// A loaded controller for tests: in-memory storage, a fake engine, real
 /// folders in a fresh temporary directory, and a clock on 4 Dec 2026.
+/// With [files], placeholder files are written for the clips in [data]
+/// before loading.
 ///
 Future<TestSetup> makeController({
   LibraryData data = LibraryData.empty,
   DateTime? now,
+  bool files = false,
 }) async {
   final root = await Directory.systemTemp.createTemp('rsvd_test');
   final folders = Folders(
@@ -233,6 +235,12 @@ Future<TestSetup> makeController({
     temp: Directory('${root.path}/temp'),
   );
   await folders.ensure();
+  if (files) {
+    for (final clip in data.clips) {
+      await File(folders.clipPath(clip.fileName)).writeAsString('clip');
+      await File(folders.clipPath(clip.thumbnailName)).writeAsString('thumb');
+    }
+  }
   final engine = FakeVideoEngine();
   final store = MemoryLibraryStore(data);
   final controller = LibraryController(

@@ -55,7 +55,7 @@ lib/
     clip.dart  movie.dart caption_font.dart local_date.dart
     movie_rules.dart      order by date, moving, 4K rule, cut lengths
   data/
-    library_store.dart    saves the library and movies in one JSON file
+    library_store.dart    saves the movies and their clips in one JSON file
     folders.dart          where clips and temporary files live
   state/
     library_controller.dart  the one place that changes data
@@ -63,7 +63,7 @@ lib/
     movie_renderer.dart   draws captions, hands the movie to the iPhone side
   ui/
     home/                 the movies
-    clips/                library, cutting screen, one clip
+    clips/                adding clips, cutting screen, one clip
     movie/                tiles, settings, preview, render
     overlay/              date and caption layout (preview and movie)
   l10n/                   English and German texts

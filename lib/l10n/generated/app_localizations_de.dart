@@ -32,9 +32,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get openClips => 'Alle Clips';
-
-  @override
   String get nameMovieTitle => 'Wie heißt dein Film?';
 
   @override
@@ -64,38 +61,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get done => 'Fertig';
 
   @override
-  String get clipsTitle => 'Clips';
-
-  @override
-  String get clipsEmpty =>
-      'Noch keine Clips. Schneide deinen ersten aus einem Video oder Foto.';
-
-  @override
   String get fromPhotos => 'Aus Fotos';
 
   @override
   String get fromCamera => 'Kamera';
 
   @override
-  String get fromMyClips => 'Aus meinen Clips';
-
-  @override
   String get addClips => 'Clips hinzufügen';
-
-  @override
-  String addCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Clips hinzufügen',
-      one: '1 Clip hinzufügen',
-      zero: 'Clips hinzufügen',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get alreadyInMovie => 'Im Film';
 
   @override
   String clipLength(int seconds) {
@@ -166,23 +138,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das ließ sich nicht schneiden. Versuch ein anderes Video oder Foto.';
 
   @override
-  String get backupNoAlbum =>
-      'Clip gesichert. Die Kopie liegt ohne Album in Fotos, weil die App dort nur hinzufügen darf.';
-
-  @override
-  String get backupNotAllowed =>
-      'Clip gesichert, aber ohne Kopie in Fotos. Erlaube in den Einstellungen den Zugriff auf Fotos, um Clips zu sichern.';
-
-  @override
   String get clipTitle => 'Clip';
-
-  @override
-  String usedIn(String names) {
-    return 'In $names';
-  }
-
-  @override
-  String get usedInNothing => 'Noch in keinem Film.';
 
   @override
   String get deleteClip => 'Clip löschen';
@@ -192,18 +148,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get deleteClipBody =>
-      'Er wird aus der App gelöscht. Die Kopie in Fotos bleibt.';
-
-  @override
-  String deleteClipBodyUsed(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Er wird auch aus $count Filmen genommen.',
-      one: 'Er wird auch aus 1 Film genommen.',
-    );
-    return '$_temp0 Die Kopie in Fotos bleibt.';
-  }
+      'Er wird aus diesem Film gelöscht. Das Original in Fotos bleibt.';
 
   @override
   String get movieEmpty =>
@@ -234,18 +179,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteMovieTitle => 'Diesen Film löschen?';
 
   @override
-  String get deleteMovieBody => 'Seine Clips bleiben in deinen Clips.';
+  String get deleteMovieBody =>
+      'Seine Clips werden mit gelöscht. Die Originale in Fotos bleiben.';
 
   @override
   String get editClip => 'Clip bearbeiten';
 
   @override
-  String get removeFromMovie => 'Aus dem Film nehmen';
+  String get copyToMovie => 'In anderen Film kopieren';
 
   @override
-  String clipNumber(int number) {
-    return 'Clip $number';
+  String get copyToMovieTitle => 'In welchen Film kopieren?';
+
+  @override
+  String copied(String name) {
+    return 'In $name kopiert';
   }
+
+  @override
+  String get copyFailed => 'Der Clip konnte nicht kopiert werden.';
 
   @override
   String get showDates => 'Datum zeigen';
@@ -316,11 +268,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get renderDone => 'In Fotos gesichert';
 
   @override
-  String get renderDoneNoAlbum => 'In Fotos gesichert, ohne Album';
-
-  @override
   String get renderNotSaved =>
-      'Erstellt, aber nicht in Fotos gesichert. Erlaube in den Einstellungen den Zugriff auf Fotos, oder teile ihn.';
+      'Gerendert, aber nicht gesichert. Erlaube in den Einstellungen das Hinzufügen zu Fotos, oder teile den Film.';
 
   @override
   String get renderFailed =>

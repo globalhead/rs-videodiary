@@ -41,13 +41,13 @@ class CutItem {
  */
 class CutScreen extends StatefulWidget {
   ///
-  /// Creates the screen for [items]. Saved clips also go into the movie
-  /// [intoMovieId], when given.
+  /// Creates the screen for [items]. Saved clips go into the movie
+  /// [movieId].
   ///
-  const CutScreen({super.key, required this.items, this.intoMovieId});
+  const CutScreen({super.key, required this.items, required this.movieId});
 
   final List<CutItem> items;
-  final String? intoMovieId;
+  final String movieId;
 
   ///
   /// Creates the state that holds the current original and the choices.
@@ -73,7 +73,6 @@ class _CutScreenState extends State<CutScreen> {
   bool _loading = true;
   bool _saving = false;
   bool _playing = false;
-  bool _backupNoticeShown = false;
 
   /// Kept from one original to the next, the way 1SE carries it.
   int _seconds = Clip.minSeconds;
@@ -217,8 +216,7 @@ class _CutScreenState extends State<CutScreen> {
   }
 
   ///
-  /// Cuts and saves the clip, tells the user once if the backup copy
-  /// couldn't go to its album, then moves on.
+  /// Cuts and saves the clip into the movie, then moves on.
   ///
   Future<void> _save() async {
     final controller = LibraryScope.read(context);
@@ -227,26 +225,15 @@ class _CutScreenState extends State<CutScreen> {
     _playing = false;
     await _player?.pause();
     try {
-      final outcome = await controller.cutClip(
+      await controller.cutClip(
         media: _item.media,
         source: _item.source,
         start: _start,
         seconds: _seconds,
         date: _date,
         caption: _caption.text,
-        intoMovieId: widget.intoMovieId,
+        movieId: widget.movieId,
       );
-      if (!_backupNoticeShown) {
-        final notice = switch (outcome.backup) {
-          AlbumSaveResult.saved => null,
-          AlbumSaveResult.savedWithoutAlbum => t.backupNoAlbum,
-          AlbumSaveResult.notAllowed => t.backupNotAllowed,
-        };
-        if (notice != null) {
-          _backupNoticeShown = true;
-          _showSnack(notice);
-        }
-      }
     } on Object {
       _showSnack(t.cutFailed);
       if (mounted) setState(() => _saving = false);

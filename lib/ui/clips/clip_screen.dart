@@ -15,8 +15,8 @@ import 'clip_fields.dart';
 
 /* *****************************************
  *
- * One clip: plays it on a loop, edits its date and caption, shows which
- * movies use it, and deletes it.
+ * One clip: plays it on a loop, edits its date and caption, and deletes
+ * it.
  *
  */
 class ClipScreen extends StatefulWidget {
@@ -88,37 +88,17 @@ class _ClipScreenState extends State<ClipScreen> {
   }
 
   ///
-  /// Asks first, saying how many movies lose the clip, then deletes it.
+  /// Asks first, then deletes the clip and closes the screen.
   ///
   Future<void> _delete(Clip clip) async {
-    final t = AppLocalizations.of(context);
-    final controller = LibraryScope.read(context);
-    final used = controller.moviesUsing(clip.id).length;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t.deleteClipTitle),
-        content: Text(
-          used == 0 ? t.deleteClipBody : t.deleteClipBodyUsed(used),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: Text(t.delete),
-          ),
-        ],
-      ),
-    );
-    if (yes != true || !mounted) return;
     final navigator = Navigator.of(context);
     await _player?.pause();
-    await controller.deleteClip(clip.id);
-    navigator.pop();
+    if (!mounted) return;
+    if (await confirmDeleteClip(context, clip)) {
+      navigator.pop();
+    } else {
+      await _player?.play();
+    }
   }
 
   ///
@@ -130,7 +110,6 @@ class _ClipScreenState extends State<ClipScreen> {
     final controller = LibraryScope.of(context);
     final clip = controller.clipById(widget.clipId);
     if (clip == null) return const Scaffold();
-    final movies = controller.moviesUsing(clip.id);
     final player = _player;
     return Scaffold(
       body: Column(
@@ -178,13 +157,6 @@ class _ClipScreenState extends State<ClipScreen> {
                     if (!_dirty) setState(() => _dirty = true);
                   },
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  movies.isEmpty
-                      ? t.usedInNothing
-                      : t.usedIn(movies.map((m) => m.name).join(', ')),
-                  style: AppText.small,
-                ),
               ],
             ),
           ),
@@ -200,4 +172,34 @@ class _ClipScreenState extends State<ClipScreen> {
       ),
     );
   }
+}
+
+///
+/// Asks whether to delete [clip] and deletes it when the answer is yes.
+/// Returns whether it was deleted. The original in Photos is not touched.
+///
+Future<bool> confirmDeleteClip(BuildContext context, Clip clip) async {
+  final t = AppLocalizations.of(context);
+  final controller = LibraryScope.read(context);
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(t.deleteClipTitle),
+      content: Text(t.deleteClipBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(t.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          child: Text(t.delete),
+        ),
+      ],
+    ),
+  );
+  if (yes != true) return false;
+  await controller.deleteClip(clip.id);
+  return true;
 }

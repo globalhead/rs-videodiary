@@ -22,7 +22,7 @@ String deviceLocaleName() => Intl.canonicalizedLocale(
  */
 class VideoDiaryApp extends StatefulWidget {
   ///
-  /// Creates the app around the one [controller] that holds the library.
+  /// Creates the app around the one [controller] that holds the movies.
   ///
   const VideoDiaryApp({super.key, required this.controller});
 

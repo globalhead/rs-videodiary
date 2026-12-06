@@ -47,7 +47,7 @@ class MovieScreen extends StatelessWidget {
   }
 
   ///
-  /// Asks first, then deletes the movie and goes back. Its clips stay.
+  /// Asks first, then deletes the movie with its clips and goes back.
   ///
   Future<void> _delete(BuildContext context, Movie movie) async {
     final t = AppLocalizations.of(context);
@@ -76,12 +76,14 @@ class MovieScreen extends StatelessWidget {
   }
 
   ///
-  /// Shows what can be done with a tapped clip: edit it, or take it out of
-  /// this movie.
+  /// Shows what can be done with a tapped clip: edit it, copy it into
+  /// another movie, or delete it.
   ///
   Future<void> _clipActions(BuildContext context, Clip clip) async {
     final t = AppLocalizations.of(context);
-    final controller = LibraryScope.read(context);
+    final others = LibraryScope.read(context).moviesNewestFirst
+        .where((m) => m.id != movieId)
+        .toList();
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
@@ -98,13 +100,22 @@ class MovieScreen extends StatelessWidget {
                 title: Text(t.editClip, style: AppText.body),
                 onTap: () => Navigator.of(context).pop('edit'),
               ),
+              if (others.isNotEmpty)
+                ListTile(
+                  leading: const Icon(
+                    Icons.copy_outlined,
+                    color: AppColors.violet,
+                  ),
+                  title: Text(t.copyToMovie, style: AppText.body),
+                  onTap: () => Navigator.of(context).pop('copy'),
+                ),
               ListTile(
                 leading: const Icon(
-                  Icons.remove_circle_outline,
+                  Icons.delete_outline,
                   color: AppColors.danger,
                 ),
-                title: Text(t.removeFromMovie, style: AppText.body),
-                onTap: () => Navigator.of(context).pop('remove'),
+                title: Text(t.deleteClip, style: AppText.body),
+                onTap: () => Navigator.of(context).pop('delete'),
               ),
             ],
           ),
@@ -117,9 +128,62 @@ class MovieScreen extends StatelessWidget {
         await Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => ClipScreen(clipId: clip.id)),
         );
-      case 'remove':
-        await controller.removeClipFromMovie(movieId, clip.id);
+      case 'copy':
+        await _copy(context, clip, others);
+      case 'delete':
+        await confirmDeleteClip(context, clip);
     }
+  }
+
+  ///
+  /// Asks which of the [others] movies gets a copy of the clip, makes the
+  /// copy, and says where it went.
+  ///
+  Future<void> _copy(
+    BuildContext context,
+    Clip clip,
+    List<Movie> others,
+  ) async {
+    final t = AppLocalizations.of(context);
+    final target = await showModalBottomSheet<Movie>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(t.copyToMovieTitle, style: AppText.label),
+              ),
+              for (final movie in others)
+                ListTile(
+                  leading: const Icon(
+                    Icons.movie_outlined,
+                    color: AppColors.violet,
+                  ),
+                  title: Text(movie.name, style: AppText.body),
+                  onTap: () => Navigator.of(context).pop(movie),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (target == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final copy = await LibraryScope.read(context)
+        .copyClipToMovie(clip.id, target.id);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(copy == null ? t.copyFailed : t.copied(target.name)),
+      ),
+    );
   }
 
   ///
@@ -180,7 +244,7 @@ class MovieScreen extends StatelessWidget {
               onTap: (clip) => _clipActions(context, clip),
               addTile: _AddTile(
                 label: t.addClips,
-                onTap: () => showAddClipSheet(context, intoMovieId: movieId),
+                onTap: () => showAddClipSheet(context, movieId),
               ),
             ),
           ),

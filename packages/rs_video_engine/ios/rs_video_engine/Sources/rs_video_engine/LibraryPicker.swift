@@ -9,9 +9,9 @@ import UniformTypeIdentifiers
  * Opens the system Photos picker for videos, Live Photos and photos, and
  * copies each picked item into the app's temporary folder.
  *
- * The picker needs no Photos permission. Live Photos arrive as their short
- * video. Each item's date comes from the library when the app may read it,
- * otherwise from the file's own metadata.
+ * The picker needs no Photos permission, and the originals are only read.
+ * Live Photos arrive as their short video. Each item's date comes from the
+ * file's own metadata.
  *
  */
 final class LibraryPicker: NSObject, PHPickerViewControllerDelegate {
@@ -63,53 +63,34 @@ final class LibraryPicker: NSObject, PHPickerViewControllerDelegate {
   ///
   private static func copyPicked(_ result: PHPickerResult, to dir: URL) async -> [String: Any]? {
     let provider = result.itemProvider
-    let libraryDate = assetDate(result.assetIdentifier)
     if provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier),
       let url = await copyFile(provider, type: UTType.movie, to: dir)
     {
-      return item(url, kind: "video", date: await libraryDateOrVideoDate(libraryDate, url))
+      return item(url, kind: "video", date: await MediaTools.videoDate(url), id: result.assetIdentifier)
     }
     if provider.canLoadObject(ofClass: PHLivePhoto.self),
       let url = await copyLiveVideo(provider, to: dir)
     {
-      return item(url, kind: "video", date: await libraryDateOrVideoDate(libraryDate, url))
+      return item(url, kind: "video", date: await MediaTools.videoDate(url), id: result.assetIdentifier)
     }
     if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier),
       let url = await copyFile(provider, type: UTType.image, to: dir)
     {
-      return item(url, kind: "photo", date: libraryDate ?? MediaTools.photoDate(url))
+      return item(url, kind: "photo", date: MediaTools.photoDate(url), id: result.assetIdentifier)
     }
     return nil
   }
 
   ///
-  /// The library's date when there is one, otherwise the date in the
-  /// video file's own metadata.
+  /// The map the Dart side reads for one item: its path, kind, date, and
+  /// the library's id of the original.
   ///
-  private static func libraryDateOrVideoDate(_ libraryDate: Date?, _ url: URL) async -> Date? {
-    if let libraryDate { return libraryDate }
-    return await MediaTools.videoDate(url)
-  }
-
-  ///
-  /// The map the Dart side reads for one item.
-  ///
-  private static func item(_ url: URL, kind: String, date: Date?) -> [String: Any] {
+  private static func item(_ url: URL, kind: String, date: Date?, id: String?) -> [String: Any] {
     var map: [String: Any] = ["path": url.path, "kind": kind]
     if let date { map["takenAt"] = Int(date.timeIntervalSince1970 * 1000) }
+    // The picker reports the library's id even without Photos access.
+    if let id { map["originalId"] = id }
     return map
-  }
-
-  ///
-  /// The library's own date for the item, when the app may read the
-  /// library. Nil otherwise.
-  ///
-  private static func assetDate(_ identifier: String?) -> Date? {
-    guard let identifier else { return nil }
-    let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-    guard status == .authorized || status == .limited else { return nil }
-    return PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil)
-      .firstObject?.creationDate
   }
 
   ///

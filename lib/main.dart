@@ -10,8 +10,8 @@ import 'state/library_controller.dart';
 
 ///
 /// Starts the app: sets up date formats and portrait mode, clears leftover
-/// temporary files, loads the library, then shows the first screen.
-/// The library is loaded before anything is drawn, so the first frame
+/// temporary files, loads the movies, then shows the first screen.
+/// The movies are loaded before anything is drawn, so the first frame
 /// already shows the movies instead of an empty screen.
 ///
 Future<void> main() async {

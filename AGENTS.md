@@ -19,7 +19,7 @@ Whenever creating or updating a skill, including **run skill make-skill**, follo
 ## Project facts the shared skills need
 
 - **Stack:** Flutter app, **iPhone only** for now (no iPad, no Android folder). All video work is native Swift with AVFoundation, in the local plugin `packages/rs_video_engine`. The app reaches it only through the `VideoEngine` interface in `packages/rs_video_engine/lib/rs_video_engine.dart`; tests use a fake.
-- **No backend.** Everything stays on the phone: the library and movies in one JSON file (`lib/data/library_store.dart`), the clips as files in the app's support folder (`lib/data/folders.dart`). Backup copies of clips and the finished movies go to Photos albums.
+- **No backend.** Everything stays on the phone: the movies and their clips in one JSON file (`lib/data/library_store.dart`), the clips as files in the app's support folder (`lib/data/folders.dart`). Backup copies of clips and the finished movies go to Photos albums.
 - **One text layout for preview and movie.** `lib/ui/overlay/caption_layout.dart` lays out dates and captions for both the preview and the rendered movie (`lib/render/movie_renderer.dart` draws it into PNGs that the Swift side lays over the video). Change it there only, never in Swift.
 - **Text:** all user-facing strings are in `lib/l10n/app_en.arb` and `lib/l10n/app_de.arb`. The iPhone permission prompts are in `ios/Runner/Info.plist`, English only for now. Text styles and colours are in `lib/ui/theme.dart`.
 - **Fonts:** Sora for the app; ten caption fonts in `assets/fonts/captions/`, one weight each, cut to Latin letters. `lib/domain/caption_font.dart` and `pubspec.yaml` list them; keep both in step. Each font's licence file sits next to it.

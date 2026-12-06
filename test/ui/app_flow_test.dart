@@ -6,7 +6,6 @@ import 'package:rs_videodiary/data/library_store.dart';
 import 'package:rs_videodiary/domain/caption_font.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
-import 'package:rs_videodiary/ui/clips/library_screen.dart';
 import 'package:rs_videodiary/ui/movie/movie_screen.dart';
 
 import '../helpers.dart';
@@ -26,14 +25,30 @@ void main() {
   Future<TestSetup> pump(
     WidgetTester tester, {
     LibraryData data = LibraryData.empty,
+    bool files = false,
   }) async {
     tester.view.physicalSize = const Size(1179, 2556);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final t = (await tester.runAsync(() => makeController(data: data)))!;
+    final t = (await tester.runAsync(
+      () => makeController(data: data, files: files),
+    ))!;
     await tester.pumpWidget(VideoDiaryApp(controller: t.controller));
     await tester.pumpAndSettle();
     return t;
+  }
+
+  ///
+  /// Lets the screens settle while real file work (copying, deleting) runs.
+  ///
+  Future<void> settleWithFiles(WidgetTester tester) async {
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+    }
+    await tester.pumpAndSettle();
   }
 
   final clips = [
@@ -62,7 +77,7 @@ void main() {
     expect(t.controller.moviesNewestFirst.single.name, 'Winter');
   });
 
-  testWidgets('clips are chosen from the library into a movie', (tester) async {
+  testWidgets('a clip is copied into another movie', (tester) async {
     final t = await pump(
       tester,
       data: LibraryData(
@@ -72,27 +87,25 @@ void main() {
             id: 'm',
             name: 'Year',
             createdAt: DateTime(2026),
-            clipIds: const ['b'],
+            clipIds: const ['a', 'b', 'c'],
           ),
+          Movie(id: 'w', name: 'Winter', createdAt: DateTime(2026, 2)),
         ],
       ),
+      files: true,
     );
-    await tester.pumpWidget(VideoDiaryApp(controller: t.controller));
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => const LibraryScreen(selectForMovieId: 'm'),
-      ),
-    );
+    await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    // Clip b is already in the movie and can't be ticked again.
-    expect(find.text('In this movie'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel(RegExp('Mar 1, 2026')));
-    await tester.tap(find.bySemanticsLabel(RegExp('Jan 1, 2026')));
-    await tester.pump();
-    expect(find.text('Add 2 clips'), findsOneWidget);
-    await tester.tap(find.text('Add 2 clips'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy to another movie'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Winter').last);
+    await settleWithFiles(tester);
+    expect(find.text('Copied to Winter'), findsOneWidget);
+    final copy = t.controller.movieById('w')!.clipIds.single;
+    expect(copy, isNot('a'));
+    expect(t.controller.clipById(copy)!.caption, 'New year');
     expect(t.controller.movieById('m')!.clipIds, ['a', 'b', 'c']);
   });
 
@@ -145,9 +158,7 @@ void main() {
     expect(t.controller.movieById('m')!.style.font, CaptionFont.pacifico);
   });
 
-  testWidgets('removing a clip from a movie keeps it in the library', (
-    tester,
-  ) async {
+  testWidgets('deleting a clip asks first', (tester) async {
     final t = await pump(
       tester,
       data: LibraryData(
@@ -161,14 +172,18 @@ void main() {
           ),
         ],
       ),
+      files: true,
     );
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove from movie'));
+    await tester.tap(find.text('Delete clip'));
     await tester.pumpAndSettle();
+    expect(find.text('Delete this clip?'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await settleWithFiles(tester);
     expect(t.controller.movieById('m')!.clipIds, ['b']);
-    expect(t.controller.clipById('a'), isNotNull);
+    expect(t.controller.clipById('a'), isNull);
   });
 }

@@ -8,7 +8,7 @@ import 'movie.dart';
 ///
 List<String> insertByDate(
   List<String> order,
-  Map<String, Clip> library,
+  Map<String, Clip> clips,
   Iterable<Clip> added,
 ) {
   final result = [...order];
@@ -17,8 +17,8 @@ List<String> insertByDate(
   for (final clip in fresh) {
     var at = result.length;
     while (at > 0) {
-      final before = library[result[at - 1]];
-      // A clip missing from the library has no date; step over it.
+      final before = clips[result[at - 1]];
+      // A clip that can't be found has no date; step over it.
       if (before != null && !before.date.isAfter(clip.date)) break;
       at--;
     }

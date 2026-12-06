@@ -122,12 +122,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No clips} =1{1 clip} other{{count} clips}} · {length}'**
   String movieSummary(int count, String length);
 
-  /// Button on the home screen that opens the clip library.
-  ///
-  /// In en, this message translates to:
-  /// **'All clips'**
-  String get openClips;
-
   /// No description provided for @nameMovieTitle.
   ///
   /// In en, this message translates to:
@@ -182,18 +176,6 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get done;
 
-  /// No description provided for @clipsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Clips'**
-  String get clipsTitle;
-
-  /// No description provided for @clipsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No clips yet. Cut your first one from a video or photo.'**
-  String get clipsEmpty;
-
   /// No description provided for @fromPhotos.
   ///
   /// In en, this message translates to:
@@ -206,29 +188,11 @@ abstract class AppLocalizations {
   /// **'Camera'**
   String get fromCamera;
 
-  /// No description provided for @fromMyClips.
-  ///
-  /// In en, this message translates to:
-  /// **'From my clips'**
-  String get fromMyClips;
-
   /// No description provided for @addClips.
   ///
   /// In en, this message translates to:
   /// **'Add clips'**
   String get addClips;
-
-  /// No description provided for @addCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{Add clips} =1{Add 1 clip} other{Add {count} clips}}'**
-  String addCount(int count);
-
-  /// Label on a library tile whose clip is already in the movie.
-  ///
-  /// In en, this message translates to:
-  /// **'In this movie'**
-  String get alreadyInMovie;
 
   /// No description provided for @clipLength.
   ///
@@ -350,35 +314,11 @@ abstract class AppLocalizations {
   /// **'That one couldn\'t be cut. Try another video or photo.'**
   String get cutFailed;
 
-  /// No description provided for @backupNoAlbum.
-  ///
-  /// In en, this message translates to:
-  /// **'Clip saved. Its backup copy went to Photos without an album, because the app may only add to Photos.'**
-  String get backupNoAlbum;
-
-  /// No description provided for @backupNotAllowed.
-  ///
-  /// In en, this message translates to:
-  /// **'Clip saved, but no backup copy went to Photos. Allow Photos access in Settings to back up clips.'**
-  String get backupNotAllowed;
-
   /// No description provided for @clipTitle.
   ///
   /// In en, this message translates to:
   /// **'Clip'**
   String get clipTitle;
-
-  /// No description provided for @usedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'In {names}'**
-  String usedIn(String names);
-
-  /// No description provided for @usedInNothing.
-  ///
-  /// In en, this message translates to:
-  /// **'Not in any movie yet.'**
-  String get usedInNothing;
 
   /// No description provided for @deleteClip.
   ///
@@ -395,14 +335,8 @@ abstract class AppLocalizations {
   /// No description provided for @deleteClipBody.
   ///
   /// In en, this message translates to:
-  /// **'It\'s deleted from the app. The backup copy in Photos stays.'**
+  /// **'It\'s deleted from this movie. The original in Photos stays.'**
   String get deleteClipBody;
-
-  /// No description provided for @deleteClipBodyUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{It\'s also taken out of 1 movie.} other{It\'s also taken out of {count} movies.}} The backup copy in Photos stays.'**
-  String deleteClipBodyUsed(int count);
 
   /// No description provided for @movieEmpty.
   ///
@@ -461,7 +395,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteMovieBody.
   ///
   /// In en, this message translates to:
-  /// **'Its clips stay in your clips.'**
+  /// **'Its clips are deleted with it. The originals in Photos stay.'**
   String get deleteMovieBody;
 
   /// No description provided for @editClip.
@@ -470,17 +404,29 @@ abstract class AppLocalizations {
   /// **'Edit clip'**
   String get editClip;
 
-  /// No description provided for @removeFromMovie.
+  /// No description provided for @copyToMovie.
   ///
   /// In en, this message translates to:
-  /// **'Remove from movie'**
-  String get removeFromMovie;
+  /// **'Copy to another movie'**
+  String get copyToMovie;
 
-  /// No description provided for @clipNumber.
+  /// No description provided for @copyToMovieTitle.
   ///
   /// In en, this message translates to:
-  /// **'Clip {number}'**
-  String clipNumber(int number);
+  /// **'Copy to which movie?'**
+  String get copyToMovieTitle;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to {name}'**
+  String copied(String name);
+
+  /// No description provided for @copyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The clip couldn\'t be copied.'**
+  String get copyFailed;
 
   /// No description provided for @showDates.
   ///
@@ -611,19 +557,13 @@ abstract class AppLocalizations {
   /// No description provided for @renderDone.
   ///
   /// In en, this message translates to:
-  /// **'Saved to Photos'**
+  /// **'Saved to your camera roll'**
   String get renderDone;
-
-  /// No description provided for @renderDoneNoAlbum.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved to Photos, without an album'**
-  String get renderDoneNoAlbum;
 
   /// No description provided for @renderNotSaved.
   ///
   /// In en, this message translates to:
-  /// **'Rendered, but not saved to Photos. Allow Photos access in Settings, or share it.'**
+  /// **'Rendered, but not saved. Allow adding to Photos in Settings, or share it.'**
   String get renderNotSaved;
 
   /// No description provided for @renderFailed.

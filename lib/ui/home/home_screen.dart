@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../domain/movie.dart';
 import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../clips/library_screen.dart';
 import '../common/buttons.dart';
 import '../common/clip_tile.dart';
 import '../common/formats.dart';
@@ -15,8 +14,8 @@ import '../theme.dart';
 
 /* *****************************************
  *
- * The first screen: the movies, newest first, a button to start a new
- * one, and the way to all clips.
+ * The first screen: the movies, newest first, and a button to start a
+ * new one.
  *
  */
 class HomeScreen extends StatelessWidget {
@@ -55,16 +54,7 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
-          AppTitleBar(
-            title: t.appName,
-            action: CircleIconButton(
-              icon: Icons.video_library_outlined,
-              tooltip: t.openClips,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const LibraryScreen()),
-              ),
-            ),
-          ),
+          AppTitleBar(title: t.appName),
           Expanded(
             child: movies.isEmpty
                 ? Center(

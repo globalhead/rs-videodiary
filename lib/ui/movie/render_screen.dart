@@ -5,7 +5,6 @@ import 'package:rs_video_engine/rs_video_engine.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../render/movie_renderer.dart';
-import '../../state/library_controller.dart';
 import '../common/buttons.dart';
 import '../library_scope.dart';
 import '../theme.dart';
@@ -13,7 +12,7 @@ import '../theme.dart';
 /* *****************************************
  *
  * Renders the movie, showing how far along it is, then saves it to the
- * movies album in Photos and offers the share sheet.
+ * camera roll and offers the share sheet.
  *
  */
 class RenderScreen extends StatefulWidget {
@@ -36,7 +35,7 @@ class RenderScreen extends StatefulWidget {
  * The stages of a render, as the screen shows them.
  *
  */
-enum _Stage { rendering, saved, savedNoAlbum, notSaved, failed }
+enum _Stage { rendering, saved, notSaved, failed }
 
 /* *****************************************
  *
@@ -90,18 +89,11 @@ class _RenderScreenState extends State<RenderScreen> {
         videoPath: controller.videoPath,
       );
       _poll?.cancel();
-      final saved = await controller.engine.saveToAlbum(
-        output,
-        album: moviesAlbum,
-      );
+      final saved = await controller.engine.saveToPhotos(output);
       if (!mounted) return;
       setState(() {
         _output = output;
-        _stage = switch (saved) {
-          AlbumSaveResult.saved => _Stage.saved,
-          AlbumSaveResult.savedWithoutAlbum => _Stage.savedNoAlbum,
-          AlbumSaveResult.notAllowed => _Stage.notSaved,
-        };
+        _stage = saved ? _Stage.saved : _Stage.notSaved;
       });
     } on RenderCancelled {
       _poll?.cancel();
@@ -124,7 +116,6 @@ class _RenderScreenState extends State<RenderScreen> {
     final (icon, title) = switch (_stage) {
       _Stage.rendering => (Icons.movie_creation_outlined, t.rendering),
       _Stage.saved => (Icons.check_circle, t.renderDone),
-      _Stage.savedNoAlbum => (Icons.check_circle, t.renderDoneNoAlbum),
       _Stage.notSaved => (Icons.info_outline, t.renderNotSaved),
       _Stage.failed => (Icons.error_outline, t.renderFailed),
     };

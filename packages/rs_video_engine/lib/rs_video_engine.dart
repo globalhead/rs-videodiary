@@ -18,7 +18,12 @@ class PickedMedia {
   ///
   /// Creates the item for the file at [path].
   ///
-  const PickedMedia({required this.path, required this.kind, this.takenAt});
+  const PickedMedia({
+    required this.path,
+    required this.kind,
+    this.takenAt,
+    this.originalId,
+  });
 
   ///
   /// Reads what the iPhone side sends back for one item.
@@ -30,6 +35,7 @@ class PickedMedia {
       final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
       _ => null,
     },
+    originalId: map['originalId'] as String?,
   );
 
   final String path;
@@ -37,6 +43,9 @@ class PickedMedia {
 
   /// When the original was recorded or taken, if the file says so.
   final DateTime? takenAt;
+
+  /// The Photos library's id for the original. Null for camera recordings.
+  final String? originalId;
 }
 
 /* *****************************************
@@ -142,14 +151,6 @@ class RenderJob {
 
 /* *****************************************
  *
- * How saving to a Photos album went. [savedWithoutAlbum] means the phone
- * only allowed adding to the library, not making or filling an album.
- *
- */
-enum AlbumSaveResult { saved, savedWithoutAlbum, notAllowed }
-
-/* *****************************************
- *
  * Thrown when the user stops a render.
  *
  */
@@ -219,10 +220,10 @@ abstract class VideoEngine {
   });
 
   ///
-  /// Saves a copy of the video at [path] to the Photos album [album],
-  /// making the album the first time.
+  /// Saves a copy of the video at [path] to the camera roll. Returns false
+  /// when the user doesn't allow adding to Photos, or saving failed.
   ///
-  Future<AlbumSaveResult> saveToAlbum(String path, {required String album});
+  Future<bool> saveToPhotos(String path);
 
   ///
   /// Renders [job] into one movie file. Throws [RenderCancelled] when
@@ -354,20 +355,9 @@ class MethodChannelVideoEngine implements VideoEngine {
   /// Asks the Swift side to save to Photos.
   ///
   @override
-  Future<AlbumSaveResult> saveToAlbum(
-    String path, {
-    required String album,
-  }) async {
-    final result = await _channel.invokeMethod<String>('saveToAlbum', {
-      'path': path,
-      'album': album,
-    });
-    return switch (result) {
-      'saved' => AlbumSaveResult.saved,
-      'savedWithoutAlbum' => AlbumSaveResult.savedWithoutAlbum,
-      _ => AlbumSaveResult.notAllowed,
-    };
-  }
+  Future<bool> saveToPhotos(String path) async =>
+      await _channel.invokeMethod<bool>('saveToPhotos', {'path': path}) ??
+      false;
 
   ///
   /// Asks the Swift side to render, turning its "cancelled" error into

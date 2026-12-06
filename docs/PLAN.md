@@ -25,10 +25,20 @@ login, the ads and the branding.
 
 ## Clips
 
-- All clips live in one **library**. A clip is cut once and can be used in
-  any number of movies.
+- Clips live **in their movie**. There is no separate clip library. A clip
+  is cut straight into a movie; to use it in another movie too, it's copied
+  there, and the copy is a clip of its own with its own file, date and
+  caption.
 - Sources: videos, Live Photos (used as short videos) and still photos from
   the Photos library, plus recording in the app's own camera.
+- The app only reads the originals in Photos. It never changes, moves or
+  deletes them, and it keeps no copies of clips in Photos.
+- Several clips can be cut from one original. Each clip remembers which
+  original it came from.
+- The app's own picker shows the Photos library newest first, grouped by
+  day. Originals already used in the movie being edited are greyed out but
+  can still be picked. Originals used only in other movies look normal.
+  (Planned next; until then the system picker is used.)
 - Length: 1 to 20 seconds in one-second steps. Default 1 second. If the
   original is shorter than the chosen length, the whole original is used and
   the clip is shorter.
@@ -39,26 +49,24 @@ login, the ads and the branding.
 - Each clip has a **date** and a **caption**. The date starts as the day the
   original was recorded or taken and can be changed. The caption is up to 120
   characters and wraps onto more lines when needed.
-- A clip is stored as its own file, so it stays when the original is deleted
-  from Photos. It keeps the original's resolution up to 4K, because movies can
+- A clip is stored as its own file inside the app, so it stays when the
+  original is deleted from Photos. It keeps the original's resolution up to 4K, because movies can
   be rendered in 4K. HDR becomes normal colour, slow motion plays at normal
   speed.
 - More than one clip per day is allowed, with no limit.
-- Every new clip is also saved to the Photos album **RS Video Diary Clips**
-  as a backup. Putting it into that album needs Photos access (full or
-  limited). If the user only allows adding photos, the copy is saved to
-  Photos without the album, and the app says so.
-- Deleting a clip from the library warns when movies use it ("Used in 2
-  movies") and then removes it from those movies too.
+- Deleting a clip asks first, then deletes it and its file. Deleting a movie
+  deletes its clips too. The originals in Photos stay either way.
+- The clips are included in the iPhone's own backup (iCloud or computer),
+  like any app's data.
 
 ## Movies
 
 - Any number of movies, each with a name.
-- A movie is an ordered list of clips from the library, shown as tiles like
-  the iPhone camera roll. Clips added to a movie are first sorted by date;
-  after that the order is changed by dragging tiles.
-- **Removing** a clip from a movie keeps it in the library and in every
-  other movie.
+- A movie is an ordered list of its clips, shown as tiles like the iPhone
+  camera roll. New clips are first put in date order; after that the order
+  is changed by dragging tiles.
+- Tapping a clip offers: edit date and caption, copy to another movie, or
+  delete.
 - Every movie is landscape 16:9. Portrait clips, and clips in any other
   shape, are shown whole with black bars, never cropped.
 - Sound: each clip keeps its original sound; sound is switched on or off per
@@ -89,5 +97,6 @@ Set per movie:
   when at least one of the movie's clips is 4K; smaller clips are never
   scaled up just to make a 4K file.
 - A progress screen shows while rendering; the app stays open until it's done.
-- The finished movie is saved to the Photos album **RS Video Diary**, and a
-  share button opens the phone's share sheet.
+- The finished movie is saved to the camera roll, with no album of its own.
+  This needs only "add to Photos" permission. A share button opens the
+  phone's share sheet.
