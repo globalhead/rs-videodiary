@@ -75,7 +75,8 @@ login, the ads and the branding.
   is changed by dragging tiles.
 - Tapping a clip opens it. Touching and holding a clip and dragging it
   moves it; letting go without moving opens a menu: edit, sound on/off,
-  copy to another movie, delete.
+  post to other movies, delete. Posting lists the other movies, last
+  worked on first, to tick; each ticked movie gets its own copy.
 - Every movie is landscape 16:9. Portrait clips, and clips in any other
   shape, are shown whole with black bars, never cropped.
 - Sound: each clip keeps its original sound, on by default; it's switched

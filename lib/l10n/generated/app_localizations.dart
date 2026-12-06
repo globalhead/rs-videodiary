@@ -548,29 +548,41 @@ abstract class AppLocalizations {
   /// **'Edit clip'**
   String get editClip;
 
-  /// No description provided for @copyToMovie.
+  /// No description provided for @postToMovie.
   ///
   /// In en, this message translates to:
-  /// **'Copy to another movie'**
-  String get copyToMovie;
+  /// **'Post to other movie'**
+  String get postToMovie;
 
-  /// No description provided for @copyToMovieTitle.
+  /// No description provided for @postToMovieTitle.
   ///
   /// In en, this message translates to:
-  /// **'Copy to which movie?'**
-  String get copyToMovieTitle;
+  /// **'Post to which movies?'**
+  String get postToMovieTitle;
 
-  /// No description provided for @copied.
+  /// No description provided for @postCount.
   ///
   /// In en, this message translates to:
-  /// **'Copied to {name}'**
-  String copied(String name);
+  /// **'{count, plural, =0{Post} =1{Post to 1 movie} other{Post to {count} movies}}'**
+  String postCount(int count);
 
-  /// No description provided for @copyFailed.
+  /// No description provided for @postedTo.
   ///
   /// In en, this message translates to:
-  /// **'The clip couldn\'t be copied.'**
-  String get copyFailed;
+  /// **'Posted to {name}'**
+  String postedTo(String name);
+
+  /// No description provided for @postedToCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Posted to 1 movie} other{Posted to {count} movies}}'**
+  String postedToCount(int count);
+
+  /// No description provided for @postFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The clip couldn\'t be posted.'**
+  String get postFailed;
 
   /// No description provided for @showDates.
   ///

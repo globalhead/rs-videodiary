@@ -172,6 +172,67 @@ void main() {
       expect(t.controller.clipById(copy.id)!.caption, 'Changed');
       expect(File(t.controller.videoPath(copy)).existsSync(), isTrue);
     });
+
+    test('posting puts its own copy into each chosen movie', () async {
+      final t = await withMovie();
+      final a = await t.controller.createMovie('A');
+      final b = await t.controller.createMovie('B');
+      final clip = await cut(t, const LocalDate(2026, 1, 1), caption: 'Hi');
+      final posted = await t.controller.postClipToMovies(clip.id, [
+        a.id,
+        'gone',
+        b.id,
+      ]);
+      expect(posted.map((m) => m.name), ['A', 'B']);
+      final copyA = t.controller.movieById(a.id)!.clipIds.single;
+      final copyB = t.controller.movieById(b.id)!.clipIds.single;
+      expect({clip.id, copyA, copyB}, hasLength(3));
+      expect(t.controller.clipById(copyB)!.caption, 'Hi');
+    });
+  });
+
+  group('last worked on', () {
+    test('a movie counts as worked on when it or its clips change', () async {
+      final clip = makeClip('c', const LocalDate(2026, 1, 1));
+      final t = await makeController(
+        data: LibraryData(
+          clips: [clip],
+          movies: [
+            Movie(id: 'a', name: 'A', createdAt: DateTime(2026, 1)),
+            Movie(
+              id: 'b',
+              name: 'B',
+              createdAt: DateTime(2026, 2),
+              clipIds: const ['c'],
+            ),
+          ],
+        ),
+      );
+      final c = t.controller;
+      expect(c.moviesRecentFirst.map((m) => m.id), ['b', 'a']);
+
+      await c.renameMovie('a', 'Renamed');
+      expect(c.movieById('a')!.changedAt, DateTime(2026, 12, 4, 10));
+      expect(c.movieById('b')!.changedAt, isNull);
+      expect(c.moviesRecentFirst.map((m) => m.id), ['a', 'b']);
+
+      await c.editClip('c', caption: 'New');
+      expect(c.movieById('b')!.changedAt, DateTime(2026, 12, 4, 10));
+    });
+
+    test('survives saving', () {
+      final movie = Movie(
+        id: 'm',
+        name: 'M',
+        createdAt: DateTime(2026),
+        changedAt: DateTime(2026, 6, 1),
+      );
+      expect(Movie.fromJson(movie.toJson()).lastWorkedOn, DateTime(2026, 6, 1));
+      expect(
+        Movie.fromJson({...movie.toJson()}..remove('changedAt')).lastWorkedOn,
+        DateTime(2026),
+      );
+    });
   });
 
   group('movies', () {

@@ -59,6 +59,13 @@ class LibraryController extends ChangeNotifier {
   List<Movie> get moviesNewestFirst => _data.movies.reversed.toList();
 
   ///
+  /// The movies, the one last worked on first.
+  ///
+  List<Movie> get moviesRecentFirst =>
+      moviesNewestFirst
+        ..sort((a, b) => b.lastWorkedOn.compareTo(a.lastWorkedOn));
+
+  ///
   /// The clip with [id], or null when it was deleted.
   ///
   Clip? clipById(String id) => _data.clips.where((c) => c.id == id).firstOrNull;
@@ -244,6 +251,26 @@ class LibraryController extends ChangeNotifier {
   }
 
   ///
+  /// Puts a copy of the clip into each of the movies [movieIds], as
+  /// [copyClipToMovie] does, and returns the movies that got one.
+  ///
+  Future<List<Movie>> postClipToMovies(
+    String clipId,
+    Iterable<String> movieIds,
+  ) async {
+    final posted = <Movie>[];
+    for (final id in movieIds) {
+      try {
+        final copy = await copyClipToMovie(clipId, id);
+        if (copy != null) posted.add(movieById(id)!);
+      } on FileSystemException {
+        // Leave this movie out; the others still get their copy.
+      }
+    }
+    return posted;
+  }
+
+  ///
   /// Makes a new, empty movie called [name] and returns it.
   ///
   Future<Movie> createMovie(String name) async {
@@ -396,6 +423,28 @@ class LibraryController extends ChangeNotifier {
   }
 
   ///
+  /// [next] with each movie that differs from [previous], or whose clips
+  /// did, marked as changed now. A movie that changes is a new object, and
+  /// so is a clip; unchanged ones are passed along as they are.
+  ///
+  LibraryData _stampChanged(LibraryData previous, LibraryData next) {
+    final oldMovies = {for (final m in previous.movies) m.id: m};
+    final oldClips = {for (final c in previous.clips) c.id: c};
+    final newClips = {for (final c in next.clips) c.id: c};
+    final at = now;
+    return LibraryData(
+      clips: next.clips,
+      movies: [
+        for (final m in next.movies)
+          identical(oldMovies[m.id], m) &&
+                  m.clipIds.every((id) => identical(oldClips[id], newClips[id]))
+              ? m
+              : m.copyWith(changedAt: at),
+      ],
+    );
+  }
+
+  ///
   /// Applies [change] to the movie with [id] and saves.
   ///
   Future<void> _changeMovie(String id, Movie Function(Movie) change) => _update(
@@ -409,7 +458,7 @@ class LibraryController extends ChangeNotifier {
   /// Makes [data] the current state, tells the screens, and saves it.
   ///
   Future<void> _update(LibraryData data) async {
-    _data = data;
+    _data = _stampChanged(_data, data);
     notifyListeners();
     await store.save(data);
   }

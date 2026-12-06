@@ -77,19 +77,27 @@ void main() {
     expect(t.controller.moviesNewestFirst.single.name, 'Winter');
   });
 
-  testWidgets('a clip is copied into another movie', (tester) async {
+  testWidgets('a clip is posted to the movies ticked', (tester) async {
     final t = await pump(
       tester,
       data: LibraryData(
         clips: clips,
+        // Year is listed last, so it's first on the home screen.
         movies: [
+          Movie(id: 'w', name: 'Winter', createdAt: DateTime(2026, 2)),
+          Movie(
+            id: 's',
+            name: 'Spring',
+            createdAt: DateTime(2026, 1),
+            changedAt: DateTime(2026, 3),
+          ),
+          Movie(id: 'x', name: 'Unused', createdAt: DateTime(2026, 1, 2)),
           Movie(
             id: 'm',
             name: 'Year',
             createdAt: DateTime(2026),
             clipIds: const ['a', 'b', 'c'],
           ),
-          Movie(id: 'w', name: 'Winter', createdAt: DateTime(2026, 2)),
         ],
       ),
       files: true,
@@ -98,14 +106,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.longPress(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy to another movie'));
+    await tester.tap(find.text('Post to other movie'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Winter').last);
+    expect(find.text('Post to which movies?'), findsOneWidget);
+    // Last worked on first.
+    final names = tester
+        .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+        .map((c) => (c.title! as Text).data)
+        .toList();
+    expect(names, ['Spring', 'Winter', 'Unused']);
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Winter'));
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Spring'));
+    await tester.pump();
+    await tester.tap(find.text('Post to 2 movies'));
     await settleWithFiles(tester);
-    expect(find.text('Copied to Winter'), findsOneWidget);
-    final copy = t.controller.movieById('w')!.clipIds.single;
-    expect(copy, isNot('a'));
-    expect(t.controller.clipById(copy)!.caption, 'New year');
+    await settleWithFiles(tester);
+    expect(find.text('Posted to 2 movies'), findsOneWidget);
+    for (final id in ['w', 's']) {
+      final copy = t.controller.movieById(id)!.clipIds.single;
+      expect(copy, isNot('a'));
+      expect(t.controller.clipById(copy)!.caption, 'New year');
+    }
+    expect(t.controller.movieById('x')!.clipIds, isEmpty);
     expect(t.controller.movieById('m')!.clipIds, ['a', 'b', 'c']);
   });
 

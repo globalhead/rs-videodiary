@@ -279,18 +279,41 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editClip => 'Clip bearbeiten';
 
   @override
-  String get copyToMovie => 'In anderen Film kopieren';
+  String get postToMovie => 'In anderen Film posten';
 
   @override
-  String get copyToMovieTitle => 'In welchen Film kopieren?';
+  String get postToMovieTitle => 'In welche Filme posten?';
 
   @override
-  String copied(String name) {
-    return 'In $name kopiert';
+  String postCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count Filme posten',
+      one: 'In 1 Film posten',
+      zero: 'Posten',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get copyFailed => 'Der Clip konnte nicht kopiert werden.';
+  String postedTo(String name) {
+    return 'In $name gepostet';
+  }
+
+  @override
+  String postedToCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count Filme gepostet',
+      one: 'In 1 Film gepostet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get postFailed => 'Der Clip konnte nicht gepostet werden.';
 
   @override
   String get showDates => 'Datum zeigen';

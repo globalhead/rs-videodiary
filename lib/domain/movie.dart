@@ -160,6 +160,7 @@ class Movie {
     required this.createdAt,
     this.clipIds = const [],
     this.style = const MovieStyle(),
+    this.changedAt,
   });
 
   ///
@@ -176,6 +177,10 @@ class Movie {
     style: MovieStyle.fromJson(
       (json['style'] as Map<String, Object?>?) ?? const {},
     ),
+    changedAt: switch (json['changedAt']) {
+      final String at => DateTime.parse(at),
+      _ => null,
+    },
   );
 
   /// The longest name, in characters.
@@ -190,17 +195,28 @@ class Movie {
 
   final MovieStyle style;
 
+  /// When the movie or one of its clips last changed; null until then.
+  final DateTime? changedAt;
+
+  /// When the movie was last worked on: changed, or else made.
+  DateTime get lastWorkedOn => changedAt ?? createdAt;
+
   ///
-  /// A copy with a new [name], [clipIds] or [style].
+  /// A copy with a new [name], [clipIds], [style] or [changedAt].
   ///
-  Movie copyWith({String? name, List<String>? clipIds, MovieStyle? style}) =>
-      Movie(
-        id: id,
-        name: name ?? this.name,
-        createdAt: createdAt,
-        clipIds: clipIds ?? this.clipIds,
-        style: style ?? this.style,
-      );
+  Movie copyWith({
+    String? name,
+    List<String>? clipIds,
+    MovieStyle? style,
+    DateTime? changedAt,
+  }) => Movie(
+    id: id,
+    name: name ?? this.name,
+    createdAt: createdAt,
+    clipIds: clipIds ?? this.clipIds,
+    style: style ?? this.style,
+    changedAt: changedAt ?? this.changedAt,
+  );
 
   ///
   /// The movie as JSON, the form [Movie.fromJson] reads back.
@@ -211,5 +227,6 @@ class Movie {
     'createdAt': createdAt.toIso8601String(),
     'clips': clipIds,
     'style': style.toJson(),
+    'changedAt': ?changedAt?.toIso8601String(),
   };
 }

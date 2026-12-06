@@ -85,12 +85,12 @@ class MovieScreen extends StatelessWidget {
 
   ///
   /// The menu of a held clip, next to its [tile]: edit it, turn its sound
-  /// on or off, copy it into another movie, or delete it.
+  /// on or off, post copies of it to other movies, or delete it.
   ///
   Future<void> _clipMenu(BuildContext context, Clip clip, Rect tile) async {
     final t = AppLocalizations.of(context);
     final controller = LibraryScope.read(context);
-    final others = controller.moviesNewestFirst
+    final others = controller.moviesRecentFirst
         .where((m) => m.id != movieId)
         .toList();
     final overlay =
@@ -142,8 +142,8 @@ class MovieScreen extends StatelessWidget {
         ),
         if (others.isNotEmpty)
           PopupMenuItem(
-            value: 'copy',
-            child: entry(Icons.copy_outlined, t.copyToMovie),
+            value: 'post',
+            child: entry(Icons.library_add_outlined, t.postToMovie),
           ),
         PopupMenuItem(
           value: 'delete',
@@ -161,60 +161,45 @@ class MovieScreen extends StatelessWidget {
         await _openClip(context, clip);
       case 'sound':
         await controller.editClip(clip.id, sound: !clip.sound);
-      case 'copy':
-        await _copy(context, clip, others);
+      case 'post':
+        await _post(context, clip, others);
       case 'delete':
         await confirmDeleteClip(context, clip);
     }
   }
 
   ///
-  /// Asks which of the [others] movies gets a copy of the clip, makes the
-  /// copy, and says where it went.
+  /// Lets the user tick the [others] movies, last worked on first, that
+  /// get a copy of the clip, posts it to them, and says where it went.
   ///
-  Future<void> _copy(
+  Future<void> _post(
     BuildContext context,
     Clip clip,
     List<Movie> others,
   ) async {
     final t = AppLocalizations.of(context);
-    final target = await showModalBottomSheet<Movie>(
+    final controller = LibraryScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final chosen = await showModalBottomSheet<Set<String>>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.6,
-          ),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(t.copyToMovieTitle, style: AppText.label),
-              ),
-              for (final movie in others)
-                ListTile(
-                  leading: const Icon(
-                    Icons.movie_outlined,
-                    color: AppColors.violet,
-                  ),
-                  title: Text(movie.name, style: AppText.body),
-                  onTap: () => Navigator.of(context).pop(movie),
-                ),
-            ],
-          ),
-        ),
-      ),
+      builder: (context) => _PostSheet(movies: others),
     );
-    if (target == null || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final copy = await LibraryScope.read(context)
-        .copyClipToMovie(clip.id, target.id);
+    if (chosen == null || chosen.isEmpty || !context.mounted) return;
+    final ordered = [
+      for (final m in others)
+        if (chosen.contains(m.id)) m.id,
+    ];
+    final posted = await controller.postClipToMovies(clip.id, ordered);
     messenger.showSnackBar(
       SnackBar(
-        content: Text(copy == null ? t.copyFailed : t.copied(target.name)),
+        content: Text(
+          posted.isEmpty
+              ? t.postFailed
+              : posted.length == 1
+              ? t.postedTo(posted.single.name)
+              : t.postedToCount(posted.length),
+        ),
       ),
     );
   }
@@ -377,6 +362,94 @@ class _AddTile extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * The list of other movies, last worked on first, to tick the ones a
+ * clip is posted to, with a button that posts it.
+ *
+ */
+class _PostSheet extends StatefulWidget {
+  ///
+  /// Creates the sheet for [movies].
+  ///
+  const _PostSheet({required this.movies});
+
+  final List<Movie> movies;
+
+  ///
+  /// Creates the state that holds the ticked movies.
+  ///
+  @override
+  State<_PostSheet> createState() => _PostSheetState();
+}
+
+/* *****************************************
+ *
+ * Keeps which movies are ticked and closes with them.
+ *
+ */
+class _PostSheetState extends State<_PostSheet> {
+  final _chosen = <String>{};
+
+  ///
+  /// Draws the title, a tick box per movie and the post button.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(28, 20, 28, 8),
+              child: Text(t.postToMovieTitle, style: AppText.label),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  for (final movie in widget.movies)
+                    CheckboxListTile(
+                      value: _chosen.contains(movie.id),
+                      onChanged: (on) => setState(() {
+                        if (on ?? false) {
+                          _chosen.add(movie.id);
+                        } else {
+                          _chosen.remove(movie.id);
+                        }
+                      }),
+                      activeColor: AppColors.violet,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(movie.name, style: AppText.body),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: PrimaryButton(
+                label: t.postCount(_chosen.length),
+                icon: Icons.library_add_outlined,
+                small: true,
+                onPressed: _chosen.isEmpty
+                    ? null
+                    : () => Navigator.of(context).pop(Set.of(_chosen)),
+              ),
+            ),
+          ],
         ),
       ),
     );
