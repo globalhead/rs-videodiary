@@ -17,6 +17,7 @@ class PrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.dark = false,
+    this.light = false,
     this.small = false,
   });
 
@@ -27,6 +28,10 @@ class PrimaryButton extends StatelessWidget {
   /// Near-black instead of violet, for the second button on a screen.
   final bool dark;
 
+  /// White with dark text instead of violet, for a second button on a
+  /// dark screen.
+  final bool light;
+
   /// A lower button, for rows of two.
   final bool small;
 
@@ -36,8 +41,12 @@ class PrimaryButton extends StatelessWidget {
   ///
   @override
   Widget build(BuildContext context) {
-    final background = dark ? AppColors.ink : AppColors.violet;
-    const foreground = AppColors.white;
+    final background = light
+        ? AppColors.white
+        : dark
+        ? AppColors.ink
+        : AppColors.violet;
+    final foreground = light ? AppColors.ink : AppColors.white;
     return SizedBox(
       height: small ? 52 : 64,
       width: double.infinity,

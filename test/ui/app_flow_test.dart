@@ -150,7 +150,7 @@ void main() {
     expect(t.controller.movieById('m')!.clipIds, ['a', 'b', 'c']);
   });
 
-  testWidgets('a movie shows its clips numbered, and its settings', (
+  testWidgets('a movie shows its clips, unnumbered, and its settings', (
     tester,
   ) async {
     final t = await pump(
@@ -170,8 +170,10 @@ void main() {
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
     expect(find.textContaining('3 clips · 0:03'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
+    // No numbers on the tiles; VoiceOver still hears each clip's place.
+    expect(find.text('1'), findsNothing);
+    expect(find.text('3'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(r'^3, ')), findsOneWidget);
 
     await tester.tap(find.byTooltip('Movie settings'));
     await tester.pumpAndSettle();

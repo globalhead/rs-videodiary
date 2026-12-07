@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Clip;
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../../domain/clip.dart';
 import '../../domain/movie.dart';
@@ -49,6 +50,11 @@ class MovieScreen extends StatefulWidget {
  *
  */
 class _MovieScreenState extends State<MovieScreen> {
+  /// The line above the grid, light on the dark background.
+  static final _headerText = AppText.small.copyWith(
+    color: AppColors.mutedOnDark,
+  );
+
   Set<String>? _selected;
 
   String get movieId => widget.movieId;
@@ -313,126 +319,136 @@ class _MovieScreenState extends State<MovieScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) setState(() => _selected = null);
       },
-      child: Scaffold(
-        body: Column(
-          children: [
-            ScreenBar(
-              title: selecting
-                  ? (selected.isEmpty
-                        ? t.selectClips
-                        : t.selectedCount(selected.length))
-                  : movie.name,
-              onTitleTap: selecting ? null : () => _rename(context, movie),
-              actions: selecting
-                  ? [
-                      _BarTextButton(
-                        label: t.cancel,
-                        onPressed: () => setState(() => _selected = null),
-                      ),
-                    ]
-                  : [
-                      if (clips.isNotEmpty)
+      // Light clock and battery on the dark background.
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: AppColors.gridBackground,
+          body: Column(
+            children: [
+              ScreenBar(
+                onDark: true,
+                title: selecting
+                    ? (selected.isEmpty
+                          ? t.selectClips
+                          : t.selectedCount(selected.length))
+                    : movie.name,
+                onTitleTap: selecting ? null : () => _rename(context, movie),
+                actions: selecting
+                    ? [
                         _BarTextButton(
-                          label: t.select,
-                          onPressed: () => setState(() => _selected = {}),
+                          label: t.cancel,
+                          onPressed: () => setState(() => _selected = null),
                         ),
-                      CircleIconButton(
-                        icon: Icons.tune,
-                        tooltip: t.movieSettings,
-                        onPressed: () => showStyleSheet(context, movieId),
-                      ),
-                      PopupMenuButton<String>(
-                        tooltip: t.moreActions,
-                        icon: const Icon(Icons.more_horiz),
-                        onSelected: (v) => v == 'rename'
-                            ? _rename(context, movie)
-                            : _delete(context, movie),
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: 'rename',
-                            child: Text(t.renameMovie),
+                      ]
+                    : [
+                        if (clips.isNotEmpty)
+                          _BarTextButton(
+                            label: t.select,
+                            onPressed: () => setState(() => _selected = {}),
                           ),
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Text(
-                              t.deleteMovie,
-                              style: const TextStyle(color: AppColors.danger),
-                            ),
+                        CircleIconButton(
+                          icon: Icons.tune,
+                          tooltip: t.movieSettings,
+                          onPressed: () => showStyleSheet(context, movieId),
+                        ),
+                        PopupMenuButton<String>(
+                          tooltip: t.moreActions,
+                          icon: const Icon(
+                            Icons.more_horiz,
+                            color: AppColors.white,
                           ),
-                        ],
-                      ),
-                    ],
-            ),
-            Expanded(
-              child: ReorderableClipGrid(
-                clips: clips,
-                selected: selected,
-                onSelect: (ids) => setState(() => _selected = ids),
-                header: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: selecting
-                      ? Row(
-                          children: [
-                            Expanded(
-                              child: Text(t.selectHint, style: AppText.small),
+                          onSelected: (v) => v == 'rename'
+                              ? _rename(context, movie)
+                              : _delete(context, movie),
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'rename',
+                              child: Text(t.renameMovie),
                             ),
-                            const SizedBox(width: 8),
-                            _BarTextButton(
-                              label: allChosen ? t.deselectAll : t.selectAll,
-                              onPressed: () => setState(
-                                () => _selected = allChosen ? {} : Set.of(ids),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(
+                                t.deleteMovie,
+                                style: const TextStyle(color: AppColors.danger),
                               ),
                             ),
                           ],
-                        )
-                      : Text(
-                          clips.isEmpty
-                              ? t.movieEmpty
-                              : '${t.movieSummary(clips.length, formatLength(totalDuration(clips)))} · ${t.dragHint}',
-                          style: AppText.small,
                         ),
-                ),
-                onReorder: (from, to) =>
-                    controller.moveClipInMovie(movieId, from, to),
-                onTap: (clip) => _openClip(context, clip),
-                onMenu: (clip, tile) => _clipMenu(context, clip, tile),
-                addTile: _AddTile(
-                  label: t.addClips,
-                  onTap: () => showAddClipSheet(context, movieId),
+                      ],
+              ),
+              Expanded(
+                child: ReorderableClipGrid(
+                  clips: clips,
+                  selected: selected,
+                  onSelect: (ids) => setState(() => _selected = ids),
+                  header: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: selecting
+                        ? Row(
+                            children: [
+                              Expanded(
+                                child: Text(t.selectHint, style: _headerText),
+                              ),
+                              const SizedBox(width: 8),
+                              _BarTextButton(
+                                label: allChosen ? t.deselectAll : t.selectAll,
+                                onPressed: () => setState(
+                                  () =>
+                                      _selected = allChosen ? {} : Set.of(ids),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            clips.isEmpty
+                                ? t.movieEmpty
+                                : '${t.movieSummary(clips.length, formatLength(totalDuration(clips)))} · ${t.dragHint}',
+                            style: _headerText,
+                          ),
+                  ),
+                  onReorder: (from, to) =>
+                      controller.moveClipInMovie(movieId, from, to),
+                  onTap: (clip) => _openClip(context, clip),
+                  onMenu: (clip, tile) => _clipMenu(context, clip, tile),
+                  addTile: _AddTile(
+                    label: t.addClips,
+                    onTap: () => showAddClipSheet(context, movieId),
+                  ),
                 ),
               ),
-            ),
-            SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: PrimaryButton(
-                      label: t.preview,
-                      icon: Icons.play_arrow,
-                      dark: true,
-                      small: true,
-                      onPressed: playable
-                          ? () => _open(context, render: false)
-                          : null,
+              SafeArea(
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: PrimaryButton(
+                        label: t.preview,
+                        icon: Icons.play_arrow,
+                        light: true,
+                        small: true,
+                        onPressed: playable
+                            ? () => _open(context, render: false)
+                            : null,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: PrimaryButton(
-                      label: t.render,
-                      icon: Icons.movie_creation_outlined,
-                      small: true,
-                      onPressed: playable
-                          ? () => _open(context, render: true)
-                          : null,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: PrimaryButton(
+                        label: t.render,
+                        icon: Icons.movie_creation_outlined,
+                        small: true,
+                        onPressed: playable
+                            ? () => _open(context, render: true)
+                            : null,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

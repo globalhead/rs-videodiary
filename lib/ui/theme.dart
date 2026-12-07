@@ -21,6 +21,12 @@ abstract final class AppColors {
   /// The black around clips that don't fill the frame.
   static const screen = Color(0xFF000000);
 
+  /// Behind a movie's grid of clips, its bar and its buttons, as in Photos.
+  static const gridBackground = Color(0xFF1C1C1E);
+
+  /// Quieter text on [gridBackground].
+  static const mutedOnDark = Color(0xFFAEAEB2);
+
   /// The Ridiculously Simple logo's green. Only for the logo and its dot.
   static const logoGreen = Color(0xFF4BE895);
 }

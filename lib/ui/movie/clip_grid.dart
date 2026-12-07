@@ -9,7 +9,7 @@ import '../theme.dart';
 
 /* *****************************************
  *
- * A movie's clips as a grid of numbered tiles, like the camera roll, that
+ * A movie's clips as a grid of tiles, like the camera roll, that
  * can be put in a new order by touching and holding a tile and dragging
  * it. The other tiles move aside while it's dragged, and the grid scrolls
  * when the finger nears its top or bottom edge. Touching and holding a

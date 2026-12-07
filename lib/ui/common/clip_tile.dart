@@ -48,8 +48,8 @@ class ClipThumbnail extends StatelessWidget {
  *
  * One square tile in a grid of clips: the thumbnail, the clip's length in
  * the top corner, its day along the bottom, a crossed-out speaker when
- * its sound is off, and optionally a number badge for its place in the
- * movie. In select mode it shows a tick circle, filled when [selected].
+ * its sound is off. Its place in the movie, when given, is only read out
+ * by VoiceOver. In select mode it shows a tick circle, filled when [selected].
  *
  */
 class ClipTile extends StatelessWidget {
@@ -69,7 +69,7 @@ class ClipTile extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
-  /// The clip's place in a movie, starting at 1.
+  /// The clip's place in a movie, starting at 1, for VoiceOver.
   final int? number;
 
   /// Null outside select mode; otherwise whether the clip is chosen.
@@ -145,12 +145,6 @@ class ClipTile extends StatelessWidget {
                 ),
               if (selected != null)
                 Positioned(right: 5, bottom: 5, child: _Tick(on: selected)),
-              if (number != null)
-                Positioned(
-                  top: 5,
-                  left: 5,
-                  child: _Badge('$number', dark: true),
-                ),
             ],
           ),
         ),
@@ -166,13 +160,11 @@ class ClipTile extends StatelessWidget {
  */
 class _Badge extends StatelessWidget {
   ///
-  /// Creates the badge with [text]; [dark] uses violet instead of a
-  /// see-through black.
+  /// Creates the badge with [text].
   ///
-  const _Badge(this.text, {this.dark = false});
+  const _Badge(this.text);
 
   final String text;
-  final bool dark;
 
   ///
   /// Draws the label on its rounded background.
@@ -181,7 +173,7 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: dark ? AppColors.violet : const Color(0x8C000000),
+        color: const Color(0x8C000000),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Padding(

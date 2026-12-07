@@ -63,6 +63,7 @@ class ScreenBar extends StatelessWidget {
     this.actions = const [],
     this.closeIcon = Icons.arrow_back,
     this.onTitleTap,
+    this.onDark = false,
   });
 
   final String title;
@@ -71,6 +72,9 @@ class ScreenBar extends StatelessWidget {
 
   /// Makes the title tappable, for renaming.
   final VoidCallback? onTitleTap;
+
+  /// Whether the bar sits on a dark background, so the title is white.
+  final bool onDark;
 
   ///
   /// Draws the back button, the title in the middle and the actions.
@@ -96,7 +100,10 @@ class ScreenBar extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 child: Text(
                   title,
-                  style: AppText.title.copyWith(fontSize: 18),
+                  style: AppText.title.copyWith(
+                    fontSize: 18,
+                    color: onDark ? AppColors.white : null,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
