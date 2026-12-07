@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -427,6 +429,43 @@ void main() {
     expect(edited.caption, 'Snow');
     expect(edited.fileName, isNot('p.mov'));
     expect(find.byType(CutScreen), findsNothing);
+  });
+
+  testWidgets('any of several picked originals can be skipped', (tester) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        movies: [Movie(id: 'm', name: 'Year', createdAt: DateTime(2026))],
+      ),
+      files: true,
+    );
+    CutItem photo(String name) => CutItem(
+      PickedMedia(path: '/nowhere/$name.jpg', kind: MediaKind.photo),
+      ClipSource.photo,
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => CutScreen(
+            items: [photo('first'), photo('second'), photo('third')],
+            movieId: 'm',
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () => find.text('Skip').evaluate().isNotEmpty);
+    expect(find.text('Clip 1 of 3'), findsOneWidget);
+    // Skipping the first goes on to the second, which is saved.
+    await tester.tap(find.text('Skip'));
+    await waitFor(tester, () => find.text('Clip 2 of 3').evaluate().isNotEmpty);
+    await tester.tap(find.text('Save, next clip'));
+    await waitFor(tester, () => find.text('Clip 3 of 3').evaluate().isNotEmpty);
+    // The last can be skipped too, which finishes.
+    expect(find.text('Skip'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);
+    expect(t.controller.movieById('m')!.clipIds, hasLength(1));
   });
 
   testWidgets('deleting a clip asks first', (tester) async {

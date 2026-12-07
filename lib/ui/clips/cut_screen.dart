@@ -496,13 +496,6 @@ class _CutScreenState extends State<CutScreen> {
                 ? t.clipOfCount(_index + 1, widget.items.length)
                 : t.newClip,
             closeIcon: Icons.close,
-            actions: [
-              if (many && !last)
-                TextButton(
-                  onPressed: _saving ? null : _next,
-                  child: Text(t.skip),
-                ),
-            ],
           ),
           Expanded(
             child: _loading
@@ -567,14 +560,38 @@ class _CutScreenState extends State<CutScreen> {
                       ],
                     ),
                   )
-                : PrimaryButton(
-                    label: editing
-                        ? t.saveChanges
-                        : many && !last
-                        ? t.saveAndNext
-                        : t.saveClip,
-                    icon: editing ? Icons.check : Icons.content_cut,
-                    onPressed: _loading ? null : _save,
+                : Row(
+                    children: [
+                      // With several originals, any of them can be left
+                      // out: on to the next, or done after the last.
+                      if (many && !editing) ...[
+                        Expanded(
+                          flex: 2,
+                          child: PrimaryButton(
+                            label: t.skip,
+                            icon: Icons.skip_next,
+                            light: true,
+                            outlined: true,
+                            small: true,
+                            onPressed: _next,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        flex: 3,
+                        child: PrimaryButton(
+                          label: editing
+                              ? t.saveChanges
+                              : many && !last
+                              ? t.saveAndNext
+                              : t.saveClip,
+                          icon: editing ? Icons.check : Icons.content_cut,
+                          small: many && !editing,
+                          onPressed: _loading ? null : _save,
+                        ),
+                      ),
+                    ],
                   ),
           ),
         ],
