@@ -73,8 +73,8 @@ login, the ads and the branding.
 
 - Any number of movies, each with a name.
 - A movie is an ordered list of its clips, shown as tiles like the iPhone
-  camera roll. New clips are first put in date order; after that the order
-  is changed by dragging tiles.
+  camera roll. New clips, cut or posted from another movie, always go at
+  the end; the order is changed by dragging tiles.
 - Editing a clip (from the hold menu) opens the cutting screen for it:
   length, where it starts in the original, rotation in quarter turns,
   mirroring, whole picture or fill frame, brightness, volume, date,

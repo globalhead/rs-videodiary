@@ -96,7 +96,7 @@ void main() {
       expect(clip.source, ClipSource.photo);
     });
 
-    test('puts the new clip in date order', () async {
+    test('puts the new clip at the end, whatever its date', () async {
       final t = await withMovie(
         clips: [
           makeClip('e', const LocalDate(2026, 1, 1)),
@@ -104,7 +104,7 @@ void main() {
         ],
       );
       final clip = await cut(t, const LocalDate(2026, 6, 1));
-      expect(t.controller.movieById('m')!.clipIds, ['e', clip.id, 'l']);
+      expect(t.controller.movieById('m')!.clipIds, ['e', 'l', clip.id]);
     });
 
     test('a failed cut adds nothing', () async {

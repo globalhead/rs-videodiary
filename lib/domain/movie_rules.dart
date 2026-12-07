@@ -2,30 +2,14 @@ import 'clip.dart';
 import 'movie.dart';
 
 ///
-/// The movie's order after adding [added]: each new clip goes after the
-/// last clip with the same or an earlier date, so a movie in date order
-/// stays in date order. Clips already in the movie are skipped.
+/// The movie's order after adding [added] at the end, in the order given.
+/// Clips already in the movie stay where they are.
 ///
-List<String> insertByDate(
-  List<String> order,
-  Map<String, Clip> clips,
-  Iterable<Clip> added,
-) {
-  final result = [...order];
-  final fresh = added.where((c) => !result.contains(c.id)).toList()
-    ..sort(compareByDate);
-  for (final clip in fresh) {
-    var at = result.length;
-    while (at > 0) {
-      final before = clips[result[at - 1]];
-      // A clip that can't be found has no date; step over it.
-      if (before != null && !before.date.isAfter(clip.date)) break;
-      at--;
-    }
-    result.insert(at, clip.id);
-  }
-  return result;
-}
+List<String> appendClips(List<String> order, Iterable<String> added) => [
+  ...order,
+  for (final id in {...added})
+    if (!order.contains(id)) id,
+];
 
 ///
 /// Orders clips by date, and clips of the same day by when they were added.

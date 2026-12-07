@@ -175,7 +175,7 @@ class LibraryController extends ChangeNotifier {
     final movies = [
       for (final m in _data.movies)
         m.id == movieId
-            ? m.copyWith(clipIds: insertByDate(m.clipIds, _clipMap(), [clip]))
+            ? m.copyWith(clipIds: appendClips(m.clipIds, [clip.id]))
             : m,
     ];
     await _update(LibraryData(clips: [..._data.clips, clip], movies: movies));
@@ -442,22 +442,20 @@ class LibraryController extends ChangeNotifier {
   }
 
   ///
-  /// Puts a copy of the clip, with its own files, date and caption, into
-  /// the movie [movieId], after the last clip with the same or an earlier
-  /// date. Returns the copy.
+  /// Puts a copy of the clip, with its own files, date and caption, at
+  /// the end of the movie [movieId]. Returns the copy.
   ///
   Future<Clip?> copyClipToMovie(String clipId, String movieId) async {
     final clip = clipById(clipId);
     if (clip == null || movieById(movieId) == null) return null;
     final copy = await _copyFiles(clip);
-    final map = {..._clipMap(), copy.id: copy};
     await _update(
       LibraryData(
         clips: [..._data.clips, copy],
         movies: [
           for (final m in _data.movies)
             m.id == movieId
-                ? m.copyWith(clipIds: insertByDate(m.clipIds, map, [copy]))
+                ? m.copyWith(clipIds: appendClips(m.clipIds, [copy.id]))
                 : m,
         ],
       ),
@@ -558,11 +556,6 @@ class LibraryController extends ChangeNotifier {
     if (runes.length <= max) return text;
     return String.fromCharCodes(runes.take(max)).trim();
   }
-
-  ///
-  /// The clips by id.
-  ///
-  Map<String, Clip> _clipMap() => {for (final c in _data.clips) c.id: c};
 
   ///
   /// [data] with every clip in exactly one movie (see [load]), or [data]

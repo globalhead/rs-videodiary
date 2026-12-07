@@ -7,60 +7,33 @@ import 'package:rs_videodiary/domain/movie_rules.dart';
 import '../helpers.dart';
 
 ///
-/// The movie rules: where added clips go, moving clips, the 4K rule, and
+/// The movie rules: added clips go at the end, moving clips, the 4K rule, and
 /// how long a cut clip is and where it may start.
 ///
 void main() {
   final a = makeClip('a', const LocalDate(2026, 1, 1));
   final b = makeClip('b', const LocalDate(2026, 1, 5));
   final c = makeClip('c', const LocalDate(2026, 1, 9));
-  final library = {
-    for (final x in [a, b, c]) x.id: x,
-  };
-
-  group('insertByDate', () {
-    test('keeps a movie in date order in date order', () {
-      expect(insertByDate(['a', 'c'], library, [b]), ['a', 'b', 'c']);
-      expect(insertByDate([], library, [c, a, b]), ['a', 'b', 'c']);
+  group('appendClips', () {
+    test('adds new clips at the end, whatever their date', () {
+      // c is the latest; a and b, from earlier days, still go after it.
+      expect(appendClips(['c'], ['a', 'b']), ['c', 'a', 'b']);
+      expect(appendClips([], ['b', 'a']), ['b', 'a']);
     });
 
-    test('puts a clip after others of the same day', () {
-      final same = makeClip(
-        'd',
-        const LocalDate(2026, 1, 5),
-        addedAt: DateTime(2026, 12, 2),
-      );
-      expect(insertByDate(['a', 'b', 'c'], {...library, 'd': same}, [same]), [
-        'a',
-        'b',
-        'd',
-        'c',
-      ]);
+    test('leaves clips already in the movie where they are', () {
+      expect(appendClips(['a', 'b'], ['a', 'c']), ['a', 'b', 'c']);
     });
+  });
 
-    test('goes after the last earlier clip in a reordered movie', () {
-      // The user moved c to the front; a new clip from 7 Jan goes after b.
-      final d = makeClip('d', const LocalDate(2026, 1, 7));
-      expect(insertByDate(['c', 'a', 'b'], {...library, 'd': d}, [d]), [
-        'c',
-        'a',
-        'b',
-        'd',
-      ]);
-    });
-
-    test('skips clips already in the movie', () {
-      expect(insertByDate(['a', 'b'], library, [a, b]), ['a', 'b']);
-    });
-
-    test('puts the earliest clip first', () {
-      final early = makeClip('e', const LocalDate(2025, 6, 1));
-      expect(insertByDate(['a', 'b'], {...library, 'e': early}, [early]), [
-        'e',
-        'a',
-        'b',
-      ]);
-    });
+  test('compareByDate orders by day, then by when added', () {
+    final same = makeClip(
+      'd',
+      const LocalDate(2026, 1, 5),
+      addedAt: DateTime(2026, 12, 2),
+    );
+    final sorted = [c, same, a, b]..sort(compareByDate);
+    expect(sorted.map((x) => x.id), ['a', 'b', 'd', 'c']);
   });
 
   test('moveClip moves one clip and keeps the rest in order', () {
