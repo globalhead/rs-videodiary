@@ -1,0 +1,35 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rs_videodiary/domain/clip_look.dart';
+import 'package:rs_videodiary/domain/photo_effect.dart';
+
+void main() {
+  test('every effect starts at rest, so the thumbnail is the photo', () {
+    for (final effect in PhotoEffect.values) {
+      expect(effect.at(0), PhotoEffect.still, reason: effect.name);
+    }
+  });
+
+  test('each effect moves the way its name says', () {
+    final wiggle = PhotoEffect.wiggle.at(0.125);
+    expect(wiggle.turn, isNot(0));
+    expect(wiggle.dx, 0);
+    final sideways = PhotoEffect.shakeLeftRight.at(1 / 12);
+    expect(sideways.dx, isNot(0));
+    expect(sideways.dy, 0);
+    final upDown = PhotoEffect.shakeUpDown.at(1 / 12);
+    expect(upDown.dy, isNot(0));
+    expect(upDown.dx, 0);
+    // A bounce only ever goes up from where the photo rests.
+    for (var t = 0.0; t < 2; t += 0.05) {
+      expect(PhotoEffect.bounce.at(t).dy, lessThanOrEqualTo(0));
+      expect(PhotoEffect.bounceIntoCamera.at(t).scale, greaterThanOrEqualTo(1));
+    }
+  });
+
+  test('an effect makes the look not plain and survives saving', () {
+    const look = ClipLook(effect: PhotoEffect.bounce);
+    expect(look.isPlain, isFalse);
+    expect(ClipLook.fromJson(look.toJson()), look);
+    expect(ClipLook.fromJson(const {}).effect, PhotoEffect.none);
+  });
+}

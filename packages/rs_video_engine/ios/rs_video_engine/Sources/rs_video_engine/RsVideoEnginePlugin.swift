@@ -102,7 +102,8 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           volume: Float(args.double("volume")),
           crop: (args["crop"] as? [Double]).flatMap { box in
             box.count == 4 ? CGRect(x: box[0], y: box[1], width: box[2], height: box[3]) : nil
-          })
+          },
+          effect: PhotoEffect(rawValue: args["effect"] as? String ?? ""))
       }
     case "stillFrame":
       reply.run {

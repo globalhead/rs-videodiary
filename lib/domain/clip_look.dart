@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import 'caption_font.dart';
 import 'movie.dart';
+import 'photo_effect.dart';
 
 /// The part of a picture that shows, in shares of its width and height
 /// (0 to 1) measured from its top left corner.
@@ -30,6 +31,7 @@ class ClipLook {
     this.zoom = 1,
     this.panX = 0,
     this.panY = 0,
+    this.effect = PhotoEffect.none,
   });
 
   /// The most a filled picture can be enlarged.
@@ -50,6 +52,9 @@ class ClipLook {
     zoom: (json['zoom'] as num? ?? 1).toDouble().clamp(1, maxZoom),
     panX: (json['panX'] as num? ?? 0).toDouble().clamp(-1, 1),
     panY: (json['panY'] as num? ?? 0).toDouble().clamp(-1, 1),
+    effect:
+        PhotoEffect.values.where((e) => e.name == json['effect']).firstOrNull ??
+        PhotoEffect.none,
   );
 
   /// Clockwise quarter turns, 0 to 3.
@@ -80,6 +85,9 @@ class ClipLook {
   /// bottom showing); 0 is the middle.
   final double panY;
 
+  /// How a photo clip moves; videos keep [PhotoEffect.none].
+  final PhotoEffect effect;
+
   /// How much [brightness] lifts or lowers every colour, as a share of
   /// full white. Used the same way by the screen's preview and the
   /// iPhone's encoder, so both look alike.
@@ -87,7 +95,12 @@ class ClipLook {
 
   /// Whether the look changes nothing.
   bool get isPlain =>
-      quarterTurns == 0 && !flipped && brightness == 0 && volume == 1 && !fill;
+      quarterTurns == 0 &&
+      !flipped &&
+      brightness == 0 &&
+      volume == 1 &&
+      !fill &&
+      effect == PhotoEffect.none;
 
   /// Whether the picture is on its side, so its width and height swap.
   bool get sideways => quarterTurns.isOdd;
@@ -124,6 +137,7 @@ class ClipLook {
     double? zoom,
     double? panX,
     double? panY,
+    PhotoEffect? effect,
   }) => ClipLook(
     quarterTurns: (quarterTurns ?? this.quarterTurns) % 4,
     flipped: flipped ?? this.flipped,
@@ -133,6 +147,7 @@ class ClipLook {
     zoom: (zoom ?? this.zoom).clamp(1, maxZoom),
     panX: (panX ?? this.panX).clamp(-1, 1),
     panY: (panY ?? this.panY).clamp(-1, 1),
+    effect: effect ?? this.effect,
   );
 
   ///
@@ -147,6 +162,7 @@ class ClipLook {
     'zoom': zoom,
     'panX': panX,
     'panY': panY,
+    'effect': effect.name,
   };
 
   ///
@@ -162,7 +178,8 @@ class ClipLook {
       other.fill == fill &&
       other.zoom == zoom &&
       other.panX == panX &&
-      other.panY == panY;
+      other.panY == panY &&
+      other.effect == effect;
 
   @override
   int get hashCode => Object.hash(
@@ -174,6 +191,7 @@ class ClipLook {
     zoom,
     panX,
     panY,
+    effect,
   );
 }
 

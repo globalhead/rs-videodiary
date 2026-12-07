@@ -458,6 +458,48 @@ abstract class AppLocalizations {
   /// **'Move picture down'**
   String get moveDown;
 
+  /// No description provided for @photoEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect'**
+  String get photoEffect;
+
+  /// No description provided for @effectNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get effectNone;
+
+  /// No description provided for @effectWiggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiggle'**
+  String get effectWiggle;
+
+  /// No description provided for @effectShakeLeftRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Shake left–right'**
+  String get effectShakeLeftRight;
+
+  /// No description provided for @effectShakeUpDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Shake up–down'**
+  String get effectShakeUpDown;
+
+  /// No description provided for @effectBounce.
+  ///
+  /// In en, this message translates to:
+  /// **'Bounce'**
+  String get effectBounce;
+
+  /// No description provided for @effectBounceIntoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Bounce into camera'**
+  String get effectBounceIntoCamera;
+
   /// No description provided for @volume.
   ///
   /// In en, this message translates to:

@@ -232,6 +232,27 @@ class AppLocalizationsDe extends AppLocalizations {
   String get moveDown => 'Bild nach unten schieben';
 
   @override
+  String get photoEffect => 'Effekt';
+
+  @override
+  String get effectNone => 'Keiner';
+
+  @override
+  String get effectWiggle => 'Wackeln';
+
+  @override
+  String get effectShakeLeftRight => 'Links-rechts schütteln';
+
+  @override
+  String get effectShakeUpDown => 'Hoch-runter schütteln';
+
+  @override
+  String get effectBounce => 'Hüpfen';
+
+  @override
+  String get effectBounceIntoCamera => 'Auf die Kamera zu hüpfen';
+
+  @override
   String get volume => 'Lautstärke';
 
   @override

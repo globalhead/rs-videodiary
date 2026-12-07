@@ -11,6 +11,7 @@ import '../../domain/clip_look.dart';
 import '../../domain/local_date.dart';
 import '../../domain/movie.dart';
 import '../../domain/movie_rules.dart';
+import '../../domain/photo_effect.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/library_controller.dart';
 import '../common/buttons.dart';
@@ -542,6 +543,7 @@ class _CutScreenState extends State<CutScreen> {
                       _LookControls(
                         look: _look,
                         hasSound: hasSound,
+                        isPhoto: _isPhoto,
                         onChanged: _setLook,
                       ),
                     ],
@@ -614,11 +616,11 @@ class _CutScreenState extends State<CutScreen> {
   ///
   Widget _picture(AppLocalizations t) {
     final player = _player;
-    final shift = _look.colourShift * 255;
     final aspect = aspectOr(_aspect ?? player?.value.aspectRatio);
-    Widget picture = FramedPicture(
+    final picture = FramedPicture(
       look: _look,
       aspect: aspect,
+      length: _length,
       child: _isPhoto
           ? Image.file(
               File(_item.media.path),
@@ -629,17 +631,6 @@ class _CutScreenState extends State<CutScreen> {
           ? const SizedBox.expand()
           : VideoPlayer(player),
     );
-    if (shift != 0) {
-      picture = ColorFiltered(
-        colorFilter: ColorFilter.matrix([
-          1, 0, 0, 0, shift, //
-          0, 1, 0, 0, shift, //
-          0, 0, 1, 0, shift, //
-          0, 0, 0, 1, 0, //
-        ]),
-        child: picture,
-      );
-    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: ColoredBox(
@@ -907,7 +898,7 @@ class _Note extends StatelessWidget {
 /* *****************************************
  *
  * Turning, mirroring, filling the frame and brightness of the picture,
- * and the loudness of the sound when there is any.
+ * the loudness of the sound when there is any, and a photo's effect.
  *
  */
 class _LookControls extends StatelessWidget {
@@ -917,11 +908,15 @@ class _LookControls extends StatelessWidget {
   const _LookControls({
     required this.look,
     required this.hasSound,
+    required this.isPhoto,
     required this.onChanged,
   });
 
   final ClipLook look;
   final bool hasSound;
+
+  /// Whether the clip is a photo, which can be given an effect.
+  final bool isPhoto;
   final ValueChanged<ClipLook> onChanged;
 
   ///
@@ -1013,9 +1008,39 @@ class _LookControls extends StatelessWidget {
                 ? null
                 : () => onChanged(look.copyWith(volume: 1)),
           ),
+        if (isPhoto) ...[
+          const SizedBox(height: 16),
+          Text(t.photoEffect, style: AppText.body),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final effect in PhotoEffect.values)
+                ChoiceChip(
+                  label: Text(_effectName(t, effect)),
+                  selected: look.effect == effect,
+                  onSelected: (_) => onChanged(look.copyWith(effect: effect)),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
+
+  ///
+  /// The name shown for [effect].
+  ///
+  static String _effectName(AppLocalizations t, PhotoEffect effect) =>
+      switch (effect) {
+        PhotoEffect.none => t.effectNone,
+        PhotoEffect.wiggle => t.effectWiggle,
+        PhotoEffect.shakeLeftRight => t.effectShakeLeftRight,
+        PhotoEffect.shakeUpDown => t.effectShakeUpDown,
+        PhotoEffect.bounce => t.effectBounce,
+        PhotoEffect.bounceIntoCamera => t.effectBounceIntoCamera,
+      };
 }
 
 /* *****************************************

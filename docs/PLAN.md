@@ -50,6 +50,11 @@ login, the ads and the branding.
   original is shorter than the chosen length, the whole original is used and
   the clip is shorter.
 - A still photo becomes a clip that shows the photo for the chosen length.
+  It can be given an effect (default none): wiggle, shake left–right,
+  shake up–down, bounce, or bounce into camera (a springy zoom in and
+  out). Where the movement uncovers the photo's frame, dark grey shows.
+  The effect is written into the clip's video, with the same sums as the
+  editing screen's live preview.
 - Cutting screen: a strip of frames with a window of the chosen length that's
   fixed in the middle; the video slides under it by as far as the finger
   goes, from wherever the finger lands, and a tap moves nothing. A long

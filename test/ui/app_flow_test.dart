@@ -8,6 +8,7 @@ import 'package:rs_videodiary/domain/caption_font.dart';
 import 'package:rs_videodiary/domain/clip.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
+import 'package:rs_videodiary/domain/photo_effect.dart';
 import 'package:rs_videodiary/ui/clips/cut_screen.dart';
 import 'package:rs_videodiary/ui/clips/framing.dart';
 import 'package:rs_videodiary/ui/movie/movie_screen.dart';
@@ -398,6 +399,12 @@ void main() {
     await tester.tap(find.text('Fill frame'));
     await tester.pump();
     expect(find.text('Enlarge'), findsOneWidget);
+    // A photo can be given an effect.
+    await tester.scrollUntilVisible(find.text('Bounce'), 200, scrollable: list);
+    await tester.ensureVisible(find.text('Bounce'));
+    await tester.pump();
+    await tester.tap(find.text('Bounce'));
+    await tester.pump();
     await tester.scrollUntilVisible(
       find.byType(FramingGestures),
       -200,
@@ -414,6 +421,8 @@ void main() {
     expect(edited.look.fill, isTrue);
     expect(edited.look.panY, greaterThan(0));
     expect(t.engine.calls.any((c) => c.contains(' crop ')), isTrue);
+    expect(edited.look.effect, PhotoEffect.bounce);
+    expect(t.engine.calls.any((c) => c.contains('effect bounce')), isTrue);
     expect(edited.text.font, CaptionFont.inter);
     expect(edited.caption, 'Snow');
     expect(edited.fileName, isNot('p.mov'));

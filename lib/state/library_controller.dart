@@ -11,6 +11,7 @@ import '../domain/clip_look.dart';
 import '../domain/local_date.dart';
 import '../domain/movie.dart';
 import '../domain/movie_rules.dart';
+import '../domain/photo_effect.dart';
 
 /// The name of the movie that collects clips from before every clip
 /// belonged to a movie. The same word in English and German.
@@ -393,6 +394,7 @@ class LibraryController extends ChangeNotifier {
       colourShift: look.colourShift,
       volume: look.volume,
       crop: height == 0 ? null : look.cropFor(width / height),
+      effect: look.effect == PhotoEffect.none ? null : look.effect.name,
     );
   }
 

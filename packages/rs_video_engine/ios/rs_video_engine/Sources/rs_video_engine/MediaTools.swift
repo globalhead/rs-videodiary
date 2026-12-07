@@ -156,13 +156,14 @@ enum MediaTools {
   /// [flipped], every colour lifted (or lowered) by [colourShift] as a
   /// share of white, and its sound at [volume] (0 to 1). With [crop],
   /// only that part of the turned and mirrored picture is kept, given in
-  /// shares of its width and height from its top left corner. Writes a
-  /// thumbnail to [thumbnail] and returns the new clip's details.
+  /// shares of its width and height from its top left corner. With
+  /// [effect], the picture moves over dark grey as the clip plays. Writes
+  /// a thumbnail to [thumbnail] and returns the new clip's details.
   ///
   static func adjust(
     source: URL, dest: URL, thumbnail: URL,
     quarterTurns: Int, flipped: Bool, colourShift: Double, volume: Float,
-    crop: CGRect? = nil
+    crop: CGRect? = nil, effect: PhotoEffect? = nil
   ) async throws -> [String: Any] {
     let asset = AVURLAsset(url: source)
     guard let video = try await asset.loadTracks(withMediaType: .video).first else {
@@ -200,6 +201,10 @@ enum MediaTools {
       if let kept {
         image = image.cropped(to: kept)
           .transformed(by: CGAffineTransform(translationX: -kept.minX, y: -kept.minY))
+      }
+      if let effect {
+        image = effect.move(
+          image.cropped(to: frame), in: renderSize, at: request.compositionTime.seconds)
       }
       request.finish(with: image.cropped(to: frame), context: nil)
     }

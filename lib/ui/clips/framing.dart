@@ -5,14 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../../domain/clip_look.dart';
+import '../../domain/photo_effect.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 /* *****************************************
  *
  * A picture laid out in the movie's frame the way the clip will show it:
- * turned and mirrored as [look] says, then either whole and centred with
- * black around it, or filling the frame, enlarged and moved as chosen.
- * [child] is the upright picture and fills whatever box it's given.
+ * turned, mirrored and lightened as [look] says, then either whole and
+ * centred with black around it, or filling the frame, enlarged and moved
+ * as chosen. A photo with an effect keeps moving within its own frame,
+ * over dark grey, looping every [length]. [child] is the upright picture
+ * and fills whatever box it's given.
  *
  */
 class FramedPicture extends StatelessWidget {
@@ -25,15 +28,19 @@ class FramedPicture extends StatelessWidget {
     required this.look,
     required this.aspect,
     required this.child,
+    this.length = const Duration(seconds: 2),
   });
 
   final ClipLook look;
   final double aspect;
   final Widget child;
 
+  /// How long the clip is, so an effect loops as the clip would.
+  final Duration length;
+
   ///
   /// Places the turned picture whole, or the part [ClipLook.cropFor]
-  /// chooses across the whole frame.
+  /// chooses across the whole frame, and sets it moving.
   ///
   @override
   Widget build(BuildContext context) {
@@ -42,10 +49,25 @@ class FramedPicture extends StatelessWidget {
         final width = box.maxWidth;
         final height = box.maxHeight;
         final turned = look.sideways ? 1 / aspect : aspect;
-        final shown = Transform.flip(
+        Widget shown = Transform.flip(
           flipX: look.flipped,
           child: RotatedBox(quarterTurns: look.quarterTurns, child: child),
         );
+        final shift = look.colourShift * 255;
+        if (shift != 0) {
+          shown = ColorFiltered(
+            colorFilter: ColorFilter.matrix([
+              1, 0, 0, 0, shift, //
+              0, 1, 0, 0, shift, //
+              0, 0, 1, 0, shift, //
+              0, 0, 0, 1, 0, //
+            ]),
+            child: shown,
+          );
+        }
+        Widget moving(Widget frame) => look.effect == PhotoEffect.none
+            ? frame
+            : MovingPhoto(effect: look.effect, length: length, child: frame);
         final crop = look.cropFor(turned);
         if (crop == null) {
           final wide = turned > width / height;
@@ -53,26 +75,133 @@ class FramedPicture extends StatelessWidget {
             child: SizedBox(
               width: wide ? width : height * turned,
               height: wide ? width / turned : height,
-              child: shown,
+              child: moving(shown),
             ),
           );
         }
         final pictureWidth = width / crop.width;
         final pictureHeight = height / crop.height;
-        return ClipRect(
-          child: Stack(
-            children: [
-              Positioned(
-                left: -crop.left * pictureWidth,
-                top: -crop.top * pictureHeight,
-                width: pictureWidth,
-                height: pictureHeight,
-                child: shown,
-              ),
-            ],
+        return moving(
+          ClipRect(
+            child: Stack(
+              children: [
+                Positioned(
+                  left: -crop.left * pictureWidth,
+                  top: -crop.top * pictureHeight,
+                  width: pictureWidth,
+                  height: pictureHeight,
+                  child: shown,
+                ),
+              ],
+            ),
           ),
         );
       },
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * A photo's frame moving with [effect] over dark grey, from the start
+ * again every [length], as the clip will play.
+ *
+ */
+class MovingPhoto extends StatefulWidget {
+  ///
+  /// Creates the moving frame around [child].
+  ///
+  const MovingPhoto({
+    super.key,
+    required this.effect,
+    required this.length,
+    required this.child,
+  });
+
+  final PhotoEffect effect;
+  final Duration length;
+  final Widget child;
+
+  ///
+  /// Creates the state that holds the clock.
+  ///
+  @override
+  State<MovingPhoto> createState() => _MovingPhotoState();
+}
+
+/* *****************************************
+ *
+ * Runs the clock that drives the movement.
+ *
+ */
+class _MovingPhotoState extends State<MovingPhoto>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: _loop,
+  )..repeat();
+
+  /// The loop's length; never zero, so the clock can run.
+  Duration get _loop => widget.length > Duration.zero
+      ? widget.length
+      : const Duration(seconds: 1);
+
+  ///
+  /// Restarts the clock when the clip's length changes.
+  ///
+  @override
+  void didUpdateWidget(MovingPhoto old) {
+    super.didUpdateWidget(old);
+    if (old.length != widget.length) {
+      _clock
+        ..duration = _loop
+        ..repeat();
+    }
+  }
+
+  ///
+  /// Stops the clock.
+  ///
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  ///
+  /// Draws the frame where the effect has it at this moment.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: ColoredBox(
+        color: const Color(PhotoEffect.background),
+        child: LayoutBuilder(
+          builder: (context, box) => AnimatedBuilder(
+            animation: _clock,
+            child: widget.child,
+            builder: (context, child) {
+              final seconds =
+                  _clock.value *
+                  _loop.inMicroseconds /
+                  Duration.microsecondsPerSecond;
+              final m = widget.effect.at(seconds);
+              return Transform(
+                alignment: Alignment.center,
+                transform:
+                    Matrix4.translationValues(
+                        m.dx * box.maxWidth,
+                        m.dy * box.maxHeight,
+                        0,
+                      )
+                      ..rotateZ(m.turn)
+                      ..scaleByDouble(m.scale, m.scale, 1, 1),
+                child: child,
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

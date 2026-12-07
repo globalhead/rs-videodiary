@@ -230,6 +230,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moveDown => 'Move picture down';
 
   @override
+  String get photoEffect => 'Effect';
+
+  @override
+  String get effectNone => 'None';
+
+  @override
+  String get effectWiggle => 'Wiggle';
+
+  @override
+  String get effectShakeLeftRight => 'Shake left–right';
+
+  @override
+  String get effectShakeUpDown => 'Shake up–down';
+
+  @override
+  String get effectBounce => 'Bounce';
+
+  @override
+  String get effectBounceIntoCamera => 'Bounce into camera';
+
+  @override
   String get volume => 'Volume';
 
   @override

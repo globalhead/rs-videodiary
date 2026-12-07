@@ -217,9 +217,11 @@ class FakeVideoEngine implements VideoEngine {
     required double colourShift,
     required double volume,
     ({double left, double top, double width, double height})? crop,
+    String? effect,
   }) async {
     calls.add(
       'adjustClip $quarterTurns $flipped $colourShift $volume'
+      '${effect == null ? '' : ' effect $effect'}'
       '${crop == null ? '' : ' crop ${crop.left.toStringAsFixed(3)} '
                 '${crop.top.toStringAsFixed(3)} '
                 '${crop.width.toStringAsFixed(3)} '
