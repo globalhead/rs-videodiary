@@ -122,11 +122,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final player = _players[_index];
     if (player == null || !_playing) return;
     final v = player.value;
-    final atEnd =
-        v.isCompleted ||
-        (v.duration > Duration.zero &&
-            v.position >= v.duration - const Duration(milliseconds: 40));
-    if (!atEnd) return;
+    // The player says the moment a clip ends; going by its position,
+    // which is only updated every tenth of a second, could cut the end
+    // off or hold the last frame.
+    if (!v.isCompleted) return;
     player.removeListener(_onTick);
     if (_index + 1 < _clips.length) {
       unawaited(_playFrom(_index + 1));

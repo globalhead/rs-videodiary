@@ -113,6 +113,14 @@ class _CutScreenState extends State<CutScreen> {
   /// carries on from there instead of starting over.
   bool _wholePaused = false;
 
+  /// Checks, every frame, how far a preview of the chosen part has
+  /// played, so it stops exactly at the part's end.
+  Timer? _previewWatch;
+
+  /// Whether a check of the player's position is still waiting for an
+  /// answer, so checks don't pile up.
+  bool _checking = false;
+
   /// Kept from one original to the next, the way 1SE carries it. The
   /// length is the chosen step of [Clip.lengths].
   int _lengthStep = 0;
@@ -153,6 +161,7 @@ class _CutScreenState extends State<CutScreen> {
   ///
   @override
   void dispose() {
+    _previewWatch?.cancel();
     _player?.dispose();
     _caption.dispose();
     super.dispose();
@@ -278,17 +287,42 @@ class _CutScreenState extends State<CutScreen> {
     final player = _player;
     if (player == null || _playing == _Playing.nothing) return;
     final value = player.value;
+    // A preview's end is watched by [_watchPreview]; the position here is
+    // only updated every tenth of a second, too late to stop on time.
     final done = switch (_playing) {
-      _Playing.part => value.position >= _start + _length || !value.isPlaying,
+      _Playing.part => !value.isPlaying && !value.isBuffering,
       _ => value.isCompleted || !value.isPlaying,
     };
     if (done) unawaited(_stop());
   }
 
   ///
+  /// Asks the player where it is about once a frame while a preview plays,
+  /// and pauses it on the chosen part's last frame, so the preview is
+  /// exactly as long as the clip will be.
+  ///
+  void _watchPreview(VideoPlayerController player) {
+    _previewWatch?.cancel();
+    // Pausing takes a moment, so stop a little before the end.
+    const early = Duration(milliseconds: 12);
+    final end = _start + _length - early;
+    _previewWatch = Timer.periodic(const Duration(milliseconds: 8), (_) async {
+      if (_checking || _playing != _Playing.part) return;
+      _checking = true;
+      final at = await player.position;
+      _checking = false;
+      if (_playing == _Playing.part && at != null && at >= end) {
+        await _stop();
+      }
+    });
+  }
+
+  ///
   /// Stops playing and shows the first frame of the chosen part.
   ///
   Future<void> _stop() async {
+    _previewWatch?.cancel();
+    _previewWatch = null;
     _playing = _Playing.nothing;
     _wholePaused = false;
     if (mounted) setState(() {});
@@ -310,6 +344,7 @@ class _CutScreenState extends State<CutScreen> {
       _wholePaused = false;
     });
     await player.play();
+    _watchPreview(player);
   }
 
   ///
