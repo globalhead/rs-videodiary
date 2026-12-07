@@ -42,7 +42,7 @@ final class ItemRow extends PickerRow {
 }
 
 /// How many tiles sit side by side in the picker.
-const pickerColumns = 4;
+const pickerColumns = 3;
 
 ///
 /// The picker's rows for [originals], which come newest first: a heading

@@ -498,12 +498,7 @@ class _AddTile extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: AppColors.lavender,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(6),
-          side: const BorderSide(color: AppColors.lavenderBorder),
-        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
           onTap: onTap,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

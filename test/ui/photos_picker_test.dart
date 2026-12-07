@@ -30,7 +30,7 @@ void main() {
   );
 
   group('pickerRows', () {
-    test('a heading per day, rows of four, no date last', () {
+    test('a heading per day, rows of three, no date last', () {
       final rows = pickerRows([
         for (var i = 0; i < 5; i++) video('a$i', DateTime(2026, 12, 4, 20 - i)),
         video('b', DateTime(2026, 12, 3, 9)),
@@ -46,14 +46,14 @@ void main() {
         'ItemRow',
       ]);
       expect((rows[0] as DayHeading).day, const LocalDate(2026, 12, 4));
-      expect((rows[1] as ItemRow).items, hasLength(4));
-      expect((rows[2] as ItemRow).items.single.id, 'a4');
+      expect((rows[1] as ItemRow).items, hasLength(3));
+      expect((rows[2] as ItemRow).items.map((o) => o.id), ['a3', 'a4']);
       expect((rows[5] as DayHeading).day, isNull);
     });
 
     test('a heading has a fixed height, a row is one tile high', () {
       expect(pickerRowExtent(const DayHeading(null), 400), pickerHeadingExtent);
-      expect(pickerRowExtent(const ItemRow([]), 400), 100);
+      expect(pickerRowExtent(const ItemRow([]), 300), 100);
     });
 
     final rows = pickerRows([

@@ -98,8 +98,7 @@ class ClipTile extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         onLongPress: onLongPress,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(6),
+        child: ClipRect(
           child: Stack(
             fit: StackFit.expand,
             children: [

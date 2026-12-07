@@ -62,8 +62,9 @@ class ReorderableClipGrid extends StatefulWidget {
  */
 class _ReorderableClipGridState extends State<ReorderableClipGrid> {
   static const _columns = 3;
-  static const _spacing = 4.0;
-  static const _padding = 12.0;
+  // Like Photos: thin gaps, tiles running to the screen's edges.
+  static const _spacing = 2.0;
+  static const _padding = 0.0;
 
   final _scroll = ScrollController();
   final _gridKey = GlobalKey();
@@ -269,12 +270,7 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
           slivers: [
             if (widget.header != null) SliverToBoxAdapter(child: widget.header),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                _padding,
-                4,
-                _padding,
-                _padding,
-              ),
+              padding: const EdgeInsets.fromLTRB(_padding, 4, _padding, 24),
               sliver: SliverGrid.builder(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: _columns,
@@ -362,7 +358,6 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
           decoration: BoxDecoration(
             color: AppColors.lavender,
             border: Border.all(color: AppColors.violet, width: 2),
-            borderRadius: BorderRadius.circular(6),
           ),
         ),
         child: Semantics(
