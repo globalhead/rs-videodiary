@@ -1,10 +1,10 @@
-# Builds the iPhone app on a GitHub-hosted Mac, and on main uploads it to
-# TestFlight. This is the way to release without a Mac at hand; Xcode
-# Cloud (ios/ci_scripts/) can take over later.
+# Builds the iPhone app on a GitHub-hosted Mac. TestFlight builds come from
+# Xcode Cloud (ios/ci_scripts/), which builds every push to main.
 #
 # Every push builds the app without signing, which also compiles the Swift
-# video engine. On main, or when started by hand, the build is then signed
-# by Apple's cloud signing and uploaded. That needs three repository
+# video engine. Started by hand (Actions, iOS, Run workflow), the build is
+# then signed by Apple's cloud signing and uploaded: a fallback for when
+# Xcode Cloud is down. That needs three repository
 # secrets from an App Store Connect team API key with the Admin role:
 # ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (the whole .p8 file). Without
 # them the upload is skipped. See docs/testflight.md.
@@ -28,7 +28,7 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-      UPLOAD: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
+      UPLOAD: ${{ github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -39,9 +39,11 @@ jobs:
       - run: xcodebuild -version
       - run: flutter pub get
 
-      # Build numbers must grow with every upload; the run number does.
+      # Build numbers must grow with every upload. Xcode Cloud's count was
+      # started at 100 to stay above these builds' numbers, so a build
+      # uploaded from here adds 10000 to the run number to stay above it.
       - name: Build without signing
-        run: flutter build ipa --release --no-codesign --build-number=${{ github.run_number }}
+        run: flutter build ipa --release --no-codesign --build-number=$((10000 + ${{ github.run_number }}))
 
       - name: Sign and upload to TestFlight
         if: env.UPLOAD == 'true' && env.ASC_KEY_ID != ''

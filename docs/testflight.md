@@ -75,14 +75,21 @@ Internal testers need no review. New builds land in the same group.
 - **The upload step was skipped:** the secrets aren't set, or the run wasn't
   on `main`.
 
-## Later, with a Mac: Xcode Cloud
+## Xcode Cloud
+
+TestFlight builds come from Xcode Cloud, which builds every push to
+`main`. GitHub's iOS workflow only compiles; started by hand it still
+uploads, as a fallback, with build numbers from 10001 up.
+
+Setting it up (once, on a Mac):
 
 1. `git pull`, `./scripts/install_git_hooks.sh`, `flutter pub get`,
    `open ios/Runner.xcworkspace`.
 2. **Product → Xcode Cloud → Create Workflow…** for **Runner**. Start
    condition: changes on `main`. Environment: Xcode **Latest Release**.
    Action: Archive for iOS, **TestFlight (Internal Testing Only)**.
-   Post-action: TestFlight Internal Testing with your group.
-3. Then switch off the upload in `.github/workflows/ios.yml`, or every push
-   to `main` uploads twice. Xcode Cloud numbers its builds from 1 again, so
-   bump the version first (`scripts/bump_version.sh`).
+   Post-action: TestFlight Internal Testing with your group. Let Xcode
+   connect to GitHub and grant access to `rs-videodiary`.
+3. Builds already on TestFlight came from GitHub and reached the 30s, and
+   Xcode Cloud starts counting at 1. In App Store Connect, **Xcode Cloud →
+   Settings → Build Number**, set the next build number to **100**.
