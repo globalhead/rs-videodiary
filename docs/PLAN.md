@@ -88,8 +88,11 @@ login, the ads and the branding.
   unchanged cut it keeps from its first edit, so it can still be
   shortened or moved within that. New clips get the same controls.
 - Tapping a clip opens it. Touching and holding a clip and dragging it
-  moves it; letting go without moving opens a menu: edit, sound on/off,
-  post to other movies, delete. Posting lists the other movies, last
+  moves it; letting go without moving opens a menu like Photos': the
+  screen blurs, the clip plays on a loop in a rounded card (with its own
+  sound setting, also when the phone is on silent), and under it a dark
+  menu headed by the clip's date: edit, sound on/off, post to other
+  movies, delete. Posting lists the other movies, last
   worked on first, to tick; each ticked movie gets its own copy.
 - Select mode, like selecting photos in Photos: tap Select, then tap clips
   or swipe across them to tick them; Preview and Render then use only the

@@ -17,6 +17,7 @@ import '../common/title_bar.dart';
 import '../library_scope.dart';
 import '../theme.dart';
 import 'clip_grid.dart';
+import 'clip_menu.dart';
 import 'name_dialog.dart';
 import 'preview_screen.dart';
 import 'render_screen.dart';
@@ -171,66 +172,43 @@ class _MovieScreenState extends State<MovieScreen> {
     final others = controller.moviesRecentFirst
         .where((m) => m.id != movieId)
         .toList();
-    final overlay =
-        Overlay.of(context).context.findRenderObject()! as RenderBox;
-    Widget entry(IconData icon, String label, {Color? color, Widget? end}) =>
-        Row(
-          children: [
-            Icon(icon, size: 22, color: color ?? AppColors.violet),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                label,
-                style: AppText.body.copyWith(
-                  color: color == AppColors.danger ? color : null,
-                ),
-              ),
-            ),
-            ?end,
-          ],
-        );
-    final choice = await showMenu<String>(
-      context: context,
-      position: RelativeRect.fromRect(tile, Offset.zero & overlay.size),
-      color: AppColors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      constraints: const BoxConstraints(minWidth: 230),
-      items: [
-        PopupMenuItem(
-          value: 'edit',
-          child: entry(Icons.edit_outlined, t.editClip),
-        ),
-        PopupMenuItem(
-          value: 'sound',
-          enabled: clip.hasAudio,
-          child: entry(
-            clip.hasAudio && clip.sound ? Icons.volume_up : Icons.volume_off,
-            clip.hasAudio ? t.sound : t.noSoundInClip,
-            color: clip.hasAudio ? null : AppColors.muted,
-            end: clip.hasAudio
-                ? IgnorePointer(
-                    child: Switch(
-                      value: clip.sound,
-                      onChanged: (_) {},
-                      activeTrackColor: AppColors.violet,
-                    ),
-                  )
-                : null,
+    final choice = await showClipMenu(
+      context,
+      clip: clip,
+      videoPath: controller.videoPath(clip),
+      heading: formatDay(clip.date, controller.localeName),
+      groups: [
+        [
+          ClipMenuEntry(
+            icon: Icons.edit_outlined,
+            label: t.editClip,
+            value: 'edit',
           ),
-        ),
+          ClipMenuEntry(
+            icon: clip.hasAudio && clip.sound
+                ? Icons.volume_up
+                : Icons.volume_off,
+            label: clip.hasAudio ? t.sound : t.noSoundInClip,
+            value: clip.hasAudio ? 'sound' : null,
+            on: clip.hasAudio ? clip.sound : null,
+          ),
+        ],
         if (others.isNotEmpty)
-          PopupMenuItem(
-            value: 'post',
-            child: entry(Icons.library_add_outlined, t.postToMovie),
+          [
+            ClipMenuEntry(
+              icon: Icons.library_add_outlined,
+              label: t.postToMovie,
+              value: 'post',
+            ),
+          ],
+        [
+          ClipMenuEntry(
+            icon: Icons.delete_outline,
+            label: t.deleteClip,
+            value: 'delete',
+            danger: true,
           ),
-        PopupMenuItem(
-          value: 'delete',
-          child: entry(
-            Icons.delete_outline,
-            t.deleteClip,
-            color: AppColors.danger,
-          ),
-        ),
+        ],
       ],
     );
     if (!context.mounted) return;
