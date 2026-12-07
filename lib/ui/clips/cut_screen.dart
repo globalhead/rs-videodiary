@@ -526,12 +526,6 @@ class _CutScreenState extends State<CutScreen> {
                           ),
                         ),
                       const SizedBox(height: 24),
-                      _LookControls(
-                        look: _look,
-                        hasSound: hasSound,
-                        onChanged: _setLook,
-                      ),
-                      const SizedBox(height: 24),
                       ClipFields(
                         date: _date,
                         onDate: (d) => setState(() => _date = d),
@@ -543,6 +537,12 @@ class _CutScreenState extends State<CutScreen> {
                         text: _text,
                         movieStyle: _movieStyle,
                         onChanged: (text) => setState(() => _text = text),
+                      ),
+                      const SizedBox(height: 24),
+                      _LookControls(
+                        look: _look,
+                        hasSound: hasSound,
+                        onChanged: _setLook,
                       ),
                     ],
                   ),
