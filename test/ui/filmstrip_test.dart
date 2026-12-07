@@ -3,9 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_videodiary/ui/clips/filmstrip.dart';
 
 void main() {
-  /// Shows a 400 px strip over a 40 s original with a 4 s window at
+  /// Shows a 400 px strip over an [original] with a 4 s window at
   /// [start], and collects the starts it asks for.
-  Future<List<Duration>> pumpStrip(WidgetTester tester, Duration start) async {
+  Future<List<Duration>> pumpStrip(
+    WidgetTester tester,
+    Duration start, {
+    Duration original = const Duration(seconds: 20),
+  }) async {
     final asked = <Duration>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -14,7 +18,7 @@ void main() {
             width: 400,
             child: Filmstrip(
               frames: const [],
-              original: const Duration(seconds: 40),
+              original: original,
               start: start,
               length: const Duration(seconds: 4),
               onStart: asked.add,
@@ -26,41 +30,61 @@ void main() {
     return asked;
   }
 
-  testWidgets('a drag from inside the window moves it by as far as it goes', (
+  testWidgets('the window sits in the middle, whatever the start', (
     tester,
   ) async {
-    // The window covers 100–140 px; the finger lands near its right edge.
-    final asked = await pumpStrip(tester, const Duration(seconds: 10));
-    final strip = tester.getTopLeft(find.byType(Filmstrip));
-    final gesture = await tester.startGesture(strip + const Offset(135, 28));
-    await gesture.moveBy(const Offset(20, 0));
-    await gesture.moveBy(const Offset(30, 0));
-    await gesture.up();
-    // 50 px is 5 s; no step ever centred the window on the finger.
-    expect(asked.last, const Duration(seconds: 15));
-    expect(asked.every((s) => s >= const Duration(seconds: 10)), isTrue);
+    await pumpStrip(tester, const Duration(seconds: 10));
+    final strip = tester.getRect(find.byType(Filmstrip));
+    final window = tester.getRect(
+      find.descendant(
+        of: find.byType(Filmstrip),
+        matching: find.byType(DecoratedBox),
+      ),
+    );
+    expect(window.center.dx, closeTo(strip.center.dx, 0.5));
+    // 4 s of a 20 s original across 400 px.
+    expect(window.width, closeTo(80, 0.5));
   });
 
-  testWidgets('a drag from beside the window moves it without a jump', (
+  testWidgets('dragging left brings later frames under the window', (
     tester,
   ) async {
+    // A 20 s original spans the strip: 20 px a second.
     final asked = await pumpStrip(tester, const Duration(seconds: 10));
     final strip = tester.getTopLeft(find.byType(Filmstrip));
-    final gesture = await tester.startGesture(strip + const Offset(300, 28));
-    await gesture.moveBy(const Offset(-30, 0));
+    final gesture = await tester.startGesture(strip + const Offset(30, 28));
+    await gesture.moveBy(const Offset(-20, 0));
+    await gesture.moveBy(const Offset(-40, 0));
     await gesture.up();
+    // 60 px is 3 s, from wherever the finger landed.
+    expect(asked.last, const Duration(seconds: 13));
+  });
+
+  testWidgets('a long original shows 30 s across the strip', (tester) async {
+    final asked = await pumpStrip(
+      tester,
+      const Duration(seconds: 10),
+      original: const Duration(minutes: 2),
+    );
+    final strip = tester.getTopLeft(find.byType(Filmstrip));
+    final gesture = await tester.startGesture(strip + const Offset(200, 28));
+    await gesture.moveBy(const Offset(40, 0));
+    await gesture.up();
+    // 400 px is 30 s, so 40 px back is 3 s earlier.
     expect(asked.last, const Duration(seconds: 7));
   });
 
-  testWidgets('a tap on the window leaves it; a tap beside it moves it', (
-    tester,
-  ) async {
+  testWidgets('a tap moves nothing', (tester) async {
     final asked = await pumpStrip(tester, const Duration(seconds: 10));
     final strip = tester.getTopLeft(find.byType(Filmstrip));
-    await tester.tapAt(strip + const Offset(105, 28));
+    await tester.tapAt(strip + const Offset(20, 28));
+    await tester.tapAt(strip + const Offset(380, 28));
     expect(asked, isEmpty);
-    await tester.tapAt(strip + const Offset(300, 28));
-    // Centred on 30 s.
-    expect(asked, [const Duration(seconds: 28)]);
+  });
+
+  test('asks for about ten frames per width', () {
+    expect(Filmstrip.framesFor(const Duration(seconds: 8)), 10);
+    expect(Filmstrip.framesFor(const Duration(minutes: 1)), 20);
+    expect(Filmstrip.framesFor(const Duration(hours: 1)), 40);
   });
 }

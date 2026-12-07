@@ -190,7 +190,7 @@ class _CutScreenState extends State<CutScreen> {
         final dir = await controller.folders.freshTemp('strip');
         final strip = await controller.engine.filmstrip(
           _item.media.path,
-          count: 10,
+          count: Filmstrip.framesFor(info.duration),
           dir: dir.path,
         );
         if (!mounted) {

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
@@ -7,10 +8,14 @@ import '../theme.dart';
 
 /* *****************************************
  *
- * A strip of frames from the original with a violet window over the part
- * that becomes the clip. A finger put down anywhere moves the window from
- * where it is, by as far as the finger goes, so it never jumps under the
- * finger. A tap beside the window moves it there.
+ * A strip of frames from the original that slides under a violet window
+ * fixed in the middle; what's under the window becomes the clip. Dragging
+ * moves the video by as far as the finger goes, from wherever the finger
+ * lands. A tap moves nothing.
+ *
+ * A short original spans the strip's width, so its start and end can both
+ * reach the window. A longer one is drawn at [secondsAcross] seconds per
+ * width and slides further.
  *
  */
 class Filmstrip extends StatefulWidget {
@@ -25,6 +30,16 @@ class Filmstrip extends StatefulWidget {
     required this.length,
     required this.onStart,
   });
+
+  /// The most of the original shown across the strip's width at once.
+  static const Duration secondsAcross = Duration(seconds: 30);
+
+  /// How many frames to ask for so a strip of an [original] this long has
+  /// about ten frames per width.
+  static int framesFor(Duration original) {
+    final widths = original.inMicroseconds / secondsAcross.inMicroseconds;
+    return (widths * 10).ceil().clamp(10, 40);
+  }
 
   /// Frame pictures spread evenly over the original.
   final List<String> frames;
@@ -50,14 +65,11 @@ class Filmstrip extends StatefulWidget {
 
 /* *****************************************
  *
- * Where the finger and the window were when a drag began.
+ * Where the finger and the video were when a drag began.
  *
  */
 class _FilmstripState extends State<Filmstrip> {
   static const double _height = 56;
-
-  /// Room either side of a narrow window that still counts as on it.
-  static const double _grabMargin = 16;
 
   /// The finger's position when the drag began.
   double _grabX = 0;
@@ -66,25 +78,27 @@ class _FilmstripState extends State<Filmstrip> {
   Duration _grabStart = Duration.zero;
 
   ///
-  /// Draws the frames and the window, and turns drags and taps into
-  /// start times.
+  /// Draws the sliding frames, a shade either side of the window, and the
+  /// window; turns drags into start times.
   ///
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
-        final total = widget.original.inMicroseconds.clamp(1, 1 << 62);
-        final windowWidth = (width * widget.length.inMicroseconds / total)
-            .clamp(14.0, width);
-        final left = (width * widget.start.inMicroseconds / total).clamp(
-          0.0,
-          width - windowWidth,
+        final across = math.min(
+          widget.original.inMicroseconds,
+          Filmstrip.secondsAcross.inMicroseconds,
         );
-
-        /// The time [dx] points along the strip covers.
-        Duration across(double dx) =>
-            Duration(microseconds: (dx / width * total).round());
+        // Pixels per microsecond of video.
+        final scale = width / math.max(across, 1);
+        final windowWidth = (widget.length.inMicroseconds * scale).clamp(
+          14.0,
+          width,
+        );
+        final windowLeft = (width - windowWidth) / 2;
+        final stripLeft = windowLeft - widget.start.inMicroseconds * scale;
+        final stripWidth = widget.original.inMicroseconds * scale;
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -93,54 +107,76 @@ class _FilmstripState extends State<Filmstrip> {
             _grabX = d.localPosition.dx;
             _grabStart = widget.start;
           },
-          onHorizontalDragUpdate: (d) =>
-              widget.onStart(_grabStart + across(d.localPosition.dx - _grabX)),
-          onTapUp: (d) {
-            final x = d.localPosition.dx;
-            final onWindow =
-                x >= left - _grabMargin &&
-                x <= left + windowWidth + _grabMargin;
-            if (onWindow) return;
-            widget.onStart(across(x) - widget.length ~/ 2);
-          },
+          // The video follows the finger, so dragging left brings later
+          // frames under the window.
+          onHorizontalDragUpdate: (d) => widget.onStart(
+            _grabStart -
+                Duration(
+                  microseconds: ((d.localPosition.dx - _grabX) / scale).round(),
+                ),
+          ),
           child: SizedBox(
             height: _height,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Row(
-                    children: [
-                      for (final f in widget.frames)
-                        Expanded(
-                          child: Image.file(
-                            File(f),
-                            height: _height,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                const ColoredBox(color: AppColors.ink),
-                          ),
-                        ),
-                      if (widget.frames.isEmpty)
-                        const Expanded(child: ColoredBox(color: AppColors.ink)),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  left: left,
-                  width: windowWidth,
-                  top: 0,
-                  bottom: 0,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.violet.withValues(alpha: 0.18),
-                      border: Border.all(color: AppColors.violet, width: 3),
-                      borderRadius: BorderRadius.circular(8),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: ColoredBox(
+                color: AppColors.lavender,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: stripLeft,
+                      width: stripWidth,
+                      top: 0,
+                      bottom: 0,
+                      child: Row(
+                        children: [
+                          for (final f in widget.frames)
+                            Expanded(
+                              child: Image.file(
+                                File(f),
+                                height: _height,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    const ColoredBox(color: AppColors.ink),
+                              ),
+                            ),
+                          if (widget.frames.isEmpty)
+                            const Expanded(
+                              child: ColoredBox(color: AppColors.ink),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
+                    // Shade over what stays out of the clip.
+                    Positioned(
+                      left: 0,
+                      width: windowLeft,
+                      top: 0,
+                      bottom: 0,
+                      child: const ColoredBox(color: Color(0x66FFFFFF)),
+                    ),
+                    Positioned(
+                      left: windowLeft + windowWidth,
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: const ColoredBox(color: Color(0x66FFFFFF)),
+                    ),
+                    Positioned(
+                      left: windowLeft,
+                      width: windowWidth,
+                      top: 0,
+                      bottom: 0,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border.all(color: AppColors.violet, width: 3),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         );
