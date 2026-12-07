@@ -416,6 +416,8 @@ class _MovieScreenState extends State<MovieScreen> {
                       child: PrimaryButton(
                         label: t.render,
                         icon: Icons.movie_creation_outlined,
+                        light: true,
+                        outlined: true,
                         small: true,
                         onPressed: playable
                             ? () => _open(context, render: true)

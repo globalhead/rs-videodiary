@@ -18,6 +18,7 @@ class PrimaryButton extends StatelessWidget {
     this.icon,
     this.dark = false,
     this.light = false,
+    this.outlined = false,
     this.small = false,
   });
 
@@ -31,6 +32,9 @@ class PrimaryButton extends StatelessWidget {
   /// White with dark text instead of violet, for a second button on a
   /// dark screen.
   final bool light;
+
+  /// A violet line about two points thick around the button.
+  final bool outlined;
 
   /// A lower button, for rows of two.
   final bool small;
@@ -57,7 +61,16 @@ class PrimaryButton extends StatelessWidget {
           foregroundColor: foreground,
           disabledBackgroundColor: background.withValues(alpha: 0.35),
           disabledForegroundColor: foreground.withValues(alpha: 0.7),
-          shape: const StadiumBorder(),
+          shape: StadiumBorder(
+            side: outlined
+                ? BorderSide(
+                    color: onPressed == null
+                        ? AppColors.violet.withValues(alpha: 0.35)
+                        : AppColors.violet,
+                    width: 2,
+                  )
+                : BorderSide.none,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           textStyle: AppText.button.copyWith(
             fontFamily: 'Sora',
