@@ -202,7 +202,17 @@ class LibraryController extends ChangeNotifier {
           copies = const [];
         }
         if (copies.isNotEmpty) {
-          final media = copies.first;
+          final copy = copies.first;
+          final still = copy.stillPath;
+          // A Live Photo used as a photo is cut again from its still.
+          final media = clip.source == ClipSource.photo && still != null
+              ? PickedMedia(
+                  path: still,
+                  kind: MediaKind.photo,
+                  takenAt: copy.takenAt,
+                  originalId: copy.originalId,
+                )
+              : copy;
           return EditSource(
             media: media,
             fromOriginal: true,

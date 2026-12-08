@@ -58,8 +58,9 @@ final class LibraryPicker: NSObject, PHPickerViewControllerDelegate {
   }
 
   ///
-  /// Copies one picked item: a video as it is, a Live Photo as its video,
-  /// anything else as a photo. Nil when the item couldn't be read.
+  /// Copies one picked item: a video as it is, a Live Photo as its video
+  /// with its still picture alongside, anything else as a photo. Nil when
+  /// the item couldn't be read.
   ///
   private static func copyPicked(_ result: PHPickerResult, to dir: URL) async -> [String: Any]? {
     let provider = result.itemProvider
@@ -71,7 +72,12 @@ final class LibraryPicker: NSObject, PHPickerViewControllerDelegate {
     if provider.canLoadObject(ofClass: PHLivePhoto.self),
       let url = await copyLiveVideo(provider, to: dir)
     {
-      return item(url, kind: "video", date: await MediaTools.videoDate(url), id: result.assetIdentifier)
+      let still =
+        provider.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+        ? await copyFile(provider, type: UTType.image, to: dir) : nil
+      return item(
+        url, kind: "video", date: await MediaTools.videoDate(url), id: result.assetIdentifier,
+        still: still)
     }
     if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier),
       let url = await copyFile(provider, type: UTType.image, to: dir)
@@ -82,11 +88,14 @@ final class LibraryPicker: NSObject, PHPickerViewControllerDelegate {
   }
 
   ///
-  /// The map the Dart side reads for one item: its path, kind, date, and
-  /// the library's id of the original.
+  /// The map the Dart side reads for one item: its path, kind, date, the
+  /// library's id of the original and, for a Live Photo, its still picture.
   ///
-  private static func item(_ url: URL, kind: String, date: Date?, id: String?) -> [String: Any] {
+  private static func item(
+    _ url: URL, kind: String, date: Date?, id: String?, still: URL? = nil
+  ) -> [String: Any] {
     var map: [String: Any] = ["path": url.path, "kind": kind]
+    if let still { map["stillPath"] = still.path }
     if let date { map["takenAt"] = Int(date.timeIntervalSince1970 * 1000) }
     // The picker reports the library's id even without Photos access.
     if let id { map["originalId"] = id }

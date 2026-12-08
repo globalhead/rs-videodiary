@@ -29,8 +29,11 @@ login, the ads and the branding.
   is cut straight into a movie; to use it in another movie too, it's copied
   there, and the copy is a clip of its own with its own file, date and
   caption.
-- Sources: videos, Live Photos (used as short videos) and still photos from
-  the Photos library, plus recording in the app's own camera.
+- Sources: videos, Live Photos and still photos from the Photos library,
+  plus recording in the app's own camera. A Live Photo is cut as its short
+  video by default; a Video | Photo switch at the top of the cutting screen
+  uses its still picture instead, which can then have a photo effect.
+  Editing such a clip later starts from the still again.
 - The app only reads the originals in Photos. It never changes, moves or
   deletes them, and it keeps no copies of clips in Photos.
 - Several clips can be cut from one original. Each clip remembers which

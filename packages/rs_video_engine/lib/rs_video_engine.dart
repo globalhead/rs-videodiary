@@ -23,6 +23,7 @@ class PickedMedia {
     required this.kind,
     this.takenAt,
     this.originalId,
+    this.stillPath,
   });
 
   ///
@@ -36,6 +37,7 @@ class PickedMedia {
       _ => null,
     },
     originalId: map['originalId'] as String?,
+    stillPath: map['stillPath'] as String?,
   );
 
   final String path;
@@ -46,6 +48,10 @@ class PickedMedia {
 
   /// The Photos library's id for the original. Null for camera recordings.
   final String? originalId;
+
+  /// A Live Photo's still picture, copied alongside its video at [path];
+  /// null for anything else.
+  final String? stillPath;
 }
 
 /* *****************************************

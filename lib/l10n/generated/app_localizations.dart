@@ -410,6 +410,18 @@ abstract class AppLocalizations {
   /// **'Brightness'**
   String get brightness;
 
+  /// No description provided for @liveAsVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get liveAsVideo;
+
+  /// No description provided for @liveAsPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get liveAsPhoto;
+
   /// No description provided for @frameWhole.
   ///
   /// In en, this message translates to:

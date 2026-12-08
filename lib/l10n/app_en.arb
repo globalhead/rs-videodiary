@@ -67,6 +67,8 @@
   "rotate": "Rotate",
   "flip": "Flip",
   "brightness": "Brightness",
+  "liveAsVideo": "Video",
+  "liveAsPhoto": "Photo",
   "frameWhole": "Whole picture",
   "frameFill": "Fill frame",
   "fillHint": "Drag the picture to move it. Pinch, or use the slider, to enlarge it.",

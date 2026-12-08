@@ -140,7 +140,28 @@ class _CutScreenState extends State<CutScreen> {
   ClipText _text = const ClipText();
 
   CutItem get _item => widget.items[_index];
-  bool get _isPhoto => _item.media.kind == MediaKind.photo;
+
+  /// Whether a Live Photo is used as its still picture, not its video.
+  bool _asPhoto = false;
+
+  /// What's being cut: the original as picked, or a Live Photo's still
+  /// picture when [_asPhoto].
+  PickedMedia get _media {
+    final media = _item.media;
+    final still = media.stillPath;
+    if (!_asPhoto || still == null) return media;
+    return PickedMedia(
+      path: still,
+      kind: MediaKind.photo,
+      takenAt: media.takenAt,
+      originalId: media.originalId,
+    );
+  }
+
+  /// Where the clip comes from: a photo when a Live Photo is used as one.
+  ClipSource get _source => _asPhoto ? ClipSource.photo : _item.source;
+
+  bool get _isPhoto => _media.kind == MediaKind.photo;
 
   Duration get _original => _info?.duration ?? Duration.zero;
   Duration get _length => _isPhoto ? _chosen : cutLength(_original, _chosen);
@@ -169,10 +190,24 @@ class _CutScreenState extends State<CutScreen> {
   }
 
   ///
-  /// Prepares the current original: the player and frame strip for a
-  /// video, and the date it was taken, falling back to today.
+  /// Switches a Live Photo between its video and its still picture, keeping
+  /// what's been filled in.
   ///
-  Future<void> _load() async {
+  void _useAsPhoto(bool asPhoto) {
+    if (asPhoto == _asPhoto || _saving) return;
+    unawaited(_stop());
+    setState(() => _asPhoto = asPhoto);
+    unawaited(_load(keepFields: true));
+  }
+
+  ///
+  /// Prepares the current original: the player and frame strip for a
+  /// video, and the date it was taken, falling back to today. With
+  /// [keepFields], when a Live Photo switches between video and photo, the
+  /// date, caption, text and look stay as they were, except that only a
+  /// photo keeps an effect.
+  ///
+  Future<void> _load({bool keepFields = false}) async {
     final controller = LibraryScope.read(context);
     setState(() {
       _loading = true;
@@ -182,9 +217,14 @@ class _CutScreenState extends State<CutScreen> {
       _strip = const [];
       _info = null;
       _aspect = null;
+      if (keepFields) {
+        if (!_asPhoto) _look = _look.copyWith(effect: PhotoEffect.none);
+        return;
+      }
+      _asPhoto = false;
       _caption.clear();
       _look = const ClipLook();
-      _date = switch (_item.media.takenAt) {
+      _date = switch (_media.takenAt) {
         final DateTime t => LocalDate.fromDateTime(t),
         null => controller.today,
       };
@@ -193,13 +233,13 @@ class _CutScreenState extends State<CutScreen> {
     _player = null;
     if (!_isPhoto) {
       try {
-        final info = await controller.engine.inspect(_item.media.path);
-        final player = VideoPlayerController.file(File(_item.media.path));
+        final info = await controller.engine.inspect(_media.path);
+        final player = VideoPlayerController.file(File(_media.path));
         await player.initialize();
         player.addListener(_onTick);
         final dir = await controller.folders.freshTemp('strip');
         final strip = await controller.engine.filmstrip(
-          _item.media.path,
+          _media.path,
           count: Filmstrip.framesFor(info.duration),
           dir: dir.path,
         );
@@ -225,7 +265,7 @@ class _CutScreenState extends State<CutScreen> {
     }
     if (_isPhoto) {
       _startEditing();
-      _readPhotoAspect(_item.media.path);
+      _readPhotoAspect(_media.path);
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -241,7 +281,7 @@ class _CutScreenState extends State<CutScreen> {
       final aspect = image.image.width / image.image.height;
       image.dispose();
       stream.removeListener(listener);
-      if (mounted && _item.media.path == path) {
+      if (mounted && _media.path == path) {
         setState(() => _aspect = aspect);
       }
     }, onError: (_, _) => stream.removeListener(listener));
@@ -432,8 +472,8 @@ class _CutScreenState extends State<CutScreen> {
         );
       } else {
         await controller.cutClip(
-          media: _item.media,
-          source: _item.source,
+          media: _media,
+          source: _source,
           start: _start,
           length: _chosen,
           date: _date,
@@ -497,6 +537,17 @@ class _CutScreenState extends State<CutScreen> {
                 : t.newClip,
             closeIcon: Icons.close,
           ),
+          // A Live Photo can be cut as its short video or as its still
+          // picture, which can then have an effect.
+          if (!editing && _item.media.stillPath != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: ChoiceSegments<bool>(
+                value: _asPhoto,
+                options: {false: t.liveAsVideo, true: t.liveAsPhoto},
+                onChanged: _useAsPhoto,
+              ),
+            ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -618,7 +669,7 @@ class _CutScreenState extends State<CutScreen> {
     width: 0,
     height: 0,
     hasAudio: false,
-    source: _item.source,
+    source: _source,
     addedAt: DateTime(2000),
     caption: _caption.text.trim(),
     text: _text,
@@ -640,7 +691,7 @@ class _CutScreenState extends State<CutScreen> {
       length: _length,
       child: _isPhoto
           ? Image.file(
-              File(_item.media.path),
+              File(_media.path),
               fit: BoxFit.contain,
               errorBuilder: (_, _, _) => const SizedBox.expand(),
             )

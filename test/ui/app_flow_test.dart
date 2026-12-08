@@ -15,6 +15,7 @@ import 'package:rs_videodiary/ui/clips/cut_screen.dart';
 import 'package:rs_videodiary/ui/clips/framing.dart';
 import 'package:rs_videodiary/ui/movie/movie_screen.dart';
 
+import '../fake_video_player.dart';
 import '../helpers.dart';
 
 ///
@@ -467,6 +468,63 @@ void main() {
     await tester.tap(find.text('Skip'));
     await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);
     expect(t.controller.movieById('m')!.clipIds, hasLength(1));
+  });
+
+  testWidgets('a Live Photo can be cut as its still, with an effect', (
+    tester,
+  ) async {
+    FakeVideoPlayer.install();
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        movies: [Movie(id: 'm', name: 'Year', createdAt: DateTime(2026))],
+      ),
+      files: true,
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const CutScreen(
+            items: [
+              CutItem(
+                PickedMedia(
+                  path: '/nowhere/live.mov',
+                  kind: MediaKind.video,
+                  stillPath: '/nowhere/live.jpg',
+                ),
+                ClipSource.video,
+              ),
+            ],
+            movieId: 'm',
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () => find.text('Photo').evaluate().isNotEmpty);
+    // As a video it has no effects; as a photo it does.
+    await waitFor(tester, () => find.text('Save clip').evaluate().isNotEmpty);
+    expect(find.text('Bounce'), findsNothing);
+    await tester.tap(find.text('Photo'));
+    await waitFor(tester, () => find.text('Save clip').evaluate().isNotEmpty);
+    final list = find
+        .descendant(
+          of: find.byType(CutScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(find.text('Bounce'), 200, scrollable: list);
+    await tester.ensureVisible(find.text('Bounce'));
+    await tester.pump();
+    await tester.tap(find.text('Bounce'));
+    await tester.pump();
+    await tester.tap(find.text('Save clip'));
+    await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);
+    final clip = t.controller.clipById(
+      t.controller.movieById('m')!.clipIds.single,
+    )!;
+    expect(clip.source, ClipSource.photo);
+    expect(clip.look.effect, PhotoEffect.bounce);
   });
 
   testWidgets('deleting a clip asks first', (tester) async {

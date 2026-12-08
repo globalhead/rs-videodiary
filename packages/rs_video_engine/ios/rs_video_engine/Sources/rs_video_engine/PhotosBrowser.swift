@@ -143,22 +143,49 @@ enum PhotosBrowser {
 
   ///
   /// Copies one item's file: the edited version when there is one,
-  /// otherwise the original. Nil when it can't be read.
+  /// otherwise the original. A Live Photo is copied as its video, with its
+  /// still picture alongside as `stillPath`. Nil when it can't be read.
   ///
   private static func copy(_ asset: PHAsset, to dir: URL) async -> [String: Any]? {
     let isVideo = asset.mediaType == .video
     let isLive = !isVideo && asset.mediaSubtypes.contains(.photoLive)
+    let resources = PHAssetResource.assetResources(for: asset)
     let wanted: [PHAssetResourceType] =
       isVideo
       ? [.fullSizeVideo, .video]
       : isLive ? [.fullSizePairedVideo, .pairedVideo] : [.fullSizePhoto, .photo]
-    let resources = PHAssetResource.assetResources(for: asset)
+    guard
+      let path = await write(
+        resources, wanted, fallback: isVideo || isLive ? "mov" : "jpg", to: dir)
+    else { return nil }
+    var map: [String: Any] = [
+      "path": path,
+      "kind": isVideo || isLive ? "video" : "photo",
+      "originalId": asset.localIdentifier,
+    ]
+    if isLive,
+      let still = await write(resources, [.fullSizePhoto, .photo], fallback: "jpg", to: dir)
+    {
+      map["stillPath"] = still
+    }
+    if let date = asset.creationDate { map["takenAt"] = milliseconds(date) }
+    return map
+  }
+
+  ///
+  /// Writes the first of [resources] whose type is in [wanted], in that
+  /// order, into [dir]. Returns its path, or nil when there's none or it
+  /// can't be written.
+  ///
+  private static func write(
+    _ resources: [PHAssetResource], _ wanted: [PHAssetResourceType],
+    fallback: String, to dir: URL
+  ) async -> String? {
     guard
       let resource = wanted.lazy.compactMap({ type in resources.first { $0.type == type } })
         .first
     else { return nil }
     let ext = (resource.originalFilename as NSString).pathExtension
-    let fallback = isVideo || isLive ? "mov" : "jpg"
     let target = dir.appendingPathComponent(
       UUID().uuidString + "." + (ext.isEmpty ? fallback : ext))
     let options = PHAssetResourceRequestOptions()
@@ -168,14 +195,7 @@ enum PhotosBrowser {
         for: resource, toFile: target, options: options
       ) { error in continuation.resume(returning: error == nil) }
     }
-    guard written else { return nil }
-    var map: [String: Any] = [
-      "path": target.path,
-      "kind": isVideo || isLive ? "video" : "photo",
-      "originalId": asset.localIdentifier,
-    ]
-    if let date = asset.creationDate { map["takenAt"] = milliseconds(date) }
-    return map
+    return written ? target.path : nil
   }
 
   ///

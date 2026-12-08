@@ -207,6 +207,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get brightness => 'Helligkeit';
 
   @override
+  String get liveAsVideo => 'Video';
+
+  @override
+  String get liveAsPhoto => 'Foto';
+
+  @override
   String get frameWhole => 'Ganzes Bild';
 
   @override
