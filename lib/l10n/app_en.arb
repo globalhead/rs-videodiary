@@ -107,6 +107,7 @@
   "effectBounceIntoCamera": "Bounce into camera",
   "volume": "Volume",
   "reset": "Reset",
+  "toolText": "Text",
   "textStyle": "Text style",
   "sameAsMovie": "Use the movie's",
   "gettingOriginal": "Getting the original…",

@@ -632,6 +632,12 @@ abstract class AppLocalizations {
   /// **'Reset'**
   String get reset;
 
+  /// No description provided for @toolText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get toolText;
+
   /// No description provided for @textStyle.
   ///
   /// In en, this message translates to:

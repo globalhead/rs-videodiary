@@ -119,6 +119,14 @@ login, the ads and the branding.
   again from Photos; when the original is gone, from its base, the
   unchanged cut it keeps from its first edit, so it can still be
   shortened or moved within that. New clips get the same controls.
+- The cutting screen keeps the clip in view while it's changed: the
+  picture fills the top, a video's frame strip sits under it, then a row
+  of tools (Length, which shows the seconds, Text, Text style, Picture,
+  Brightness, Volume, Effect) above Skip and Save. Tapping a tool opens
+  its controls in a card at the bottom with Cancel (puts back what the
+  tool changed) and Done. A tool that has changed something is violet;
+  Volume without sound and Effect for a video are greyed out. While the
+  keyboard is up the frame strip steps aside.
 - Tapping a clip opens it. Touching and holding a clip and dragging it
   moves it; letting go without moving opens a menu like Photos': the
   screen blurs, the clip plays on a loop in a rounded card (with its own

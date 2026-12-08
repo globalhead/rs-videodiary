@@ -27,6 +27,17 @@ import '../helpers.dart';
 /// and the movie's settings.
 ///
 ///
+/// Scrolls the cutting screen's row of tools until [name] shows.
+///
+Future<void> showTool(WidgetTester tester, String name) async {
+  final row = find.byWidgetPredicate(
+    (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+  );
+  await tester.scrollUntilVisible(find.text(name), 80, scrollable: row);
+  await tester.pump();
+}
+
+///
 /// Records the haptics the app asks the phone for, by type.
 ///
 List<String> recordHaptics(WidgetTester tester) {
@@ -550,60 +561,48 @@ void main() {
     expect(find.byType(CutScreen), findsOneWidget);
     expect(find.text('Save changes'), findsOneWidget);
     expect(find.text('2 s'), findsOneWidget);
-    expect(find.text('Snow'), findsOneWidget);
     expect(t.engine.calls, contains('stillFrame'));
 
-    final list = find
-        .descendant(
-          of: find.byType(CutScreen),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    await tester.scrollUntilVisible(find.text('Inter'), 200, scrollable: list);
-    // Brought fully into view, not just its top edge.
-    await tester.ensureVisible(find.text('Inter'));
-    await tester.pump();
-    await tester.tap(find.text('Inter'));
-    await tester.pump();
-    expect(find.text("Use the movie's"), findsOneWidget);
+    // Each control opens from the tools under the picture, which stays in
+    // view; Done keeps the change and Cancel puts it back.
+    Future<void> tap(String text) async {
+      await tester.ensureVisible(find.text(text).last);
+      await tester.pump();
+      await tester.tap(find.text(text).last);
+      await tester.pump();
+    }
 
-    // The caption's style comes before the picture's controls: where
-    // Inter is in the whole list, counting what's been scrolled.
-    double inList(String text) =>
-        tester.getTopLeft(find.text(text)).dy +
-        tester.state<ScrollableState>(list).position.pixels;
-    final inter = inList('Inter');
-    await tester.scrollUntilVisible(find.text('Rotate'), 200, scrollable: list);
-    await tester.ensureVisible(find.text('Rotate'));
+    Future<void> done() async {
+      await tester.tap(find.byTooltip('Done'));
+      await tester.pump();
+    }
+
+    expect(find.byType(FramedPicture), findsOneWidget);
+    await tap('Text');
+    expect(find.text('Snow'), findsOneWidget);
+    expect(find.byType(FramedPicture), findsOneWidget);
+    await done();
+    await tap('Text style');
+    await tap('Inter');
+    expect(find.text("Use the movie's"), findsOneWidget);
+    await done();
+    // Flipping and then cancelling leaves the picture as it was.
+    await tap('Picture');
+    await tap('Flip');
+    await tester.tap(find.byTooltip('Cancel'));
     await tester.pump();
-    expect(inter, lessThan(inList('Rotate')));
-    await tester.tap(find.text('Rotate'));
-    await tester.pump();
+    await tap('Picture');
     // Turned on its side, the picture is tall; filled, it can be dragged
     // up to show its lower part.
-    await tester.scrollUntilVisible(
-      find.text('Fill frame'),
-      200,
-      scrollable: list,
-    );
-    await tester.ensureVisible(find.text('Fill frame'));
-    await tester.pump();
-    await tester.tap(find.text('Fill frame'));
-    await tester.pump();
+    await tap('Rotate');
+    await tap('Fill frame');
     expect(find.text('Enlarge'), findsOneWidget);
+    await done();
     // A photo can be given an effect.
-    await tester.scrollUntilVisible(find.text('Bounce'), 200, scrollable: list);
-    await tester.ensureVisible(find.text('Bounce'));
-    await tester.pump();
-    await tester.tap(find.text('Bounce'));
-    await tester.pump();
-    await tester.scrollUntilVisible(
-      find.byType(FramingGestures),
-      -200,
-      scrollable: list,
-    );
-    await tester.ensureVisible(find.byType(FramingGestures));
-    await tester.pump();
+    await showTool(tester, 'Effect');
+    await tap('Effect');
+    await tap('Bounce');
+    await done();
     await tester.drag(find.byType(FramingGestures), const Offset(0, -40));
     await tester.pump();
     final haptics = recordHaptics(tester);
@@ -611,6 +610,7 @@ void main() {
     await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);
     final edited = t.controller.clipById('p')!;
     expect(edited.look.quarterTurns, 1);
+    expect(edited.look.flipped, isFalse);
     expect(edited.look.fill, isTrue);
     expect(edited.look.panY, greaterThan(0));
     expect(t.engine.calls.any((c) => c.contains(' crop ')), isTrue);
@@ -703,19 +703,20 @@ void main() {
     await waitFor(tester, () => find.text('Photo').evaluate().isNotEmpty);
     // As a video it has no effects; as a photo it does.
     await waitFor(tester, () => find.text('Save clip').evaluate().isNotEmpty);
-    expect(find.text('Bounce'), findsNothing);
+    // The Effect tool is greyed out for a video.
+    Finder effectTool() =>
+        find.ancestor(of: find.text('Effect'), matching: find.byType(InkWell));
+    await showTool(tester, 'Effect');
+    expect(tester.widget<InkWell>(effectTool()).onTap, isNull);
     await tester.tap(find.text('Photo'));
     await waitFor(tester, () => find.text('Save clip').evaluate().isNotEmpty);
-    final list = find
-        .descendant(
-          of: find.byType(CutScreen),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    await tester.scrollUntilVisible(find.text('Bounce'), 200, scrollable: list);
-    await tester.ensureVisible(find.text('Bounce'));
+    await showTool(tester, 'Effect');
+    expect(tester.widget<InkWell>(effectTool()).onTap, isNotNull);
+    await tester.tap(find.text('Effect'));
     await tester.pump();
     await tester.tap(find.text('Bounce'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Done'));
     await tester.pump();
     await tester.tap(find.text('Save clip'));
     await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);

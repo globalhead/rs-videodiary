@@ -326,6 +326,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reset => 'Reset';
 
   @override
+  String get toolText => 'Text';
+
+  @override
   String get textStyle => 'Text style';
 
   @override

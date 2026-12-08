@@ -94,6 +94,7 @@
   "effectBounceIntoCamera": "Auf die Kamera zu hüpfen",
   "volume": "Lautstärke",
   "reset": "Zurücksetzen",
+  "toolText": "Text",
   "textStyle": "Textstil",
   "sameAsMovie": "Wie im Film",
   "gettingOriginal": "Original wird geholt …",

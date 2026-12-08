@@ -141,6 +141,20 @@ class _CutScreenState extends State<CutScreen> {
   /// next.
   ClipText _text = const ClipText();
 
+  /// The tool whose controls are open, if any.
+  _Tool? _tool;
+
+  /// Everything as it was when the open tool was opened, for Cancel.
+  ({
+    int lengthStep,
+    Duration start,
+    LocalDate date,
+    String caption,
+    ClipLook look,
+    ClipText text,
+  })?
+  _before;
+
   CutItem get _item => widget.items[_index];
 
   /// Whether a Live Photo is used as its still picture, not its video.
@@ -516,7 +530,10 @@ class _CutScreenState extends State<CutScreen> {
   ///
   Future<void> _next() async {
     if (_index + 1 < widget.items.length) {
-      setState(() => _index++);
+      setState(() {
+        _index++;
+        _tool = null;
+      });
       await _load();
     } else if (mounted) {
       Navigator.of(context).pop();
@@ -542,7 +559,6 @@ class _CutScreenState extends State<CutScreen> {
     final many = widget.items.length > 1;
     final last = _index == widget.items.length - 1;
     final editing = widget.editing != null;
-    final source = widget.source;
     final hasSound = !_isPhoto && (_info?.hasAudio ?? false);
     return Scaffold(
       body: Column(
@@ -571,104 +587,348 @@ class _CutScreenState extends State<CutScreen> {
             ),
           ),
           Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                    children: [
-                      _picture(t),
-                      const SizedBox(height: 16),
-                      if (source != null && !_isPhoto && !source.fromOriginal)
-                        _Note(t.editFromBase),
-                      if (source != null && !source.startKnown)
-                        _Note(t.editStartUnknown),
-                      if (!_isPhoto) ..._videoControls(t),
-                      _lengthRow(t),
-                      if (!_isPhoto && _original < _chosen)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            t.shorterOriginal(formatPosition(_original)),
-                            style: AppText.small,
-                          ),
-                        ),
-                      const SizedBox(height: 24),
-                      ClipFields(
-                        date: _date,
-                        onDate: (d) => setState(() => _date = d),
-                        caption: _caption,
-                        onCaptionChanged: (_) => setState(() {}),
-                      ),
-                      const SizedBox(height: 8),
-                      _TextControls(
-                        text: _text,
-                        movieStyle: _movieStyle,
-                        onChanged: (text) => setState(() => _text = text),
-                      ),
-                      const SizedBox(height: 24),
-                      _LookControls(
-                        look: _look,
-                        hasSound: hasSound,
-                        isPhoto: _isPhoto,
-                        onChanged: _setLook,
-                      ),
-                    ],
-                  ),
-          ),
-          SafeArea(
-            top: false,
-            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: _saving
-                ? SizedBox(
-                    height: 64,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const SizedBox.square(
-                          dimension: 22,
-                          child: CircularProgressIndicator(strokeWidth: 3),
-                        ),
-                        const SizedBox(width: 14),
-                        Text(t.cutting, style: AppText.body),
-                      ],
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // While typing, the keyboard takes room: the frame strip
+                // steps aside so the picture stays in view.
+                final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+                return Column(
+                  children: [
+                    Expanded(
+                      child: _loading
+                          ? const Center(child: CircularProgressIndicator())
+                          : Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                              child: _picture(t),
+                            ),
                     ),
-                  )
-                : Row(
-                    children: [
-                      // With several originals, any of them can be left
-                      // out: on to the next, or done after the last.
-                      // Skip only applies with several originals; otherwise
-                      // it's greyed out.
-                      Expanded(
-                        flex: 2,
-                        child: PrimaryButton(
-                          label: t.skip,
-                          icon: Icons.skip_next,
-                          light: true,
-                          outlined: true,
-                          small: true,
-                          onPressed: many && !editing ? _next : null,
+                    if (!_loading && !_isPhoto && !typing)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: _videoControls(t),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 3,
-                        child: PrimaryButton(
-                          label: editing
-                              ? t.saveChanges
-                              : many && !last
-                              ? t.saveAndNext
-                              : t.saveClip,
-                          icon: editing ? Icons.check : Icons.content_cut,
-                          small: true,
-                          onPressed: _loading ? null : _save,
-                        ),
-                      ),
+                    if (_tool case final tool?)
+                      _panel(t, tool, hasSound, box.maxHeight * 0.6)
+                    else ...[
+                      _toolRow(t, hasSound),
+                      _saveButtons(t, many: many, last: last, editing: editing),
                     ],
-                  ),
+                  ],
+                );
+              },
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  ///
+  /// Skip and the save button, or what's being cut while it's saving.
+  ///
+  Widget _saveButtons(
+    AppLocalizations t, {
+    required bool many,
+    required bool last,
+    required bool editing,
+  }) {
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      child: _saving
+          ? SizedBox(
+              height: 64,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(strokeWidth: 3),
+                  ),
+                  const SizedBox(width: 14),
+                  Text(t.cutting, style: AppText.body),
+                ],
+              ),
+            )
+          : Row(
+              children: [
+                // With several originals, any of them can be left out: on
+                // to the next, or done after the last. Skip only applies
+                // with several originals; otherwise it's greyed out.
+                Expanded(
+                  flex: 2,
+                  child: PrimaryButton(
+                    label: t.skip,
+                    icon: Icons.skip_next,
+                    light: true,
+                    outlined: true,
+                    small: true,
+                    onPressed: many && !editing ? _next : null,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 3,
+                  child: PrimaryButton(
+                    label: editing
+                        ? t.saveChanges
+                        : many && !last
+                        ? t.saveAndNext
+                        : t.saveClip,
+                    icon: editing ? Icons.check : Icons.content_cut,
+                    small: true,
+                    onPressed: _loading ? null : _save,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  ///
+  /// The row of tools under the picture. Each opens its own controls; a
+  /// tool that has changed something is drawn in violet. Volume without
+  /// sound and effects for a video are greyed out.
+  ///
+  Widget _toolRow(AppLocalizations t, bool hasSound) {
+    final locale = LibraryScope.of(context).localeName;
+    _ToolTab tab(
+      _Tool tool,
+      String label, {
+      IconData? icon,
+      String? value,
+      bool changed = false,
+      bool enabled = true,
+    }) => _ToolTab(
+      label: label,
+      icon: icon,
+      value: value,
+      changed: changed,
+      onTap: enabled && !_loading && !_saving ? () => _openTool(tool) : null,
+    );
+    return SizedBox(
+      height: 92,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+        children: [
+          tab(
+            _Tool.length,
+            t.length,
+            value: t.clipLength(formatSeconds(_chosen, locale)),
+          ),
+          tab(
+            _Tool.text,
+            t.toolText,
+            icon: Icons.short_text,
+            changed: _caption.text.trim().isNotEmpty,
+          ),
+          tab(
+            _Tool.style,
+            t.textStyle,
+            icon: Icons.text_fields,
+            changed: !_text.followsMovie,
+          ),
+          tab(
+            _Tool.picture,
+            t.picture,
+            icon: Icons.crop_rotate,
+            changed: _look.quarterTurns != 0 || _look.flipped || _look.fill,
+          ),
+          tab(
+            _Tool.brightness,
+            t.brightness,
+            icon: Icons.brightness_6_outlined,
+            changed: _look.brightness != 0,
+          ),
+          tab(
+            _Tool.volume,
+            t.volume,
+            icon: hasSound && _look.volume > 0
+                ? Icons.volume_up
+                : Icons.volume_off,
+            changed: hasSound && _look.volume != 1,
+            enabled: hasSound,
+          ),
+          tab(
+            _Tool.effect,
+            t.photoEffect,
+            icon: Icons.auto_awesome_outlined,
+            changed: _look.effect != PhotoEffect.none,
+            enabled: _isPhoto,
+          ),
+        ],
+      ),
+    );
+  }
+
+  ///
+  /// Opens [tool]'s controls, remembering everything as it is so Cancel
+  /// can put it back.
+  ///
+  void _openTool(_Tool tool) {
+    setState(() {
+      _tool = tool;
+      _before = (
+        lengthStep: _lengthStep,
+        start: _start,
+        date: _date,
+        caption: _caption.text,
+        look: _look,
+        text: _text,
+      );
+    });
+  }
+
+  ///
+  /// Closes the open tool, keeping its changes.
+  ///
+  void _closeTool() {
+    FocusScope.of(context).unfocus();
+    setState(() => _tool = null);
+  }
+
+  ///
+  /// Closes the open tool and puts back what it changed.
+  ///
+  void _cancelTool() {
+    final before = _before;
+    _closeTool();
+    if (before == null) return;
+    setState(() {
+      _lengthStep = before.lengthStep;
+      _date = before.date;
+      _caption.text = before.caption;
+      _text = before.text;
+    });
+    _setLook(before.look);
+    _setStart(before.start);
+  }
+
+  ///
+  /// The open tool's controls in a card at the bottom, at most
+  /// [maxHeight] tall, with Cancel on the left and Done on the right.
+  ///
+  Widget _panel(
+    AppLocalizations t,
+    _Tool tool,
+    bool hasSound,
+    double maxHeight,
+  ) {
+    final (title, controls) = switch (tool) {
+      _Tool.length => (t.length, _lengthControls(t)),
+      _Tool.text => (
+        t.toolText,
+        ClipFields(
+          date: _date,
+          onDate: (d) => setState(() => _date = d),
+          caption: _caption,
+          onCaptionChanged: (_) => setState(() {}),
+        ),
+      ),
+      _Tool.style => (
+        t.textStyle,
+        _TextControls(
+          text: _text,
+          movieStyle: _movieStyle,
+          onChanged: (text) => setState(() => _text = text),
+        ),
+      ),
+      _ => (
+        switch (tool) {
+          _Tool.picture => t.picture,
+          _Tool.brightness => t.brightness,
+          _Tool.volume => t.volume,
+          _ => t.photoEffect,
+        },
+        _LookControls(
+          part: tool,
+          look: _look,
+          hasSound: hasSound,
+          isPhoto: _isPhoto,
+          onChanged: _setLook,
+        ),
+      ),
+    };
+    return Container(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      decoration: const BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 16)],
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                children: [
+                  CircleIconButton(
+                    icon: Icons.close,
+                    tooltip: t.cancel,
+                    onPressed: _cancelTool,
+                  ),
+                  Expanded(
+                    child: Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: AppText.title,
+                    ),
+                  ),
+                  IconButton.filled(
+                    onPressed: _closeTool,
+                    tooltip: t.done,
+                    icon: const Icon(Icons.check, size: 22),
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size(44, 44),
+                      backgroundColor: AppColors.violet,
+                      foregroundColor: AppColors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                child: controls,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  ///
+  /// The length stepper with the notes about where the cut comes from.
+  ///
+  Widget _lengthControls(AppLocalizations t) {
+    final source = widget.source;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (source != null && !_isPhoto && !source.fromOriginal)
+          _Note(t.editFromBase),
+        if (source != null && !source.startKnown) _Note(t.editStartUnknown),
+        _lengthRow(t),
+        if (!_isPhoto && _original < _chosen)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              t.shorterOriginal(formatPosition(_original)),
+              style: AppText.small,
+            ),
+          ),
+      ],
     );
   }
 
@@ -721,67 +981,61 @@ class _CutScreenState extends State<CutScreen> {
           ? const SizedBox.expand()
           : VideoPlayer(player),
     );
-    // A portrait frame is kept to half the screen's height, so the
-    // controls stay in reach below it.
+    // As large as the room above the tools allows.
     return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height / 2,
-        ),
-        child: AspectRatio(
-          aspectRatio: _movieStyle.orientation.aspect,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: ColoredBox(
-              color: AppColors.screen,
-              child: FramingGestures(
-                look: _look,
-                aspect: aspect,
-                onChanged: _setLook,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    picture,
-                    IgnorePointer(
-                      child: CaptionOverlay(
-                        clip: _draft(),
-                        style: _movieStyle,
-                        localeName: LibraryScope.of(context).localeName,
+      child: AspectRatio(
+        aspectRatio: _movieStyle.orientation.aspect,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: ColoredBox(
+            color: AppColors.screen,
+            child: FramingGestures(
+              look: _look,
+              aspect: aspect,
+              onChanged: _setLook,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  picture,
+                  IgnorePointer(
+                    child: CaptionOverlay(
+                      clip: _draft(),
+                      style: _movieStyle,
+                      localeName: LibraryScope.of(context).localeName,
+                    ),
+                  ),
+                  if (player != null && _playing == _Playing.whole)
+                    Semantics(
+                      button: true,
+                      label: t.pauseClip,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _pauseWhole,
+                      ),
+                    )
+                  else if (player != null && _playing == _Playing.nothing)
+                    Center(
+                      child: _PlayArrow(
+                        tooltip: t.playVideo,
+                        onTap: _playWhole,
                       ),
                     ),
-                    if (player != null && _playing == _Playing.whole)
-                      Semantics(
-                        button: true,
-                        label: t.pauseClip,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _pauseWhole,
-                        ),
-                      )
-                    else if (player != null && _playing == _Playing.nothing)
-                      Center(
-                        child: _PlayArrow(
-                          tooltip: t.playVideo,
-                          onTap: _playWhole,
+                  if (player != null &&
+                      (_playing == _Playing.whole || _wholePaused))
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: VideoProgressIndicator(
+                        player,
+                        allowScrubbing: false,
+                        padding: const EdgeInsets.only(top: 8),
+                        colors: const VideoProgressColors(
+                          playedColor: AppColors.violet,
                         ),
                       ),
-                    if (player != null &&
-                        (_playing == _Playing.whole || _wholePaused))
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: VideoProgressIndicator(
-                          player,
-                          allowScrubbing: false,
-                          padding: const EdgeInsets.only(top: 8),
-                          colors: const VideoProgressColors(
-                            playedColor: AppColors.violet,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -834,7 +1088,7 @@ class _CutScreenState extends State<CutScreen> {
     ),
     const SizedBox(height: 4),
     Text(t.dragToChoose, style: AppText.small),
-    const SizedBox(height: 16),
+    const SizedBox(height: 4),
   ];
 
   ///
@@ -843,7 +1097,7 @@ class _CutScreenState extends State<CutScreen> {
   Widget _lengthRow(AppLocalizations t) {
     return Row(
       children: [
-        Expanded(child: Text(t.length, style: AppText.title)),
+        const Spacer(),
         CircleIconButton(
           icon: Icons.remove,
           tooltip: t.shorter,
@@ -866,7 +1120,101 @@ class _CutScreenState extends State<CutScreen> {
               ? () => _changeLength(1)
               : null,
         ),
+        const Spacer(),
       ],
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * The tools under the picture, each with its own controls.
+ *
+ */
+enum _Tool { length, text, style, picture, brightness, volume, effect }
+
+/* *****************************************
+ *
+ * One tool under the picture: a rounded square with an icon, or with
+ * [value] such as the length, and its name under it. Violet when it has
+ * changed something; greyed out when [onTap] is null.
+ *
+ */
+class _ToolTab extends StatelessWidget {
+  ///
+  /// Creates the tool button.
+  ///
+  const _ToolTab({
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.value,
+    this.changed = false,
+  });
+
+  final String label;
+  final IconData? icon;
+  final String? value;
+  final bool changed;
+  final VoidCallback? onTap;
+
+  ///
+  /// Draws the square and the name.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final colour = !enabled
+        ? AppColors.muted.withValues(alpha: 0.45)
+        : changed
+        ? AppColors.white
+        : AppColors.violet;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: value == null ? label : '$label, $value',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          width: 78,
+          child: Column(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: changed && enabled
+                      ? AppColors.violet
+                      : AppColors.lavender,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: value != null
+                    ? Text(
+                        value!,
+                        style: AppText.smallStrong.copyWith(
+                          color: colour,
+                          fontSize: 17,
+                        ),
+                      )
+                    : Icon(icon, color: colour, size: 24),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.small.copyWith(
+                  color: enabled ? AppColors.ink : AppColors.muted,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1008,12 +1356,15 @@ class _LookControls extends StatelessWidget {
   /// Creates the controls for [look].
   ///
   const _LookControls({
+    required this.part,
     required this.look,
     required this.hasSound,
     required this.isPhoto,
     required this.onChanged,
   });
 
+  /// Which tool's controls to show: picture, brightness, volume or effect.
+  final _Tool part;
   final ClipLook look;
   final bool hasSound;
 
@@ -1022,124 +1373,131 @@ class _LookControls extends StatelessWidget {
   final ValueChanged<ClipLook> onChanged;
 
   ///
-  /// Draws the rotate and flip buttons, the choice between the whole
-  /// picture and filling the frame (with its enlarge slider), and the
-  /// brightness and volume sliders.
+  /// Draws [part]'s controls: the rotate and flip buttons with the choice
+  /// between the whole picture and filling the frame (and its enlarge
+  /// slider), or the brightness or volume slider, or the effects.
   ///
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(t.picture, style: AppText.title),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _ToolButton(
-                icon: Icons.rotate_right,
-                label: t.rotate,
-                onPressed: () => onChanged(
-                  look.copyWith(quarterTurns: look.quarterTurns + 1),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _ToolButton(
-                icon: Icons.flip,
-                label: t.flip,
-                active: look.flipped,
-                onPressed: () =>
-                    onChanged(look.copyWith(flipped: !look.flipped)),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ChoiceSegments<bool>(
-          value: look.fill,
-          options: {false: t.frameWhole, true: t.frameFill},
-          onChanged: (fill) => onChanged(
-            fill
-                ? look.copyWith(fill: true)
-                : look.copyWith(fill: false, zoom: 1, panX: 0, panY: 0),
-          ),
-        ),
-        const SizedBox(height: 8),
-        // Enlarging only applies when the picture fills the frame; with the
-        // whole picture it's greyed out.
-        if (look.fill) Text(t.fillHint, style: AppText.small),
-        _SliderRow(
-          icon: Icons.zoom_in,
-          label: t.enlarge,
-          value: look.zoom,
-          min: 1,
-          max: ClipLook.maxZoom,
-          shown: '${look.zoom.toStringAsFixed(1)}×',
-          onChanged: look.fill
-              ? (v) => onChanged(look.copyWith(zoom: v))
-              : null,
-          onReset: look.zoom == 1 && look.panX == 0 && look.panY == 0
-              ? null
-              : () => onChanged(look.copyWith(zoom: 1, panX: 0, panY: 0)),
-        ),
-        _SliderRow(
-          icon: Icons.brightness_6_outlined,
-          label: t.brightness,
-          value: look.brightness,
-          min: -1,
-          max: 1,
-          shown:
-              '${look.brightness > 0 ? '+' : ''}${(look.brightness * 100).round()}',
-          onChanged: (v) => onChanged(look.copyWith(brightness: v)),
-          onReset: look.brightness == 0
-              ? null
-              : () => onChanged(look.copyWith(brightness: 0)),
-        ),
-        // Greyed out for a clip without sound.
-        _SliderRow(
-          icon: look.volume == 0 || !hasSound
-              ? Icons.volume_off
-              : Icons.volume_up,
-          label: t.volume,
-          value: look.volume,
-          min: 0,
-          max: 1,
-          shown: '${(look.volume * 100).round()}%',
-          onChanged: hasSound
-              ? (v) => onChanged(look.copyWith(volume: v))
-              : null,
-          onReset: look.volume == 1
-              ? null
-              : () => onChanged(look.copyWith(volume: 1)),
-        ),
-        // Effects are for photos; a video shows them greyed out.
-        const SizedBox(height: 16),
-        Text(
-          t.photoEffect,
-          style: AppText.body.copyWith(color: isPhoto ? null : AppColors.muted),
-        ),
-        if (!isPhoto) Text(t.effectsForPhotos, style: AppText.small),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final effect in PhotoEffect.values)
-              ChoiceChip(
-                label: Text(_effectName(t, effect)),
-                selected: look.effect == effect,
-                onSelected: isPhoto
-                    ? (_) => onChanged(look.copyWith(effect: effect))
-                    : null,
-              ),
-          ],
-        ),
-      ],
+      children: switch (part) {
+        _Tool.brightness => [_brightness(t)],
+        _Tool.volume => [_volume(t)],
+        _Tool.effect => _effects(t),
+        _ => _frame(t),
+      },
     );
   }
+
+  ///
+  /// Rotate and flip, whole picture or fill frame, and enlarge.
+  ///
+  List<Widget> _frame(AppLocalizations t) => [
+    Row(
+      children: [
+        Expanded(
+          child: _ToolButton(
+            icon: Icons.rotate_right,
+            label: t.rotate,
+            onPressed: () =>
+                onChanged(look.copyWith(quarterTurns: look.quarterTurns + 1)),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _ToolButton(
+            icon: Icons.flip,
+            label: t.flip,
+            active: look.flipped,
+            onPressed: () => onChanged(look.copyWith(flipped: !look.flipped)),
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: 12),
+    ChoiceSegments<bool>(
+      value: look.fill,
+      options: {false: t.frameWhole, true: t.frameFill},
+      onChanged: (fill) => onChanged(
+        fill
+            ? look.copyWith(fill: true)
+            : look.copyWith(fill: false, zoom: 1, panX: 0, panY: 0),
+      ),
+    ),
+    const SizedBox(height: 8),
+    // Enlarging only applies when the picture fills the frame; with the
+    // whole picture it's greyed out.
+    if (look.fill) Text(t.fillHint, style: AppText.small),
+    _SliderRow(
+      icon: Icons.zoom_in,
+      label: t.enlarge,
+      value: look.zoom,
+      min: 1,
+      max: ClipLook.maxZoom,
+      shown: '${look.zoom.toStringAsFixed(1)}×',
+      onChanged: look.fill ? (v) => onChanged(look.copyWith(zoom: v)) : null,
+      onReset: look.zoom == 1 && look.panX == 0 && look.panY == 0
+          ? null
+          : () => onChanged(look.copyWith(zoom: 1, panX: 0, panY: 0)),
+    ),
+  ];
+
+  ///
+  /// The brightness slider.
+  ///
+  Widget _brightness(AppLocalizations t) => _SliderRow(
+    icon: Icons.brightness_6_outlined,
+    label: t.brightness,
+    value: look.brightness,
+    min: -1,
+    max: 1,
+    shown:
+        '${look.brightness > 0 ? '+' : ''}${(look.brightness * 100).round()}',
+    onChanged: (v) => onChanged(look.copyWith(brightness: v)),
+    onReset: look.brightness == 0
+        ? null
+        : () => onChanged(look.copyWith(brightness: 0)),
+  );
+
+  ///
+  /// The volume slider, greyed out for a clip without sound.
+  ///
+  Widget _volume(AppLocalizations t) => _SliderRow(
+    icon: look.volume == 0 || !hasSound ? Icons.volume_off : Icons.volume_up,
+    label: t.volume,
+    value: look.volume,
+    min: 0,
+    max: 1,
+    shown: '${(look.volume * 100).round()}%',
+    onChanged: hasSound ? (v) => onChanged(look.copyWith(volume: v)) : null,
+    onReset: look.volume == 1
+        ? null
+        : () => onChanged(look.copyWith(volume: 1)),
+  );
+
+  ///
+  /// The effect chips; a video shows them greyed out.
+  ///
+  List<Widget> _effects(AppLocalizations t) => [
+    if (!isPhoto) Text(t.effectsForPhotos, style: AppText.small),
+    const SizedBox(height: 8),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final effect in PhotoEffect.values)
+          ChoiceChip(
+            label: Text(_effectName(t, effect)),
+            selected: look.effect == effect,
+            onSelected: isPhoto
+                ? (_) => onChanged(look.copyWith(effect: effect))
+                : null,
+          ),
+      ],
+    ),
+  ];
 
   ///
   /// The name shown for [effect].
@@ -1315,7 +1673,7 @@ class _TextControls extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text(t.textStyle, style: AppText.title)),
+            const Spacer(),
             // Greyed out while the text already follows the movie.
             TextButton(
               onPressed: text.followsMovie
