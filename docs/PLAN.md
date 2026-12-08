@@ -128,8 +128,9 @@ login, the ads and the branding.
   Volume without sound and Effect for a video are greyed out. While the
   keyboard is up the frame strip steps aside.
 - Tapping a clip opens it. Touching and holding a clip and dragging it
-  moves it; letting go without moving opens a menu like Photos': the
-  screen blurs, the clip plays on a loop in a rounded card (with its own
+  moves it. Holding opens a menu like Photos' as soon as the hold is felt,
+  before the finger lifts; moving the finger then closes it and drags. The
+  menu blurs the screen, the clip plays on a loop in a rounded card (with its own
   sound setting, also when the phone is on silent), and under it a dark
   menu headed by the clip's date: edit, sound on/off, copy to other
   movies, delete. Copying lists the other movies, last
@@ -189,7 +190,7 @@ Set per movie:
   quarter steps, with how long the finished movie will be at that speed.
   The render squeezes the whole movie, sound included (its pitch is kept),
   and the captions stay with their clips. The preview plays at the same
-  speed, and the home screen card shows the sped-up length. While
+  speed; the home screen card keeps showing the normal-speed length. While
   rendering, a movie that isn't at 1× says so with its length, e.g.
   "At 1.5× speed · 0:28".
 - While rendering, "Keep the app open until it's done." stands out in a

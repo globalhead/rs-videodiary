@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -431,6 +432,48 @@ void main() {
     await tester.tap(find.text('Sound'));
     await tester.pumpAndSettle();
     expect(t.controller.clipById('a')!.sound, isTrue);
+  });
+
+  testWidgets('the menu shows while the finger is still down, and moving '
+      'the finger turns the hold into a drag', (tester) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b', 'c'],
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    final first = find.bySemanticsLabel(
+      RegExp('^1, (Video|Photo), Jan 1, 2026'),
+    );
+    final second = find.bySemanticsLabel(RegExp('^2, '));
+    // Where the tiles are, found before the menu covers them.
+    final from = tester.getCenter(first);
+    final step = (tester.getCenter(second) - from) / 4;
+    final gesture = await tester.startGesture(from);
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 300));
+    // Not lifted yet, and the menu is already up.
+    expect(find.text('Edit clip'), findsOneWidget);
+    // Moving closes it and drags the clip onto the second place.
+    for (var i = 0; i < 4; i++) {
+      await gesture.moveBy(step);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Edit clip'), findsNothing);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(t.controller.movieById('m')!.clipIds, ['b', 'a', 'c']);
+    expect(find.text('Edit clip'), findsNothing);
   });
 
   testWidgets('select mode renders only the chosen clips', (tester) async {

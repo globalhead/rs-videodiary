@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' hide Clip;
 import '../../domain/clip.dart';
 import '../common/clip_tile.dart';
 import '../theme.dart';
+import 'clip_menu.dart';
 
 /* *****************************************
  *
@@ -24,7 +25,8 @@ class ReorderableClipGrid extends StatefulWidget {
   ///
   /// Creates the grid. [onReorder] gets the clip's old and new position
   /// once it is dropped. [onMenu] gets a held clip and where its tile is
-  /// on screen. [addTile] is shown after the last clip. A non-null
+  /// on screen, as soon as the hold is felt; it finishes once the menu
+  /// and whatever was chosen in it are done. [addTile] is shown after the last clip. A non-null
   /// [selected] turns on select mode; [onSelect] gets each new choice.
   ///
   const ReorderableClipGrid({
@@ -42,7 +44,7 @@ class ReorderableClipGrid extends StatefulWidget {
   final List<Clip> clips;
   final void Function(int from, int to) onReorder;
   final void Function(Clip clip) onTap;
-  final void Function(Clip clip, Rect tile) onMenu;
+  final Future<void> Function(Clip clip, Rect tile) onMenu;
   final Widget addTile;
   final Widget? header;
   final Set<String>? selected;
@@ -81,6 +83,9 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
   /// Moving less than this between holding and letting go opens the menu.
   static const _stillDistance = 12.0;
 
+  /// Whether the menu a hold opened is still showing.
+  bool _menuOpen = false;
+
   /// In select mode, each tile's key, to find the tile under a finger.
   final _tileKeys = <String, GlobalKey>{};
 
@@ -107,13 +112,37 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
   ///
   /// Starts a drag of [clip]: remembers where it started.
   ///
-  void _start(Clip clip) {
+  void _start(Clip clip, BuildContext tileContext) {
     setState(() {
       _dragOrder = [...widget.clips];
       _dragFrom = widget.clips.indexWhere((c) => c.id == clip.id);
       _draggedId = clip.id;
       _moved = 0;
     });
+    // The menu opens while the finger is still down, as in Photos. Moving
+    // the finger then closes it and carries on as a drag.
+    final box = tileContext.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    _menuOpen = true;
+    unawaited(
+      widget
+          .onMenu(clip, box.localToGlobal(Offset.zero) & box.size)
+          .whenComplete(() => _menuOpen = false),
+    );
+  }
+
+  ///
+  /// Counts how far the finger has moved since the hold began, and once
+  /// it's more than a nudge, closes the menu the hold opened so the drag
+  /// shows.
+  ///
+  void _drag(DragUpdateDetails details) {
+    _moved += details.delta.distance;
+    if (_menuOpen && _moved >= _stillDistance) {
+      _menuOpen = false;
+      closeClipMenu();
+    }
+    _edgeScroll(details.globalPosition);
   }
 
   ///
@@ -128,19 +157,6 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
       final clip = order.removeAt(from);
       order.insert(index, clip);
     });
-  }
-
-  ///
-  /// Ends a hold: opens the clip's menu when the finger barely moved,
-  /// otherwise ends the drag as [_end] does.
-  ///
-  void _release(Clip clip, BuildContext tileContext) {
-    final still = _moved < _stillDistance && _dragOrder != null;
-    _end();
-    if (!still || !tileContext.mounted) return;
-    final box = tileContext.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return;
-    widget.onMenu(clip, box.localToGlobal(Offset.zero) & box.size);
   }
 
   ///
@@ -339,12 +355,9 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
       },
       builder: (context, _, _) => LongPressDraggable<String>(
         data: clip.id,
-        onDragStarted: () => _start(clip),
-        onDragUpdate: (d) {
-          _moved += d.delta.distance;
-          _edgeScroll(d.globalPosition);
-        },
-        onDragEnd: (_) => _release(clip, context),
+        onDragStarted: () => _start(clip, context),
+        onDragUpdate: _drag,
+        onDragEnd: (_) => _end(),
         feedback: SizedBox.square(
           dimension: size * 1.08,
           child: Material(
@@ -364,7 +377,9 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
           onLongPress: () {
             final box = context.findRenderObject() as RenderBox?;
             if (box == null || !box.hasSize) return;
-            widget.onMenu(clip, box.localToGlobal(Offset.zero) & box.size);
+            unawaited(
+              widget.onMenu(clip, box.localToGlobal(Offset.zero) & box.size),
+            );
           },
           child: tile,
         ),

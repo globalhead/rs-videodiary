@@ -178,7 +178,7 @@ class _MovieCard extends StatelessWidget {
                   Text(
                     t.movieSummary(
                       clips.length,
-                      formatLength(movieLength(movie.style, clips)),
+                      formatLength(totalDuration(clips)),
                     ),
                     style: AppText.small,
                   ),

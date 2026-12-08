@@ -44,7 +44,11 @@ class ClipMenuEntry {
 /// the clip playing in a rounded card, and under it a dark menu headed by
 /// [heading]. The clip plays with its own sound setting, also when the
 /// phone is on silent. Returns the chosen entry's value, or null when the
-/// menu is closed by tapping outside it.
+/// menu is closed by tapping outside it or by [closeClipMenu].
+///
+/// It's shown above the screen rather than as a screen of its own, so a
+/// finger still down from the hold that opened it keeps going to the
+/// grid: moving it can still drag the clip.
 ///
 Future<String?> showClipMenu(
   BuildContext context, {
@@ -52,29 +56,50 @@ Future<String?> showClipMenu(
   required String videoPath,
   required String heading,
   required List<List<ClipMenuEntry>> groups,
-}) => showGeneralDialog<String>(
-  context: context,
-  barrierDismissible: true,
-  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-  barrierColor: const Color(0x00000000),
-  transitionDuration: const Duration(milliseconds: 180),
-  transitionBuilder: (context, animation, _, child) => FadeTransition(
-    opacity: animation,
-    child: ScaleTransition(
-      scale: Tween(
-        begin: 0.96,
-        end: 1.0,
-      ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
-      child: child,
+}) {
+  closeClipMenu();
+  final done = Completer<String?>();
+  late final OverlayEntry entry;
+  void close(String? value) {
+    if (done.isCompleted) return;
+    if (identical(_shown, close)) _shown = null;
+    entry.remove();
+    done.complete(value);
+  }
+
+  entry = OverlayEntry(
+    builder: (_) => TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      builder: (_, t, child) => Opacity(
+        opacity: t,
+        child: Transform.scale(scale: 0.96 + 0.04 * t, child: child),
+      ),
+      // Like a dialog, screen readers only reach the menu.
+      child: BlockSemantics(
+        child: _ClipMenu(
+          clip: clip,
+          videoPath: videoPath,
+          heading: heading,
+          groups: groups,
+          onClose: close,
+        ),
+      ),
     ),
-  ),
-  pageBuilder: (context, _, _) => _ClipMenu(
-    clip: clip,
-    videoPath: videoPath,
-    heading: heading,
-    groups: groups,
-  ),
-);
+  );
+  _shown = close;
+  Overlay.of(context, rootOverlay: true).insert(entry);
+  return done.future;
+}
+
+/// Closes the menu that's showing, if any.
+void Function(String?)? _shown;
+
+///
+/// Closes the clip menu that's showing, if any, as if nothing was chosen.
+///
+void closeClipMenu() => _shown?.call(null);
 
 /* *****************************************
  *
@@ -90,12 +115,16 @@ class _ClipMenu extends StatefulWidget {
     required this.videoPath,
     required this.heading,
     required this.groups,
+    required this.onClose,
   });
 
   final Clip clip;
   final String videoPath;
   final String heading;
   final List<List<ClipMenuEntry>> groups;
+
+  /// Closes the menu with the chosen value, or null for none.
+  final ValueChanged<String?> onClose;
 
   ///
   /// Creates the state that holds the player.
@@ -175,7 +204,7 @@ class _ClipMenuState extends State<_ClipMenu> {
         // Tapping anywhere outside the menu closes it.
         Positioned.fill(
           child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
+            onTap: () => widget.onClose(null),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: const ColoredBox(color: Color(0x59000000)),
@@ -276,7 +305,7 @@ class _ClipMenuState extends State<_ClipMenu> {
         : AppColors.white;
     final on = entry.on;
     return InkWell(
-      onTap: enabled ? () => Navigator.of(context).pop(entry.value) : null,
+      onTap: enabled ? () => widget.onClose(entry.value) : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
         child: Row(
