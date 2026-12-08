@@ -120,6 +120,11 @@ class _CutScreenState extends State<CutScreen> {
   /// played, so it stops exactly at the part's end.
   Timer? _previewWatch;
 
+  /// Where the whole original is while it plays or is paused, asked for
+  /// about every frame, so the frame strip slides along with it.
+  final _playhead = ValueNotifier<Duration>(Duration.zero);
+  Timer? _playheadWatch;
+
   /// Whether a check of the player's position is still waiting for an
   /// answer, so checks don't pile up.
   bool _checking = false;
@@ -203,6 +208,8 @@ class _CutScreenState extends State<CutScreen> {
   @override
   void dispose() {
     _previewWatch?.cancel();
+    _playheadWatch?.cancel();
+    _playhead.dispose();
     _player?.dispose();
     _caption.dispose();
     super.dispose();
@@ -228,6 +235,7 @@ class _CutScreenState extends State<CutScreen> {
   ///
   Future<void> _load({bool keepFields = false}) async {
     final controller = LibraryScope.read(context);
+    _playheadWatch?.cancel();
     setState(() {
       _loading = true;
       _start = Duration.zero;
@@ -383,6 +391,8 @@ class _CutScreenState extends State<CutScreen> {
   Future<void> _stop() async {
     _previewWatch?.cancel();
     _previewWatch = null;
+    _playheadWatch?.cancel();
+    _playheadWatch = null;
     _playing = _Playing.nothing;
     _wholePaused = false;
     if (mounted) setState(() {});
@@ -397,6 +407,7 @@ class _CutScreenState extends State<CutScreen> {
     final player = _player;
     if (player == null) return;
     if (_playing == _Playing.part) return _stop();
+    _playheadWatch?.cancel();
     await player.pause();
     await player.seekTo(_start);
     setState(() {
@@ -418,17 +429,40 @@ class _CutScreenState extends State<CutScreen> {
       await player.pause();
       await player.seekTo(Duration.zero);
     }
+    _playhead.value = player.value.position;
     setState(() {
       _playing = _Playing.whole;
       _wholePaused = false;
     });
     await player.play();
+    _watchPlayhead(player);
+  }
+
+  ///
+  /// Follows the whole original's position about once a frame while it
+  /// plays. The player's own updates come only every tenth of a second,
+  /// which would make the strip jump.
+  ///
+  void _watchPlayhead(VideoPlayerController player) {
+    _playheadWatch?.cancel();
+    var asking = false;
+    _playheadWatch = Timer.periodic(const Duration(milliseconds: 16), (
+      _,
+    ) async {
+      if (asking || _playing != _Playing.whole) return;
+      asking = true;
+      final at = await player.position;
+      asking = false;
+      if (at != null && _playing == _Playing.whole) _playhead.value = at;
+    });
   }
 
   ///
   /// Pauses the whole original where it is.
   ///
   Future<void> _pauseWhole() async {
+    _playheadWatch?.cancel();
+    _playheadWatch = null;
     setState(() {
       _playing = _Playing.nothing;
       _wholePaused = true;
@@ -443,6 +477,7 @@ class _CutScreenState extends State<CutScreen> {
   void _setStart(Duration start) {
     final clamped = clampStart(start, _original, _length);
     if (clamped == _start) return;
+    _playheadWatch?.cancel();
     setState(() {
       _start = clamped;
       _playing = _Playing.nothing;
@@ -1049,12 +1084,17 @@ class _CutScreenState extends State<CutScreen> {
   /// and the play and frame-step buttons.
   ///
   List<Widget> _videoControls(AppLocalizations t) => [
-    Filmstrip(
-      frames: _strip,
-      original: _original,
-      start: _start,
-      length: _length,
-      onStart: _setStart,
+    // While the whole original plays or is paused, the strip follows it.
+    ValueListenableBuilder<Duration>(
+      valueListenable: _playhead,
+      builder: (context, at, _) => Filmstrip(
+        frames: _strip,
+        original: _original,
+        start: _start,
+        length: _length,
+        onStart: _setStart,
+        playhead: _playing == _Playing.whole || _wholePaused ? at : null,
+      ),
     ),
     const SizedBox(height: 8),
     Row(

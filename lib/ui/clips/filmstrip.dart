@@ -13,6 +13,10 @@ import '../theme.dart';
  * moves the video by as far as the finger goes, from wherever the finger
  * lands. A tap moves nothing.
  *
+ * While the whole original plays, [playhead] slides the frames along
+ * instead, keeping the playing moment at the window's left edge, marked
+ * by a white line.
+ *
  * A short original spans the strip's width, so its start and end can both
  * reach the window. A longer one is drawn at [secondsAcross] seconds per
  * width and slides further.
@@ -29,6 +33,7 @@ class Filmstrip extends StatefulWidget {
     required this.start,
     required this.length,
     required this.onStart,
+    this.playhead,
   });
 
   /// The most of the original shown across the strip's width at once.
@@ -55,6 +60,9 @@ class Filmstrip extends StatefulWidget {
 
   /// Asked for a new start; the screen keeps it within the original.
   final ValueChanged<Duration> onStart;
+
+  /// Where the whole original is playing or paused, or null when it isn't.
+  final Duration? playhead;
 
   ///
   /// Creates the state that remembers where a drag began.
@@ -97,7 +105,8 @@ class _FilmstripState extends State<Filmstrip> {
           width,
         );
         final windowLeft = (width - windowWidth) / 2;
-        final stripLeft = windowLeft - widget.start.inMicroseconds * scale;
+        final shownFrom = widget.playhead ?? widget.start;
+        final stripLeft = windowLeft - shownFrom.inMicroseconds * scale;
         final stripWidth = widget.original.inMicroseconds * scale;
 
         return GestureDetector(
@@ -174,6 +183,24 @@ class _FilmstripState extends State<Filmstrip> {
                         ),
                       ),
                     ),
+                    if (widget.playhead != null)
+                      Positioned(
+                        left: windowLeft - 1.5,
+                        width: 3,
+                        top: 0,
+                        bottom: 0,
+                        child: const DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0x66000000),
+                                blurRadius: 3,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

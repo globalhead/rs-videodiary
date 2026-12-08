@@ -9,6 +9,7 @@ void main() {
     WidgetTester tester,
     Duration start, {
     Duration original = const Duration(seconds: 20),
+    Duration? playhead,
   }) async {
     final asked = <Duration>[];
     await tester.pumpWidget(
@@ -22,6 +23,7 @@ void main() {
               start: start,
               length: const Duration(seconds: 4),
               onStart: asked.add,
+              playhead: playhead,
             ),
           ),
         ),
@@ -44,6 +46,25 @@ void main() {
     expect(window.center.dx, closeTo(strip.center.dx, 0.5));
     // 4 s of a 20 s original across 400 px.
     expect(window.width, closeTo(80, 0.5));
+  });
+
+  testWidgets('the frames slide along with the playing original', (
+    tester,
+  ) async {
+    // A 20 s original spans the strip: 20 px a second.
+    Finder frames() =>
+        find.descendant(of: find.byType(Filmstrip), matching: find.byType(Row));
+    await pumpStrip(tester, const Duration(seconds: 10));
+    final atStart = tester.getTopLeft(frames()).dx;
+    await pumpStrip(
+      tester,
+      const Duration(seconds: 10),
+      playhead: const Duration(seconds: 12),
+    );
+    // Two seconds on, the frames have moved 40 px left.
+    expect(tester.getTopLeft(frames()).dx, closeTo(atStart - 40, 0.5));
+    await pumpStrip(tester, const Duration(seconds: 10));
+    expect(tester.getTopLeft(frames()).dx, closeTo(atStart, 0.5));
   });
 
   testWidgets('dragging left brings later frames under the window', (

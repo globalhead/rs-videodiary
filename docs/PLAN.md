@@ -79,7 +79,9 @@ login, the ads and the branding.
   goes, from wherever the finger lands, and a tap moves nothing. A long
   original shows 30 s across the strip. Frame-by-frame arrows and a
   length picker. A play arrow over the video plays the whole original
-  like any video; the "Preview" button plays only the chosen part, stopping on its last frame
+  like any video, and the frame strip slides along with it, a white line
+  at the window's left edge marking the playing moment (it stays put while
+  paused and slides back to the chosen start when playing stops); the "Preview" button plays only the chosen part, stopping on its last frame
   (checked every frame), so it's exactly what the clip will be.
 - Each clip has a **date** and a **caption**. The date starts as the day the
   original was recorded or taken and can be changed. The caption is up to 120
