@@ -135,9 +135,9 @@ void main() {
       find.bySemanticsLabel(RegExp('^1, (Video|Photo), Jan 1, 2026')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Post to other movie'));
+    await tester.tap(find.text('Send to other movies'));
     await tester.pumpAndSettle();
-    expect(find.text('Post to which movies?'), findsOneWidget);
+    expect(find.text('Send to which movies?'), findsOneWidget);
     // Last worked on first.
     final names = tester
         .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
@@ -147,10 +147,10 @@ void main() {
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Winter'));
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Spring'));
     await tester.pump();
-    await tester.tap(find.text('Post to 2 movies'));
+    await tester.tap(find.text('Send to 2 movies'));
     await settleWithFiles(tester);
     await settleWithFiles(tester);
-    expect(find.text('Posted to 2 movies'), findsOneWidget);
+    expect(find.text('Sent to 2 movies'), findsOneWidget);
     for (final id in ['w', 's']) {
       final copy = t.controller.movieById(id)!.clipIds.single;
       expect(copy, isNot('a'));
@@ -253,6 +253,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(thumbnailOf('c'), findsOneWidget);
     expect(thumbnailOf('a'), findsNothing);
+  });
+
+  testWidgets('a movie can be duplicated, named "copy" to start', (
+    tester,
+  ) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b', 'c'],
+          ),
+        ],
+      ),
+      files: true,
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Duplicate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Duplicate movie'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Year copy'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Duplicate'));
+    await waitFor(tester, () => t.controller.moviesNewestFirst.length == 2);
+    await settleWithFiles(tester);
+    expect(t.controller.moviesNewestFirst.map((m) => m.name), [
+      'Year copy',
+      'Year',
+    ]);
+    expect(t.controller.moviesNewestFirst.first.clipIds, hasLength(3));
+    expect(find.text('Year copy'), findsOneWidget);
   });
 
   testWidgets('holding a clip turns its sound off and on', (tester) async {

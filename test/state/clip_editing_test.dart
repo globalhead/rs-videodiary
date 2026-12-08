@@ -250,4 +250,24 @@ void main() {
       expect(t.controller.settings.saveClipsToPhotos, isTrue);
     },
   );
+
+  test('duplicating a movie copies its clips, settings and cover', () async {
+    final t = await setUpMovie();
+    final first = await cut(t);
+    final second = await cut(t);
+    await t.controller.setCover('m', second.id);
+    final copy = (await t.controller.duplicateMovie('m', 'Year copy'))!;
+    expect(copy.name, 'Year copy');
+    expect(copy.clipIds, hasLength(2));
+    expect(copy.clipIds, isNot(contains(first.id)));
+    expect(copy.style, t.controller.movieById('m')!.style);
+    final copies = t.controller.clipsOf(copy);
+    expect(copies.map((c) => c.caption), ['Hi', 'Hi']);
+    expect(copy.coverClipId, copies[1].id);
+    for (final clip in copies) {
+      expect(File(t.controller.videoPath(clip)).existsSync(), isTrue);
+    }
+    // The original keeps its own clips.
+    expect(t.controller.movieById('m')!.clipIds, [first.id, second.id]);
+  });
 }

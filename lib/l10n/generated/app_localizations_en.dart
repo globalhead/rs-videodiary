@@ -427,6 +427,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get renameMovie => 'Rename';
 
   @override
+  String get duplicateMovie => 'Duplicate';
+
+  @override
+  String get duplicateMovieTitle => 'Duplicate movie';
+
+  @override
+  String duplicateName(String name) {
+    return '$name copy';
+  }
+
+  @override
+  String get duplicate => 'Duplicate';
+
+  @override
+  String get duplicateFailed => 'The movie couldn\'t be duplicated.';
+
+  @override
   String get deleteMovie => 'Delete movie';
 
   @override
@@ -440,26 +457,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editClip => 'Edit clip';
 
   @override
-  String get postToMovie => 'Post to other movie';
+  String get postToMovie => 'Send to other movies';
 
   @override
-  String get postToMovieTitle => 'Post to which movies?';
+  String get postToMovieTitle => 'Send to which movies?';
 
   @override
   String postCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Post to $count movies',
-      one: 'Post to 1 movie',
-      zero: 'Post',
+      other: 'Send to $count movies',
+      one: 'Send to 1 movie',
+      zero: 'Send',
     );
     return '$_temp0';
   }
 
   @override
   String postedTo(String name) {
-    return 'Posted to $name';
+    return 'Sent to $name';
   }
 
   @override
@@ -467,14 +484,14 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Posted to $count movies',
-      one: 'Posted to 1 movie',
+      other: 'Sent to $count movies',
+      one: 'Sent to 1 movie',
     );
     return '$_temp0';
   }
 
   @override
-  String get postFailed => 'The clip couldn\'t be posted.';
+  String get postFailed => 'The clip couldn\'t be sent.';
 
   @override
   String get showDates => 'Show dates';

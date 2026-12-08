@@ -818,6 +818,36 @@ abstract class AppLocalizations {
   /// **'Rename'**
   String get renameMovie;
 
+  /// No description provided for @duplicateMovie.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get duplicateMovie;
+
+  /// No description provided for @duplicateMovieTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate movie'**
+  String get duplicateMovieTitle;
+
+  /// No description provided for @duplicateName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} copy'**
+  String duplicateName(String name);
+
+  /// No description provided for @duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get duplicate;
+
+  /// No description provided for @duplicateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The movie couldn\'t be duplicated.'**
+  String get duplicateFailed;
+
   /// No description provided for @deleteMovie.
   ///
   /// In en, this message translates to:
@@ -845,37 +875,37 @@ abstract class AppLocalizations {
   /// No description provided for @postToMovie.
   ///
   /// In en, this message translates to:
-  /// **'Post to other movie'**
+  /// **'Send to other movies'**
   String get postToMovie;
 
   /// No description provided for @postToMovieTitle.
   ///
   /// In en, this message translates to:
-  /// **'Post to which movies?'**
+  /// **'Send to which movies?'**
   String get postToMovieTitle;
 
   /// No description provided for @postCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Post} =1{Post to 1 movie} other{Post to {count} movies}}'**
+  /// **'{count, plural, =0{Send} =1{Send to 1 movie} other{Send to {count} movies}}'**
   String postCount(int count);
 
   /// No description provided for @postedTo.
   ///
   /// In en, this message translates to:
-  /// **'Posted to {name}'**
+  /// **'Sent to {name}'**
   String postedTo(String name);
 
   /// No description provided for @postedToCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Posted to 1 movie} other{Posted to {count} movies}}'**
+  /// **'{count, plural, =1{Sent to 1 movie} other{Sent to {count} movies}}'**
   String postedToCount(int count);
 
   /// No description provided for @postFailed.
   ///
   /// In en, this message translates to:
-  /// **'The clip couldn\'t be posted.'**
+  /// **'The clip couldn\'t be sent.'**
   String get postFailed;
 
   /// No description provided for @showDates.

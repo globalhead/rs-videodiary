@@ -535,6 +535,37 @@ class LibraryController extends ChangeNotifier {
   }
 
   ///
+  /// Makes a new movie called [name] with copies of the movie [id]'s
+  /// clips, in the same order, with its settings and cover. Every clip
+  /// gets its own files, so the two movies can then be changed apart.
+  /// Returns the copy, or null when there's no movie [id].
+  ///
+  Future<Movie?> duplicateMovie(String id, String name) async {
+    final movie = movieById(id);
+    if (movie == null) return null;
+    final copies = <String, Clip>{};
+    for (final clip in clipsOf(movie)) {
+      copies[clip.id] = await _copyFiles(clip);
+    }
+    final cover = copies[movie.coverClipId]?.id;
+    final copy = Movie(
+      id: _newId(),
+      name: cleanName(name).isEmpty ? movie.name : cleanName(name),
+      createdAt: now,
+      clipIds: [for (final c in copies.values) c.id],
+      style: movie.style,
+      coverClipId: cover,
+    );
+    await _update(
+      LibraryData(
+        clips: [..._data.clips, ...copies.values],
+        movies: [..._data.movies, copy],
+      ),
+    );
+    return copy;
+  }
+
+  ///
   /// Renames the movie. A blank name keeps the old one.
   ///
   Future<void> renameMovie(String id, String name) async {

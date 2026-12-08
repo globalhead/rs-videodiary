@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart' hide Clip;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
@@ -72,6 +73,39 @@ class _MovieScreenState extends State<MovieScreen> {
     );
     if (name == null || !context.mounted) return;
     await LibraryScope.read(context).renameMovie(movie.id, name);
+  }
+
+  ///
+  /// Asks for the copy's name, the movie's name and "copy" to start with, duplicates the
+  /// movie with copies of its clips, and opens the copy in place of this
+  /// one.
+  ///
+  Future<void> _duplicate(BuildContext context, Movie movie) async {
+    final t = AppLocalizations.of(context);
+    final controller = LibraryScope.read(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final name = await showNameDialog(
+      context,
+      title: t.duplicateMovieTitle,
+      initial: t.duplicateName(movie.name),
+      confirm: t.duplicate,
+    );
+    if (name == null || !context.mounted) return;
+    Movie? copy;
+    try {
+      copy = await controller.duplicateMovie(movie.id, name);
+    } on FileSystemException {
+      copy = null;
+    }
+    if (copy == null) {
+      messenger.showSnackBar(SnackBar(content: Text(t.duplicateFailed)));
+      return;
+    }
+    final id = copy.id;
+    await navigator.pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => MovieScreen(movieId: id)),
+    );
   }
 
   ///
@@ -335,13 +369,19 @@ class _MovieScreenState extends State<MovieScreen> {
                             Icons.more_horiz,
                             color: AppColors.white,
                           ),
-                          onSelected: (v) => v == 'rename'
-                              ? _rename(context, movie)
-                              : _delete(context, movie),
+                          onSelected: (v) => switch (v) {
+                            'rename' => _rename(context, movie),
+                            'duplicate' => _duplicate(context, movie),
+                            _ => _delete(context, movie),
+                          },
                           itemBuilder: (context) => [
                             PopupMenuItem(
                               value: 'rename',
                               child: Text(t.renameMovie),
+                            ),
+                            PopupMenuItem(
+                              value: 'duplicate',
+                              child: Text(t.duplicateMovie),
                             ),
                             PopupMenuItem(
                               value: 'delete',

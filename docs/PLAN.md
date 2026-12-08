@@ -96,7 +96,7 @@ login, the ads and the branding.
 - A movie is an ordered list of its clips, shown as tiles like the iPhone
   camera roll. Each tile has an icon in its top left corner: a camera for
   a photo, a video camera for a video, or the Live Photo rings for a clip
-  from a Live Photo (whether used as its video or its still). New clips, cut or posted from another movie, always go at
+  from a Live Photo (whether used as its video or its still). New clips, cut or sent from another movie, always go at
   the end; the order is changed by dragging tiles.
 - Editing a clip (from the hold menu) opens the cutting screen for it:
   length, where it starts in the original, rotation in quarter turns,
@@ -113,9 +113,14 @@ login, the ads and the branding.
   moves it; letting go without moving opens a menu like Photos': the
   screen blurs, the clip plays on a loop in a rounded card (with its own
   sound setting, also when the phone is on silent), and under it a dark
-  menu headed by the clip's date: edit, sound on/off, post to other
-  movies, delete. Posting lists the other movies, last
-  worked on first, to tick; each ticked movie gets its own copy.
+  menu headed by the clip's date: edit, sound on/off, send to other
+  movies, delete. Sending lists the other movies, last
+  worked on first, to tick; each ticked movie gets its own copy, also
+  when it already has one.
+- A movie's ••• menu can duplicate it: the name starts as the movie's
+  name plus "copy" ("Kopie" in German), and the copy gets its own copies of
+  every clip, in order, with the same settings and cover. The copy then
+  opens in place of the original.
 - Select mode, like selecting photos in Photos: tap Select, then tap clips
   or swipe across them to tick them; Preview and Render then use only the
   ticked clips, in the movie's order.
