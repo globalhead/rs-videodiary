@@ -67,7 +67,6 @@
   "saveClipsToPhotosHint": "Jeder neue Clip wird auch im Album „{album}“ in Fotos gesichert.",
   "saveClipsNeedsAccess": "Um Clips in einem Album zu sichern, erlaube der App in den Einstellungen den Zugriff auf Fotos.",
   "soundEffects": "Toneffekte",
-  "soundEffectsHint": "Ein kurzer Ton, wenn ein Clip geschnitten ist. Stumm, wenn dein iPhone lautlos ist.",
   "clipIsPhoto": "Foto",
   "clipIsVideo": "Video",
   "clipIsLive": "Live Photo",

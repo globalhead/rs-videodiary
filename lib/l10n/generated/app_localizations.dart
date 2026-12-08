@@ -470,12 +470,6 @@ abstract class AppLocalizations {
   /// **'Sound effects'**
   String get soundEffects;
 
-  /// No description provided for @soundEffectsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'A short sound when a clip has been cut. Quiet when your phone is on silent.'**
-  String get soundEffectsHint;
-
   /// No description provided for @clipIsPhoto.
   ///
   /// In en, this message translates to:

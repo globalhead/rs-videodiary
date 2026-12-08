@@ -239,10 +239,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundEffects => 'Sound effects';
 
   @override
-  String get soundEffectsHint =>
-      'A short sound when a clip has been cut. Quiet when your phone is on silent.';
-
-  @override
   String get clipIsPhoto => 'Photo';
 
   @override

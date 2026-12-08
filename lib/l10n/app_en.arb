@@ -78,7 +78,6 @@
   "@saveClipsToPhotosHint": {"placeholders": {"album": {"type": "String"}}},
   "saveClipsNeedsAccess": "To save clips to an album, allow the app to use Photos in Settings.",
   "soundEffects": "Sound effects",
-  "soundEffectsHint": "A short sound when a clip has been cut. Quiet when your phone is on silent.",
   "clipIsPhoto": "Photo",
   "clipIsVideo": "Video",
   "clipIsLive": "Live Photo",

@@ -79,7 +79,6 @@ class SettingsScreen extends StatelessWidget {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(t.soundEffects, style: AppText.body),
-                  subtitle: Text(t.soundEffectsHint, style: AppText.small),
                   value: settings.soundEffects,
                   onChanged: (on) {
                     final controller = LibraryScope.read(context);
