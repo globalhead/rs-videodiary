@@ -48,7 +48,8 @@ class ClipThumbnail extends StatelessWidget {
  *
  * One square tile in a grid of clips: the thumbnail, the clip's length in
  * the top corner, an icon in the other for a photo, a video or a Live
- * Photo, its day along the bottom, a crossed-out speaker when
+ * Photo (both on the same dark rounded background), its day along the
+ * bottom, a crossed-out speaker when
  * its sound is off. Its place in the movie, when given, is only read out
  * by VoiceOver. In select mode it shows a tick circle, filled when [selected].
  *
@@ -148,16 +149,9 @@ class ClipTile extends StatelessWidget {
               Positioned(
                 top: 5,
                 left: 6,
-                child: Icon(
-                  kindIcon,
-                  size: 30,
-                  // See-through white with a soft shadow, so the icon marks
-                  // the tile without covering the picture.
-                  color: const Color(0xB3FFFFFF),
-                  shadows: const [
-                    Shadow(color: Color(0x4D000000), blurRadius: 4),
-                  ],
-                ),
+                // On the same dark background as the length, in see-through
+                // white.
+                child: _Badge.icon(kindIcon),
               ),
               Positioned(top: 5, right: 5, child: _Badge('${seconds}s')),
               if (selected ?? false)
@@ -183,30 +177,41 @@ class _Badge extends StatelessWidget {
   ///
   /// Creates the badge with [text].
   ///
-  const _Badge(this.text);
-
-  final String text;
+  const _Badge(String this.text) : icon = null;
 
   ///
-  /// Draws the label on its rounded background.
+  /// Creates the badge with [icon], in see-through white.
+  ///
+  const _Badge.icon(IconData this.icon) : text = null;
+
+  final String? text;
+  final IconData? icon;
+
+  ///
+  /// Draws the label or icon on its rounded background.
   ///
   @override
   Widget build(BuildContext context) {
+    final icon = this.icon;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: const Color(0x8C000000),
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(icon == null ? 9 : 10),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: AppColors.white,
-          ),
-        ),
+        padding: icon == null
+            ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+            : const EdgeInsets.all(3),
+        child: icon == null
+            ? Text(
+                text!,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.white,
+                ),
+              )
+            : Icon(icon, size: 30, color: const Color(0xB3FFFFFF)),
       ),
     );
   }
