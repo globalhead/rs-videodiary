@@ -44,6 +44,9 @@ login, the ads and the branding.
   a clip has been cut (not when an edit is saved or a clip is skipped).
   It plays as a system sound, so it's quiet when the phone is on silent.
   The chime is made from sine waves by tool/make_cut_sound.py.
+- Saving a cut clip, or the changes to one, taps the iPhone's success
+  haptic (not when a clip is skipped). It follows the phone's own haptics
+  setting.
 - App settings end with Storage: a bar of the phone's storage with the
   app's share (library, clips and temporary files) in violet, the rest of
   what's used in grey and the free space empty, and under it "This app

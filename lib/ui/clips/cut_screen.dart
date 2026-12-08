@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:rs_video_engine/rs_video_engine.dart';
 import 'package:video_player/video_player.dart';
 
@@ -494,6 +495,8 @@ class _CutScreenState extends State<CutScreen> {
       return;
     }
     if (!mounted) return;
+    // A tap of the success haptic for every saved cut or edit.
+    unawaited(HapticFeedback.successNotification());
     if (editing == null) {
       if (controller.settings.soundEffects) {
         unawaited(controller.engine.playSound(AppSettings.cutSound));

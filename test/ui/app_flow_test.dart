@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:rs_video_engine/rs_video_engine.dart';
@@ -25,6 +26,24 @@ import '../helpers.dart';
 /// Screen tests: the home screen, making a movie, choosing clips for it,
 /// and the movie's settings.
 ///
+///
+/// Records the haptics the app asks the phone for, by type.
+///
+List<String> recordHaptics(WidgetTester tester) {
+  final log = <String>[];
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'HapticFeedback.vibrate') {
+      log.add(call.arguments as String);
+    }
+    return null;
+  });
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return log;
+}
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting();
@@ -587,6 +606,7 @@ void main() {
     await tester.pump();
     await tester.drag(find.byType(FramingGestures), const Offset(0, -40));
     await tester.pump();
+    final haptics = recordHaptics(tester);
     await tester.tap(find.text('Save changes'));
     await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);
     final edited = t.controller.clipById('p')!;
@@ -600,6 +620,8 @@ void main() {
     expect(edited.caption, 'Snow');
     expect(edited.fileName, isNot('p.mov'));
     expect(find.byType(CutScreen), findsNothing);
+    // Saving the edit taps the success haptic.
+    expect(haptics, ['HapticFeedbackType.successNotification']);
   });
 
   testWidgets('any of several picked originals can be skipped', (tester) async {
@@ -625,6 +647,7 @@ void main() {
         ),
       ),
     );
+    final haptics = recordHaptics(tester);
     await waitFor(tester, () => find.text('Skip').evaluate().isNotEmpty);
     expect(find.text('Clip 1 of 3'), findsOneWidget);
     // Skipping the first goes on to the second, which is saved.
@@ -642,6 +665,8 @@ void main() {
       t.engine.calls.where((c) => c == 'playSound assets/sounds/cut.wav'),
       hasLength(1),
     );
+    // And tapped the success haptic once.
+    expect(haptics, ['HapticFeedbackType.successNotification']);
   });
 
   testWidgets('a Live Photo can be cut as its still, with an effect', (
