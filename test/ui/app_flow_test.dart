@@ -294,6 +294,41 @@ void main() {
     expect(find.text('Year copy'), findsOneWidget);
   });
 
+  testWidgets('with no other movie, sending says so and sends nothing', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b', 'c'],
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.longPress(
+      find.bySemanticsLabel(RegExp('^1, (Video|Photo), Jan 1, 2026')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send to other movies'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('There are no other movies to send this clip to yet.'),
+      findsOneWidget,
+    );
+    final send = tester.widget<FilledButton>(
+      find.ancestor(of: find.text('Send'), matching: find.byType(FilledButton)),
+    );
+    expect(send.onPressed, isNull);
+  });
+
   testWidgets('holding a clip turns its sound off and on', (tester) async {
     final t = await pump(
       tester,
@@ -475,14 +510,16 @@ void main() {
     await tester.pump();
     expect(find.text("Use the movie's"), findsOneWidget);
 
+    // The caption's style comes before the picture's controls: where
+    // Inter is in the whole list, counting what's been scrolled.
+    double inList(String text) =>
+        tester.getTopLeft(find.text(text)).dy +
+        tester.state<ScrollableState>(list).position.pixels;
+    final inter = inList('Inter');
     await tester.scrollUntilVisible(find.text('Rotate'), 200, scrollable: list);
     await tester.ensureVisible(find.text('Rotate'));
     await tester.pump();
-    // The caption's style comes before the picture's controls.
-    expect(
-      tester.getTopLeft(find.text('Inter')).dy,
-      lessThan(tester.getTopLeft(find.text('Rotate')).dy),
-    );
+    expect(inter, lessThan(inList('Rotate')));
     await tester.tap(find.text('Rotate'));
     await tester.pump();
     // Turned on its side, the picture is tall; filled, it can be dragged

@@ -119,7 +119,14 @@ login, the ads and the branding.
   menu headed by the clip's date: edit, sound on/off, send to other
   movies, delete. Sending lists the other movies, last
   worked on first, to tick; each ticked movie gets its own copy, also
-  when it already has one.
+  when it already has one. With no other movies the sheet says so,
+  and its Send button is greyed out.
+- Options are never hidden, only greyed out when they don't apply: Select
+  without clips, Skip with one original or when editing, the Video | Photo
+  switch for anything but a new Live Photo, Enlarge with the whole
+  picture, Volume without sound, photo effects for a video, Reset and
+  "Use the movie's" when there's nothing to undo, Choose cover without
+  clips.
 - A movie's ••• menu can duplicate it: the name starts as the movie's
   name plus "copy" ("Kopie" in German), and the copy gets its own copies of
   every clip, in order, with the same settings and cover. The copy then

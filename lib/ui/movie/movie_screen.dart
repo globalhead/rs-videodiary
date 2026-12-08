@@ -226,14 +226,13 @@ class _MovieScreenState extends State<MovieScreen> {
             on: clip.hasAudio ? clip.sound : null,
           ),
         ],
-        if (others.isNotEmpty)
-          [
-            ClipMenuEntry(
-              icon: Icons.library_add_outlined,
-              label: t.postToMovie,
-              value: 'post',
-            ),
-          ],
+        [
+          ClipMenuEntry(
+            icon: Icons.library_add_outlined,
+            label: t.postToMovie,
+            value: 'post',
+          ),
+        ],
         [
           ClipMenuEntry(
             icon: Icons.delete_outline,
@@ -260,6 +259,7 @@ class _MovieScreenState extends State<MovieScreen> {
   ///
   /// Lets the user tick the [others] movies, last worked on first, that
   /// get a copy of the clip, posts it to them, and says where it went.
+  /// With no other movies the sheet says so, and nothing can be sent.
   ///
   Future<void> _post(
     BuildContext context,
@@ -353,11 +353,13 @@ class _MovieScreenState extends State<MovieScreen> {
                         ),
                       ]
                     : [
-                        if (clips.isNotEmpty)
-                          _BarTextButton(
-                            label: t.select,
-                            onPressed: () => setState(() => _selected = {}),
-                          ),
+                        // Greyed out while there's nothing to select.
+                        _BarTextButton(
+                          label: t.select,
+                          onPressed: clips.isEmpty
+                              ? null
+                              : () => setState(() => _selected = {}),
+                        ),
                         CircleIconButton(
                           icon: Icons.tune,
                           tooltip: t.movieSettings,
@@ -488,7 +490,9 @@ class _BarTextButton extends StatelessWidget {
   const _BarTextButton({required this.label, required this.onPressed});
 
   final String label;
-  final VoidCallback onPressed;
+
+  /// Null greys the button out.
+  final VoidCallback? onPressed;
 
   ///
   /// Draws the label on a soft violet pill.
@@ -615,6 +619,11 @@ class _PostSheetState extends State<_PostSheet> {
                 shrinkWrap: true,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 children: [
+                  if (widget.movies.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Text(t.noOtherMovies, style: AppText.small),
+                    ),
                   for (final movie in widget.movies)
                     CheckboxListTile(
                       value: _chosen.contains(movie.id),

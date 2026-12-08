@@ -217,7 +217,6 @@ class _CoverRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final cover = coverClip(movie, clips);
-    if (cover == null) return Text(t.coverEmpty, style: AppText.small);
     return Row(
       children: [
         ClipRRect(
@@ -225,23 +224,33 @@ class _CoverRow extends StatelessWidget {
           child: SizedBox(
             width: 96,
             height: 54,
-            child: ClipThumbnail(clip: cover),
+            child: cover == null
+                ? const ColoredBox(color: AppColors.lavender)
+                : ClipThumbnail(clip: cover),
           ),
         ),
         const SizedBox(width: 14),
-        Expanded(child: Text(t.coverHint, style: AppText.small)),
+        Expanded(
+          child: Text(
+            cover == null ? t.coverEmpty : t.coverHint,
+            style: AppText.small,
+          ),
+        ),
         const SizedBox(width: 8),
+        // Greyed out until the movie has clips to choose from.
         OutlinedButton(
-          onPressed: () async {
-            final chosen = await showCoverPicker(
-              context,
-              clips: clips,
-              current: cover.id,
-            );
-            if (chosen != null && context.mounted) {
-              await LibraryScope.read(context).setCover(movie.id, chosen);
-            }
-          },
+          onPressed: cover == null
+              ? null
+              : () async {
+                  final chosen = await showCoverPicker(
+                    context,
+                    clips: clips,
+                    current: cover.id,
+                  );
+                  if (chosen != null && context.mounted) {
+                    await LibraryScope.read(context).setCover(movie.id, chosen);
+                  }
+                },
           child: Text(t.chooseCover),
         ),
       ],

@@ -78,6 +78,8 @@
   "@saveClipsToPhotosHint": {"placeholders": {"album": {"type": "String"}}},
   "saveClipsNeedsAccess": "To save clips to an album, allow the app to use Photos in Settings.",
   "soundEffects": "Sound effects",
+  "noOtherMovies": "There are no other movies to send this clip to yet.",
+  "effectsForPhotos": "Effects are for photos.",
   "clipIsPhoto": "Photo",
   "clipIsVideo": "Video",
   "clipIsLive": "Live Photo",

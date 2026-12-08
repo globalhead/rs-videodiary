@@ -554,15 +554,19 @@ class _CutScreenState extends State<CutScreen> {
           ),
           // A Live Photo can be cut as its short video or as its still
           // picture, which can then have an effect.
-          if (!editing && _item.media.stillPath != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: ChoiceSegments<bool>(
-                value: _asPhoto,
-                options: {false: t.liveAsVideo, true: t.liveAsPhoto},
-                onChanged: _useAsPhoto,
-              ),
+          // Only a Live Photo, when it's first cut, can be used as either;
+          // for anything else the switch is greyed out at what it is.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: ChoiceSegments<bool>(
+              value: _isPhoto,
+              options: {false: t.liveAsVideo, true: t.liveAsPhoto},
+              enabled: !editing && _item.media.stillPath != null
+                  ? const {false, true}
+                  : {_isPhoto},
+              onChanged: _useAsPhoto,
             ),
+          ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -630,20 +634,20 @@ class _CutScreenState extends State<CutScreen> {
                     children: [
                       // With several originals, any of them can be left
                       // out: on to the next, or done after the last.
-                      if (many && !editing) ...[
-                        Expanded(
-                          flex: 2,
-                          child: PrimaryButton(
-                            label: t.skip,
-                            icon: Icons.skip_next,
-                            light: true,
-                            outlined: true,
-                            small: true,
-                            onPressed: _next,
-                          ),
+                      // Skip only applies with several originals; otherwise
+                      // it's greyed out.
+                      Expanded(
+                        flex: 2,
+                        child: PrimaryButton(
+                          label: t.skip,
+                          icon: Icons.skip_next,
+                          light: true,
+                          outlined: true,
+                          small: true,
+                          onPressed: many && !editing ? _next : null,
                         ),
-                        const SizedBox(width: 10),
-                      ],
+                      ),
+                      const SizedBox(width: 10),
                       Expanded(
                         flex: 3,
                         child: PrimaryButton(
@@ -653,7 +657,7 @@ class _CutScreenState extends State<CutScreen> {
                               ? t.saveAndNext
                               : t.saveClip,
                           icon: editing ? Icons.check : Icons.content_cut,
-                          small: many && !editing,
+                          small: true,
                           onPressed: _loading ? null : _save,
                         ),
                       ),
@@ -1048,23 +1052,24 @@ class _LookControls extends StatelessWidget {
                 : look.copyWith(fill: false, zoom: 1, panX: 0, panY: 0),
           ),
         ),
-        if (look.fill) ...[
-          const SizedBox(height: 8),
-          Text(t.fillHint, style: AppText.small),
-          _SliderRow(
-            icon: Icons.zoom_in,
-            label: t.enlarge,
-            value: look.zoom,
-            min: 1,
-            max: ClipLook.maxZoom,
-            shown: '${look.zoom.toStringAsFixed(1)}×',
-            onChanged: (v) => onChanged(look.copyWith(zoom: v)),
-            onReset: look.zoom == 1 && look.panX == 0 && look.panY == 0
-                ? null
-                : () => onChanged(look.copyWith(zoom: 1, panX: 0, panY: 0)),
-          ),
-        ] else
-          const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        // Enlarging only applies when the picture fills the frame; with the
+        // whole picture it's greyed out.
+        if (look.fill) Text(t.fillHint, style: AppText.small),
+        _SliderRow(
+          icon: Icons.zoom_in,
+          label: t.enlarge,
+          value: look.zoom,
+          min: 1,
+          max: ClipLook.maxZoom,
+          shown: '${look.zoom.toStringAsFixed(1)}×',
+          onChanged: look.fill
+              ? (v) => onChanged(look.copyWith(zoom: v))
+              : null,
+          onReset: look.zoom == 1 && look.panX == 0 && look.panY == 0
+              ? null
+              : () => onChanged(look.copyWith(zoom: 1, panX: 0, panY: 0)),
+        ),
         _SliderRow(
           icon: Icons.brightness_6_outlined,
           label: t.brightness,
@@ -1078,36 +1083,45 @@ class _LookControls extends StatelessWidget {
               ? null
               : () => onChanged(look.copyWith(brightness: 0)),
         ),
-        if (hasSound)
-          _SliderRow(
-            icon: look.volume == 0 ? Icons.volume_off : Icons.volume_up,
-            label: t.volume,
-            value: look.volume,
-            min: 0,
-            max: 1,
-            shown: '${(look.volume * 100).round()}%',
-            onChanged: (v) => onChanged(look.copyWith(volume: v)),
-            onReset: look.volume == 1
-                ? null
-                : () => onChanged(look.copyWith(volume: 1)),
-          ),
-        if (isPhoto) ...[
-          const SizedBox(height: 16),
-          Text(t.photoEffect, style: AppText.body),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final effect in PhotoEffect.values)
-                ChoiceChip(
-                  label: Text(_effectName(t, effect)),
-                  selected: look.effect == effect,
-                  onSelected: (_) => onChanged(look.copyWith(effect: effect)),
-                ),
-            ],
-          ),
-        ],
+        // Greyed out for a clip without sound.
+        _SliderRow(
+          icon: look.volume == 0 || !hasSound
+              ? Icons.volume_off
+              : Icons.volume_up,
+          label: t.volume,
+          value: look.volume,
+          min: 0,
+          max: 1,
+          shown: '${(look.volume * 100).round()}%',
+          onChanged: hasSound
+              ? (v) => onChanged(look.copyWith(volume: v))
+              : null,
+          onReset: look.volume == 1
+              ? null
+              : () => onChanged(look.copyWith(volume: 1)),
+        ),
+        // Effects are for photos; a video shows them greyed out.
+        const SizedBox(height: 16),
+        Text(
+          t.photoEffect,
+          style: AppText.body.copyWith(color: isPhoto ? null : AppColors.muted),
+        ),
+        if (!isPhoto) Text(t.effectsForPhotos, style: AppText.small),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final effect in PhotoEffect.values)
+              ChoiceChip(
+                label: Text(_effectName(t, effect)),
+                selected: look.effect == effect,
+                onSelected: isPhoto
+                    ? (_) => onChanged(look.copyWith(effect: effect))
+                    : null,
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -1199,28 +1213,34 @@ class _SliderRow extends StatelessWidget {
 
   /// The value as written next to the label.
   final String shown;
-  final ValueChanged<double> onChanged;
+
+  /// Null greys the row out, when the setting doesn't apply.
+  final ValueChanged<double>? onChanged;
 
   /// Null when the value is already where it starts.
   final VoidCallback? onReset;
 
   ///
-  /// Draws the label line and the slider.
+  /// Draws the label line and the slider, greyed out without [onChanged].
+  /// Reset is always there, greyed out while there's nothing to reset.
   ///
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final on = onChanged != null;
+    final grey = on ? null : AppColors.muted;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Icon(icon, size: 20, color: AppColors.violet),
+            Icon(icon, size: 20, color: grey ?? AppColors.violet),
             const SizedBox(width: 8),
-            Expanded(child: Text(label, style: AppText.body)),
-            Text(shown, style: AppText.smallStrong),
-            if (onReset != null)
-              TextButton(onPressed: onReset, child: Text(t.reset)),
+            Expanded(
+              child: Text(label, style: AppText.body.copyWith(color: grey)),
+            ),
+            Text(shown, style: AppText.smallStrong.copyWith(color: grey)),
+            TextButton(onPressed: on ? onReset : null, child: Text(t.reset)),
           ],
         ),
         Slider(
@@ -1279,11 +1299,13 @@ class _TextControls extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text(t.textStyle, style: AppText.title)),
-            if (!text.followsMovie)
-              TextButton(
-                onPressed: () => onChanged(const ClipText()),
-                child: Text(t.sameAsMovie),
-              ),
+            // Greyed out while the text already follows the movie.
+            TextButton(
+              onPressed: text.followsMovie
+                  ? null
+                  : () => onChanged(const ClipText()),
+              child: Text(t.sameAsMovie),
+            ),
           ],
         ),
         const SizedBox(height: 8),

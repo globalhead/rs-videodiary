@@ -241,6 +241,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get soundEffects => 'Toneffekte';
 
   @override
+  String get noOtherMovies =>
+      'Es gibt noch keine anderen Filme, an die du diesen Clip senden kannst.';
+
+  @override
+  String get effectsForPhotos => 'Effekte gibt es für Fotos.';
+
+  @override
   String get clipIsPhoto => 'Foto';
 
   @override

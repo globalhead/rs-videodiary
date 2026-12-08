@@ -470,6 +470,18 @@ abstract class AppLocalizations {
   /// **'Sound effects'**
   String get soundEffects;
 
+  /// No description provided for @noOtherMovies.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no other movies to send this clip to yet.'**
+  String get noOtherMovies;
+
+  /// No description provided for @effectsForPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects are for photos.'**
+  String get effectsForPhotos;
+
   /// No description provided for @clipIsPhoto.
   ///
   /// In en, this message translates to:
