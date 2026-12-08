@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_videodiary/data/library_store.dart';
 import 'package:rs_videodiary/domain/app_settings.dart';
+import 'package:rs_videodiary/domain/caption_font.dart';
+import 'package:rs_videodiary/domain/clip_look.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
 
@@ -101,10 +103,18 @@ void main() {
     expect((await store.load()).settings.soundEffects, isTrue);
     await store.save(
       const LibraryData(
-        settings: AppSettings(saveClipsToPhotos: true, soundEffects: false),
+        settings: AppSettings(
+          saveClipsToPhotos: true,
+          soundEffects: false,
+          lastText: ClipText(font: CaptionFont.caveat),
+        ),
       ),
     );
     expect((await store.load()).settings.saveClipsToPhotos, isTrue);
     expect((await store.load()).settings.soundEffects, isFalse);
+    expect(
+      (await store.load()).settings.lastText,
+      const ClipText(font: CaptionFont.caveat),
+    );
   });
 }

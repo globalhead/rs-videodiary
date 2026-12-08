@@ -175,7 +175,10 @@ class _CutScreenState extends State<CutScreen> {
   @override
   void initState() {
     super.initState();
-    _date = LibraryScope.read(context).today;
+    final controller = LibraryScope.read(context);
+    _date = controller.today;
+    // A new clip's date and caption start as the last cut clip's were.
+    _text = controller.settings.lastText;
     unawaited(_load());
   }
 
@@ -491,8 +494,15 @@ class _CutScreenState extends State<CutScreen> {
       return;
     }
     if (!mounted) return;
-    if (editing == null && controller.settings.soundEffects) {
-      unawaited(controller.engine.playSound(AppSettings.cutSound));
+    if (editing == null) {
+      if (controller.settings.soundEffects) {
+        unawaited(controller.engine.playSound(AppSettings.cutSound));
+      }
+      if (controller.settings.lastText != _text) {
+        unawaited(
+          controller.setSettings(controller.settings.copyWith(lastText: _text)),
+        );
+      }
     }
     setState(() => _saving = false);
     await _next();

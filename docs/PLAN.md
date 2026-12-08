@@ -98,6 +98,9 @@ login, the ads and the branding.
   a photo, a video camera for a video, or the Live Photo rings for a clip
   from a Live Photo (whether used as its video or its still). New clips, cut or sent from another movie, always go at
   the end; the order is changed by dragging tiles.
+- A new clip's date and caption start with the font, size and place the
+  last new clip was cut with (or the movie's, until one is chosen); the
+  app keeps that across launches. Editing a clip doesn't change it.
 - Editing a clip (from the hold menu) opens the cutting screen for it:
   length, where it starts in the original, rotation in quarter turns,
   mirroring, whole picture or fill frame, brightness, volume, date,

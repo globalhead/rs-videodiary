@@ -6,8 +6,10 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:rs_video_engine/rs_video_engine.dart';
 import 'package:rs_videodiary/app.dart';
 import 'package:rs_videodiary/data/library_store.dart';
+import 'package:rs_videodiary/domain/app_settings.dart';
 import 'package:rs_videodiary/domain/caption_font.dart';
 import 'package:rs_videodiary/domain/clip.dart';
+import 'package:rs_videodiary/domain/clip_look.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
 import 'package:rs_videodiary/domain/photo_effect.dart';
@@ -623,6 +625,48 @@ void main() {
     expect(clip.source, ClipSource.photo);
     expect(clip.live, isTrue);
     expect(clip.look.effect, PhotoEffect.bounce);
+  });
+
+  testWidgets('a new clip starts with the last cut clip\'s text style', (
+    tester,
+  ) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        movies: [Movie(id: 'm', name: 'Year', createdAt: DateTime(2026))],
+      ),
+      files: true,
+    );
+    const last = ClipText(
+      font: CaptionFont.inter,
+      size: CaptionSize.large,
+      position: CaptionPosition.top,
+    );
+    await t.controller.setSettings(const AppSettings(lastText: last));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const CutScreen(
+            items: [
+              CutItem(
+                PickedMedia(path: '/nowhere/p.jpg', kind: MediaKind.photo),
+                ClipSource.photo,
+              ),
+            ],
+            movieId: 'm',
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () => find.text('Save clip').evaluate().isNotEmpty);
+    await tester.tap(find.text('Save clip'));
+    await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);
+    final clip = t.controller.clipById(
+      t.controller.movieById('m')!.clipIds.single,
+    )!;
+    expect(clip.text, last);
+    expect(t.controller.settings.lastText, last);
   });
 
   testWidgets('deleting a clip asks first', (tester) async {
