@@ -101,7 +101,6 @@
   "deleteClipBody": "Er wird aus diesem Film gelöscht. Das Original in Fotos bleibt.",
 
   "movieEmpty": "Noch keine Clips. Füge welche hinzu und zieh sie in die Reihenfolge, die du magst.",
-  "dragHint": "Halte einen Clip gedrückt, um ihn zu verschieben oder für mehr.",
   "select": "Auswählen",
   "selectClips": "Clips auswählen",
   "selectedCount": "{count, plural, =1{1 Clip ausgewählt} other{{count} Clips ausgewählt}}",

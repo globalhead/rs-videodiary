@@ -5,7 +5,6 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../../domain/clip.dart';
 import '../../domain/movie.dart';
-import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/library_controller.dart';
 import '../clips/add_clip_flow.dart';
@@ -360,10 +359,12 @@ class _MovieScreenState extends State<MovieScreen> {
                   clips: clips,
                   selected: selected,
                   onSelect: (ids) => setState(() => _selected = ids),
-                  header: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: selecting
-                        ? Row(
+                  // No line above the clips, except to explain select mode
+                  // or an empty movie.
+                  header: selecting
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Row(
                             children: [
                               Expanded(
                                 child: Text(t.selectHint, style: _headerText),
@@ -377,14 +378,14 @@ class _MovieScreenState extends State<MovieScreen> {
                                 ),
                               ),
                             ],
-                          )
-                        : Text(
-                            clips.isEmpty
-                                ? t.movieEmpty
-                                : '${t.movieSummary(clips.length, formatLength(totalDuration(clips)))} · ${t.dragHint}',
-                            style: _headerText,
                           ),
-                  ),
+                        )
+                      : clips.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Text(t.movieEmpty, style: _headerText),
+                        )
+                      : null,
                   onReorder: (from, to) =>
                       controller.moveClipInMovie(movieId, from, to),
                   onTap: (clip) => _openClip(context, clip),

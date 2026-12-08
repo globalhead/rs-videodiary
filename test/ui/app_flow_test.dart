@@ -172,7 +172,8 @@ void main() {
     );
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('3 clips · 0:03'), findsOneWidget);
+    // No summary line above the clips.
+    expect(find.textContaining('3 clips'), findsNothing);
     // No numbers on the tiles; VoiceOver still hears each clip's place.
     expect(find.text('1'), findsNothing);
     expect(find.text('3'), findsNothing);

@@ -111,7 +111,6 @@
   "deleteClipBody": "It's deleted from this movie. The original in Photos stays.",
 
   "movieEmpty": "No clips yet. Add some, then drag them into the order you like.",
-  "dragHint": "Touch and hold a clip to move it or for more.",
   "select": "Select",
   "selectClips": "Select clips",
   "selectedCount": "{count, plural, =1{1 clip selected} other{{count} clips selected}}",

@@ -338,10 +338,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Noch keine Clips. Füge welche hinzu und zieh sie in die Reihenfolge, die du magst.';
 
   @override
-  String get dragHint =>
-      'Halte einen Clip gedrückt, um ihn zu verschieben oder für mehr.';
-
-  @override
   String get select => 'Auswählen';
 
   @override

@@ -662,12 +662,6 @@ abstract class AppLocalizations {
   /// **'No clips yet. Add some, then drag them into the order you like.'**
   String get movieEmpty;
 
-  /// No description provided for @dragHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Touch and hold a clip to move it or for more.'**
-  String get dragHint;
-
   /// No description provided for @select.
   ///
   /// In en, this message translates to:
