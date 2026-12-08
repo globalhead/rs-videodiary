@@ -70,9 +70,6 @@ class MovieRenderer {
         width: quality.width,
         height: quality.height,
         outputPath: output,
-        effect: movie.style.effect == MovieEffect.none
-            ? null
-            : movie.style.effect.name,
       ),
     );
     return output;

@@ -238,19 +238,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Um Clips in einem Album zu sichern, erlaube der App in den Einstellungen den Zugriff auf Fotos.';
 
   @override
-  String get movieEffect => 'Filmeffekt';
-
-  @override
-  String get movieEffectFlicker => 'Flackern';
-
-  @override
-  String get movieEffectOldProjector => 'Alter Projektor';
-
-  @override
-  String get movieEffectHint =>
-      'Liegt beim Rendern über dem ganzen Film, auch über den Texten. Die Vorschau zeigt ihn nicht.';
-
-  @override
   String get clipIsPhoto => 'Foto';
 
   @override

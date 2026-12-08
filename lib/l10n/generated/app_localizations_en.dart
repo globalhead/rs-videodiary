@@ -236,19 +236,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'To save clips to an album, allow the app to use Photos in Settings.';
 
   @override
-  String get movieEffect => 'Movie effect';
-
-  @override
-  String get movieEffectFlicker => 'Flicker';
-
-  @override
-  String get movieEffectOldProjector => 'Old projector';
-
-  @override
-  String get movieEffectHint =>
-      'Laid over the whole movie, captions too, when it\'s rendered. The preview plays without it.';
-
-  @override
   String get clipIsPhoto => 'Photo';
 
   @override

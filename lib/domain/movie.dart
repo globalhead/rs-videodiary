@@ -51,18 +51,8 @@ enum MovieQuality {
 
 /* *****************************************
  *
- * A look laid over the whole movie when it's rendered: none, a flicker
- * of the light, or an old film projector (sepia, flicker, grain,
- * scratches, a dark edge and a slight wobble). The movie's preview shows
- * the clips without it.
- *
- */
-enum MovieEffect { none, flicker, oldProjector }
-
-/* *****************************************
- *
- * A movie's settings: what text shows on the clips and how, the effect
- * over the whole movie, and the quality to render at. Whether sound plays is set on each clip.
+ * A movie's settings: what text shows on the clips and how, and the
+ * quality to render at. Whether sound plays is set on each clip.
  *
  */
 @immutable
@@ -77,7 +67,6 @@ class MovieStyle {
     this.size = CaptionSize.medium,
     this.font = CaptionFont.sora,
     this.quality = MovieQuality.hd1080,
-    this.effect = MovieEffect.none,
   });
 
   ///
@@ -95,7 +84,6 @@ class MovieStyle {
       size: pick(CaptionSize.values, json['size'], d.size),
       font: pick(CaptionFont.values, json['font'], d.font),
       quality: pick(MovieQuality.values, json['quality'], d.quality),
-      effect: pick(MovieEffect.values, json['effect'], d.effect),
     );
   }
 
@@ -105,7 +93,6 @@ class MovieStyle {
   final CaptionSize size;
   final CaptionFont font;
   final MovieQuality quality;
-  final MovieEffect effect;
 
   ///
   /// A copy with the given settings changed.
@@ -117,7 +104,6 @@ class MovieStyle {
     CaptionSize? size,
     CaptionFont? font,
     MovieQuality? quality,
-    MovieEffect? effect,
   }) => MovieStyle(
     showDates: showDates ?? this.showDates,
     showCaptions: showCaptions ?? this.showCaptions,
@@ -125,7 +111,6 @@ class MovieStyle {
     size: size ?? this.size,
     font: font ?? this.font,
     quality: quality ?? this.quality,
-    effect: effect ?? this.effect,
   );
 
   ///
@@ -138,7 +123,6 @@ class MovieStyle {
     'size': size.name,
     'font': font.name,
     'quality': quality.name,
-    'effect': effect.name,
   };
 
   ///
@@ -152,19 +136,11 @@ class MovieStyle {
       other.position == position &&
       other.size == size &&
       other.font == font &&
-      other.quality == quality &&
-      other.effect == effect;
+      other.quality == quality;
 
   @override
-  int get hashCode => Object.hash(
-    showDates,
-    showCaptions,
-    position,
-    size,
-    font,
-    quality,
-    effect,
-  );
+  int get hashCode =>
+      Object.hash(showDates, showCaptions, position, size, font, quality);
 }
 
 /* *****************************************

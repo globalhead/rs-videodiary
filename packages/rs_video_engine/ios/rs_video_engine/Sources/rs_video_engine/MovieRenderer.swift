@@ -41,7 +41,6 @@ struct RenderJob {
   let clips: [RenderClip]
   let size: CGSize
   let output: URL
-  let effect: MovieEffect?
 
   ///
   /// Reads the job from the call's arguments.
@@ -50,7 +49,6 @@ struct RenderJob {
     clips = (args["clips"] as? [[String: Any]] ?? []).map(RenderClip.init)
     size = CGSize(width: args.int("width"), height: args.int("height"))
     output = URL(fileURLWithPath: args.string("outputPath"))
-    effect = (args["effect"] as? String).flatMap(MovieEffect.init(rawValue:))
   }
 }
 
@@ -59,8 +57,7 @@ struct RenderJob {
  * Renders a movie: lays the clips end to end, fits each whole into the
  * 16:9 frame with black bars, keeps each clip's sound unless it's turned
  * off, and shows each clip's date-and-caption picture while that clip
- * plays. With an effect, a second pass lays it over the finished movie,
- * captions included, as if the whole film were projected.
+ * plays.
  *
  * One render runs at a time. Its progress can be read and it can be
  * stopped from any thread.
@@ -71,16 +68,11 @@ final class MovieRenderer: @unchecked Sendable {
   private var session: AVAssetExportSession?
   private var stopped = false
 
-  /// How much of the whole render the passes before the running one
-  /// took, and how much the running one takes, from 0 to 1.
-  private var passStart: Float = 0
-  private var passShare: Float = 1
-
   /// How far the running render is, from 0 to 1.
   var progress: Float {
     lock.lock()
     defer { lock.unlock() }
-    return passStart + (session?.progress ?? 0) * passShare
+    return session?.progress ?? 0
   }
 
   ///
@@ -102,8 +94,6 @@ final class MovieRenderer: @unchecked Sendable {
     lock.lock()
     stopped = false
     session = nil
-    passStart = 0
-    passShare = job.effect == nil ? 1 : 0.5
     lock.unlock()
 
     let composition = AVMutableComposition()
@@ -177,37 +167,18 @@ final class MovieRenderer: @unchecked Sendable {
 
     try checkStopped()
     let preset = await MediaTools.preset(for: composition, big: job.size.width > 1920)
-    // With an effect the plain movie goes to a temporary file first.
-    let plain =
-      job.effect == nil
-      ? job.output
-      : job.output.deletingPathExtension().appendingPathExtension("plain.mov")
     try await MediaTools.export(
-      composition, to: plain, videoComposition: video, preset: preset, session: watch)
-    if let effect = job.effect {
-      defer { try? FileManager.default.removeItem(at: plain) }
-      lock.lock()
-      session = nil
-      passStart = 0.5
-      lock.unlock()
-      try checkStopped()
-      try await effect.apply(from: plain, to: job.output, preset: preset, session: watch)
+      composition, to: job.output, videoComposition: video, preset: preset
+    ) { session in
+      self.lock.lock()
+      self.session = session
+      let stopNow = self.stopped
+      self.lock.unlock()
+      if stopNow { session.cancelExport() }
     }
     lock.lock()
     session = nil
     lock.unlock()
-  }
-
-  ///
-  /// Keeps hold of a running export, for progress and stopping, and stops
-  /// it at once if [cancel] came first.
-  ///
-  private func watch(_ session: AVAssetExportSession) {
-    lock.lock()
-    self.session = session
-    let stopNow = stopped
-    lock.unlock()
-    if stopNow { session.cancelExport() }
   }
 
   ///

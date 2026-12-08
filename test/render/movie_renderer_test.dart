@@ -107,20 +107,6 @@ void main() {
       expect(job.clips[0].overlayRect!.left, greaterThanOrEqualTo(0));
       expect(job.clips[1].overlayPath, isNull);
       expect(output, endsWith('/Snow daynight.mov'));
-      // No effect unless one is chosen; a chosen one goes by name.
-      expect(job.effect, isNull);
-      await renderer.render(
-        movie: Movie(
-          id: 'm',
-          name: 'Old',
-          createdAt: DateTime(2026),
-          style: const MovieStyle(effect: MovieEffect.oldProjector),
-        ),
-        clips: [withText],
-        videoPath: (c) => '/clips/${c.fileName}',
-      );
-      expect(t.engine.lastJob!.effect, 'oldProjector');
-      expect(t.engine.lastJob!.toMap()['effect'], 'oldProjector');
     });
   });
 

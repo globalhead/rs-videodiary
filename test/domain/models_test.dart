@@ -51,7 +51,6 @@ void main() {
         size: CaptionSize.large,
         font: CaptionFont.caveat,
         quality: MovieQuality.hd720,
-        effect: MovieEffect.flicker,
       ),
     );
     final back = Movie.fromJson(movie.toJson());
@@ -69,7 +68,6 @@ void main() {
     expect(style.font, CaptionFont.sora);
     expect(style.size, CaptionSize.medium);
     expect(style.showCaptions, isFalse);
-    expect(style.effect, MovieEffect.none);
     expect(style.showDates, isTrue);
   });
 
