@@ -112,6 +112,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
     await player.seekTo(Duration.zero);
     player.addListener(_onTick);
     await player.play();
+    // Played at the movie's speed, as the render will be.
+    if (_style.speed != 1) await player.setPlaybackSpeed(_style.speed);
     if (i + 1 < _clips.length) unawaited(_prepare(i + 1));
   }
 

@@ -185,6 +185,15 @@ Set per movie:
 
 ## Rendering
 
+- Playback speed (movie settings): a slider from 1× (normal) to 3×, in
+  quarter steps, with how long the finished movie will be at that speed.
+  The render squeezes the whole movie, sound included (its pitch is kept),
+  and the captions stay with their clips. The preview plays at the same
+  speed, and the home screen card shows the sped-up length. While
+  rendering, a movie that isn't at 1× says so with its length, e.g.
+  "At 1.5× speed · 0:28".
+- While rendering, "Keep the app open until it's done." stands out in a
+  bordered box with a warning sign.
 - Movie quality: 720p, 1080p or 4K, at 30 frames a second. Tapping
   Render asks for the quality again, starting at the movie's; that choice
   is for this render only and leaves the movie's setting as it is. 4K is offered only

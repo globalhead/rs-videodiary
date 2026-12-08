@@ -52,6 +52,7 @@ void main() {
         font: CaptionFont.caveat,
         quality: MovieQuality.hd720,
         orientation: MovieOrientation.portrait,
+        speed: 1.75,
       ),
     );
     final back = Movie.fromJson(movie.toJson());
@@ -71,6 +72,10 @@ void main() {
     expect(style.showCaptions, isFalse);
     expect(style.showDates, isTrue);
     expect(style.orientation, MovieOrientation.landscape);
+    expect(style.speed, 1);
+    // A speed out of range is brought back into it.
+    expect(MovieStyle.fromJson(const {'speed': 9}).speed, MovieStyle.maxSpeed);
+    expect(MovieStyle.fromJson(const {'speed': 0.5}).speed, 1);
   });
 
   test("a portrait movie's frame is the quality turned upright", () {

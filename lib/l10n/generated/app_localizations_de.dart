@@ -576,6 +576,24 @@ class AppLocalizationsDe extends AppLocalizations {
   String get portrait => 'Hochformat';
 
   @override
+  String get playbackSpeed => 'Wiedergabetempo';
+
+  @override
+  String movieLengthNormal(String length) {
+    return 'Bei normalem Tempo ist der Film $length lang.';
+  }
+
+  @override
+  String movieLengthAtSpeed(String length) {
+    return 'Bei diesem Tempo wird der Film $length lang.';
+  }
+
+  @override
+  String renderSpeed(String speed, String length) {
+    return 'Mit $speed Tempo · $length';
+  }
+
+  @override
   String get quality => 'Filmqualität';
 
   @override

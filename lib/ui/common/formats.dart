@@ -66,3 +66,9 @@ String formatBytes(int bytes, String localeName) {
   final pattern = value < 10 && unit > 0 ? '0.#' : '0';
   return '${NumberFormat(pattern, localeName).format(value)} ${units[unit]}';
 }
+
+///
+/// A playback speed such as "1×", "1.5×" or "2.25×" ("1,5×" in German).
+///
+String formatSpeed(double speed, String localeName) =>
+    '${NumberFormat('0.##', localeName).format(speed)}×';

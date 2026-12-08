@@ -1058,6 +1058,30 @@ abstract class AppLocalizations {
   /// **'Portrait'**
   String get portrait;
 
+  /// No description provided for @playbackSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get playbackSpeed;
+
+  /// No description provided for @movieLengthNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'At normal speed the movie is {length} long.'**
+  String movieLengthNormal(String length);
+
+  /// No description provided for @movieLengthAtSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'At this speed the movie will be {length} long.'**
+  String movieLengthAtSpeed(String length);
+
+  /// No description provided for @renderSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'At {speed} speed · {length}'**
+  String renderSpeed(String speed, String length);
+
   /// No description provided for @quality.
   ///
   /// In en, this message translates to:

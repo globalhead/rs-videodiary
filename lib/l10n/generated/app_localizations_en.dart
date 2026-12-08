@@ -573,6 +573,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get portrait => 'Portrait';
 
   @override
+  String get playbackSpeed => 'Playback speed';
+
+  @override
+  String movieLengthNormal(String length) {
+    return 'At normal speed the movie is $length long.';
+  }
+
+  @override
+  String movieLengthAtSpeed(String length) {
+    return 'At this speed the movie will be $length long.';
+  }
+
+  @override
+  String renderSpeed(String speed, String length) {
+    return 'At $speed speed · $length';
+  }
+
+  @override
   String get quality => 'Movie quality';
 
   @override

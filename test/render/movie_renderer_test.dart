@@ -133,7 +133,10 @@ void main() {
         id: 'm',
         name: 'Tall',
         createdAt: DateTime(2026),
-        style: const MovieStyle(orientation: MovieOrientation.portrait),
+        style: const MovieStyle(
+          orientation: MovieOrientation.portrait,
+          speed: 2,
+        ),
       );
       await renderer.render(
         movie: movie,
@@ -143,6 +146,8 @@ void main() {
       final job = t.engine.lastJob!;
       expect(job.width, 1080);
       expect(job.height, 1920);
+      expect(job.speed, 2);
+      expect(job.toMap()['speed'], 2);
       expect(job.clips[0].overlayRect!.right, lessThanOrEqualTo(1080));
     });
   });

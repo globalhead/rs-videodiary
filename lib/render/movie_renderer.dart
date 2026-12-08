@@ -72,6 +72,7 @@ class MovieRenderer {
         width: size.width,
         height: size.height,
         outputPath: output,
+        speed: movie.style.speed,
       ),
     );
     return output;

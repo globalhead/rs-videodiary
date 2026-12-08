@@ -71,6 +71,12 @@ Duration totalDuration(Iterable<Clip> clips) =>
     clips.fold(Duration.zero, (sum, c) => sum + c.duration);
 
 ///
+/// How long the rendered movie of [clips] is at [style]'s playback speed.
+///
+Duration movieLength(MovieStyle style, Iterable<Clip> clips) =>
+    totalDuration(clips) * (1 / style.speed);
+
+///
 /// The clip's length for a [chosen] length: the chosen length, kept
 /// within [Clip.shortest] and [Clip.longest], or the whole original when
 /// it's shorter.

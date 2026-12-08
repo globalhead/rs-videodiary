@@ -143,4 +143,13 @@ void main() {
       const Duration(seconds: 5),
     );
   });
+
+  test('the movie gets shorter as its speed goes up', () {
+    final clips = [a, makeClip('x', a.date, seconds: 5)];
+    expect(
+      movieLength(const MovieStyle(speed: 2), clips),
+      const Duration(seconds: 3),
+    );
+    expect(movieLength(const MovieStyle(), clips), const Duration(seconds: 6));
+  });
 }

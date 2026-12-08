@@ -359,6 +359,8 @@ enum MediaTools {
     session.shouldOptimizeForNetworkUse = true
     session.videoComposition = videoComposition
     session.audioMix = audioMix
+    // Sped-up sound keeps its pitch instead of rising.
+    session.audioTimePitchAlgorithm = .spectral
     if let range { session.timeRange = range }
     onSession?(session)
     await withCheckedContinuation { continuation in

@@ -247,6 +247,14 @@ void main() {
     await tester.tap(find.text('Top'));
     await tester.pumpAndSettle();
     expect(t.controller.movieById('m')!.style.position, CaptionPosition.top);
+    // The speed slider says how long the movie is.
+    final sheetList = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(
+      find.textContaining('At normal speed the movie is'),
+      200,
+      scrollable: sheetList,
+    );
+    expect(find.textContaining('At normal speed the movie is'), findsOneWidget);
     // No clip is 4K, so 4K can't be picked.
     final sheet = find.byType(Scrollable).last;
     await tester.scrollUntilVisible(
@@ -436,6 +444,7 @@ void main() {
             name: 'Year',
             createdAt: DateTime(2026),
             clipIds: const ['a', 'b', 'c'],
+            style: const MovieStyle(speed: 1.5),
           ),
         ],
       ),
@@ -463,6 +472,12 @@ void main() {
     await tester.tap(find.text('720p'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Render').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    // Not at normal speed, so the render says so, and that the app must
+    // stay open.
+    expect(find.textContaining('At 1.5× speed'), findsOneWidget);
+    expect(find.text("Keep the app open until it's done."), findsOneWidget);
     // Drawing the captions and rendering run outside the test's clock.
     for (var i = 0; i < 10 && t.engine.lastJob == null; i++) {
       await settleWithFiles(tester);

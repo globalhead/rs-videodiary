@@ -42,6 +42,9 @@ struct RenderJob {
   let size: CGSize
   let output: URL
 
+  /// How fast the movie plays: 1 is normal, 2 twice as fast.
+  let speed: Double
+
   ///
   /// Reads the job from the call's arguments.
   ///
@@ -49,6 +52,7 @@ struct RenderJob {
     clips = (args["clips"] as? [[String: Any]] ?? []).map(RenderClip.init)
     size = CGSize(width: args.int("width"), height: args.int("height"))
     output = URL(fileURLWithPath: args.string("outputPath"))
+    speed = max(1, (args["speed"] as? NSNumber)?.doubleValue ?? 1)
   }
 }
 
@@ -106,6 +110,14 @@ final class MovieRenderer: @unchecked Sendable {
     let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: videoTrack)
     var overlays: [CALayer] = []
     var cursor = CMTime.zero
+    // Where a moment of the clips lands in the finished movie once it's
+    // sped up. The composition is laid out at normal speed and squeezed
+    // at the end; the picture's position and the captions follow the
+    // squeezed times.
+    let speed = job.speed
+    func played(_ time: CMTime) -> CMTime {
+      speed == 1 ? time : CMTimeMultiplyByFloat64(time, multiplier: 1 / speed)
+    }
 
     for clip in job.clips {
       try checkStopped()
@@ -129,10 +141,12 @@ final class MovieRenderer: @unchecked Sendable {
             both, of: sound, at: CMTimeAdd(cursor, CMTimeSubtract(both.start, range.start)))
         }
       }
-      layer.setTransform(try await fitTransform(source, into: job.size), at: cursor)
+      layer.setTransform(try await fitTransform(source, into: job.size), at: played(cursor))
       if let overlay = clip.overlay,
-        let picture = overlayLayer(overlay, rect: clip.overlayRect, frame: job.size,
-                                   from: cursor, duration: duration)
+        let picture = overlayLayer(
+          overlay, rect: clip.overlayRect, frame: job.size,
+          from: played(cursor),
+          duration: CMTimeSubtract(played(CMTimeAdd(cursor, duration)), played(cursor)))
       {
         overlays.append(picture)
       }
@@ -142,6 +156,11 @@ final class MovieRenderer: @unchecked Sendable {
     // empty one can make the export fail.
     if let audioTrack, audioTrack.segments.isEmpty {
       composition.removeTrack(audioTrack)
+    }
+    if speed != 1 {
+      composition.scaleTimeRange(
+        CMTimeRange(start: .zero, duration: cursor), toDuration: played(cursor))
+      cursor = played(cursor)
     }
 
     let instruction = AVMutableVideoCompositionInstruction()

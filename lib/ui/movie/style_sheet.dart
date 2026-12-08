@@ -35,7 +35,7 @@ Future<void> showStyleSheet(BuildContext context, String movieId) {
  *
  * The movie's settings: a small preview of the first clip with its text,
  * the switches for dates and captions, their place, size, orientation,
- * quality and font, and last the cover.
+ * playback speed, quality and font, and last the cover.
  *
  */
 class _StyleSheet extends StatelessWidget {
@@ -142,6 +142,13 @@ class _StyleSheet extends StatelessWidget {
             MovieOrientation.portrait: t.portrait,
           },
           onChanged: (v) => set(style.copyWith(orientation: v)),
+        ),
+        const SizedBox(height: 16),
+        _heading(t.playbackSpeed),
+        _SpeedSlider(
+          style: style,
+          clips: clips,
+          onChanged: (v) => set(style.copyWith(speed: v)),
         ),
         const SizedBox(height: 16),
         _heading(t.quality),
@@ -474,6 +481,96 @@ class _FontRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * The playback speed from normal to three times as fast, in quarter
+ * steps, with how long the finished movie will be at that speed. The
+ * slider shows each step as it's dragged and saves when let go.
+ *
+ */
+class _SpeedSlider extends StatefulWidget {
+  ///
+  /// Creates the slider for [style]'s speed over the movie's [clips].
+  ///
+  const _SpeedSlider({
+    required this.style,
+    required this.clips,
+    required this.onChanged,
+  });
+
+  final MovieStyle style;
+  final List<Clip> clips;
+  final ValueChanged<double> onChanged;
+
+  ///
+  /// Creates the state that holds the speed while dragging.
+  ///
+  @override
+  State<_SpeedSlider> createState() => _SpeedSliderState();
+}
+
+/* *****************************************
+ *
+ * The speed being dragged, until it's let go.
+ *
+ */
+class _SpeedSliderState extends State<_SpeedSlider> {
+  double? _dragging;
+
+  ///
+  /// Draws the slider, the speed and the movie's length at that speed.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final locale = LibraryScope.of(context).localeName;
+    final speed = _dragging ?? widget.style.speed;
+    final length = movieLength(
+      widget.style.copyWith(speed: speed),
+      widget.clips,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Slider(
+                value: speed,
+                min: 1,
+                max: MovieStyle.maxSpeed,
+                divisions: ((MovieStyle.maxSpeed - 1) * 4).round(),
+                label: formatSpeed(speed, locale),
+                activeColor: AppColors.violet,
+                inactiveColor: AppColors.violetTrack,
+                onChanged: (v) => setState(() => _dragging = v),
+                onChangeEnd: (v) {
+                  setState(() => _dragging = null);
+                  widget.onChanged(v);
+                },
+              ),
+            ),
+            SizedBox(
+              width: 56,
+              child: Text(
+                formatSpeed(speed, locale),
+                textAlign: TextAlign.end,
+                style: AppText.smallStrong,
+              ),
+            ),
+          ],
+        ),
+        Text(
+          speed == 1
+              ? t.movieLengthNormal(formatLength(length))
+              : t.movieLengthAtSpeed(formatLength(length)),
+          style: AppText.small,
+        ),
+      ],
     );
   }
 }

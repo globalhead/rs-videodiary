@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:rs_video_engine/rs_video_engine.dart';
 
 import '../../domain/movie.dart';
+import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../render/movie_renderer.dart';
 import '../common/buttons.dart';
+import '../common/formats.dart';
 import '../library_scope.dart';
 import '../theme.dart';
 
@@ -130,6 +132,19 @@ class _RenderScreenState extends State<RenderScreen> {
     final t = AppLocalizations.of(context);
     final controller = LibraryScope.read(context);
     final rendering = _stage == _Stage.rendering;
+    // A movie that isn't at normal speed says so, with its length.
+    final movie = controller.movieById(widget.movieId);
+    final speedNote = movie == null || movie.style.speed == 1
+        ? null
+        : t.renderSpeed(
+            formatSpeed(movie.style.speed, controller.localeName),
+            formatLength(
+              movieLength(
+                movie.style,
+                controller.clipsOf(movie, only: widget.only),
+              ),
+            ),
+          );
     final (icon, title) = switch (_stage) {
       _Stage.rendering => (Icons.movie_creation_outlined, t.rendering),
       _Stage.saved => (Icons.check_circle, t.renderDone),
@@ -179,9 +194,44 @@ class _RenderScreenState extends State<RenderScreen> {
                 textAlign: TextAlign.center,
                 style: AppText.heading.copyWith(fontSize: 26),
               ),
-              if (rendering) ...[
+              if (speedNote != null) ...[
                 const SizedBox(height: 10),
-                Text(t.keepOpen, style: AppText.small),
+                Text(
+                  speedNote,
+                  textAlign: TextAlign.center,
+                  style: AppText.body.copyWith(color: AppColors.violet),
+                ),
+              ],
+              if (rendering) ...[
+                const SizedBox(height: 24),
+                // Leaving the app stops the render, so this stands out.
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  decoration: BoxDecoration(
+                    color: AppColors.lavender,
+                    border: Border.all(color: AppColors.violet, width: 2),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        color: AppColors.violet,
+                        size: 30,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          t.keepOpen,
+                          style: AppText.body.copyWith(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
               const Spacer(),
               if (rendering)

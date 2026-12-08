@@ -75,7 +75,7 @@ enum MovieOrientation {
 /* *****************************************
  *
  * A movie's settings: what text shows on the clips and how, and the
- * orientation and quality to render at. Whether sound plays is set on each clip.
+ * orientation, quality and playback speed to render at. Whether sound plays is set on each clip.
  *
  */
 @immutable
@@ -92,7 +92,11 @@ class MovieStyle {
     this.quality = MovieQuality.hd1080,
     this.orientation = MovieOrientation.landscape,
     this.align = CaptionAlign.left,
+    this.speed = 1,
   });
+
+  /// The fastest a movie can be played: three times its normal speed.
+  static const double maxSpeed = 3;
 
   ///
   /// Reads settings saved by [toJson]. Unknown values fall back to the
@@ -115,6 +119,7 @@ class MovieStyle {
         d.orientation,
       ),
       align: pick(CaptionAlign.values, json['align'], d.align),
+      speed: (json['speed'] as num? ?? d.speed).toDouble().clamp(1, maxSpeed),
     );
   }
 
@@ -126,6 +131,9 @@ class MovieStyle {
   final MovieQuality quality;
   final MovieOrientation orientation;
   final CaptionAlign align;
+
+  /// How fast the movie plays: 1 is normal, up to [maxSpeed].
+  final double speed;
 
   ///
   /// The size of the rendered frame in pixels: the quality's size, turned
@@ -148,6 +156,7 @@ class MovieStyle {
     MovieQuality? quality,
     MovieOrientation? orientation,
     CaptionAlign? align,
+    double? speed,
   }) => MovieStyle(
     showDates: showDates ?? this.showDates,
     showCaptions: showCaptions ?? this.showCaptions,
@@ -157,6 +166,7 @@ class MovieStyle {
     quality: quality ?? this.quality,
     orientation: orientation ?? this.orientation,
     align: align ?? this.align,
+    speed: speed ?? this.speed,
   );
 
   ///
@@ -171,6 +181,7 @@ class MovieStyle {
     'quality': quality.name,
     'orientation': orientation.name,
     'align': align.name,
+    'speed': speed,
   };
 
   ///
@@ -186,7 +197,8 @@ class MovieStyle {
       other.font == font &&
       other.quality == quality &&
       other.orientation == orientation &&
-      other.align == align;
+      other.align == align &&
+      other.speed == speed;
 
   @override
   int get hashCode => Object.hash(
@@ -198,6 +210,7 @@ class MovieStyle {
     quality,
     orientation,
     align,
+    speed,
   );
 }
 

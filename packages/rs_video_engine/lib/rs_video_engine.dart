@@ -253,12 +253,17 @@ class RenderJob {
     required this.width,
     required this.height,
     required this.outputPath,
+    this.speed = 1,
   });
 
   final List<RenderClip> clips;
   final int width;
   final int height;
   final String outputPath;
+
+  /// How fast the movie plays: 1 is normal, 2 twice as fast. Sound is
+  /// sped up too, keeping its pitch.
+  final double speed;
 
   ///
   /// The job as the iPhone side reads it.
@@ -268,6 +273,7 @@ class RenderJob {
     'width': width,
     'height': height,
     'outputPath': outputPath,
+    'speed': speed,
   };
 }
 
