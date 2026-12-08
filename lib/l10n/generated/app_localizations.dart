@@ -440,6 +440,30 @@ abstract class AppLocalizations {
   /// **'Once the movie has clips, you can choose one as its cover. Until then the home screen shows the movie\'s name.'**
   String get coverEmpty;
 
+  /// No description provided for @appSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get appSettings;
+
+  /// No description provided for @saveClipsToPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Save clips to Photos'**
+  String get saveClipsToPhotos;
+
+  /// No description provided for @saveClipsToPhotosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each new clip is also saved to the album “{album}” in Photos.'**
+  String saveClipsToPhotosHint(String album);
+
+  /// No description provided for @saveClipsNeedsAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'To save clips to an album, allow the app to use Photos in Settings.'**
+  String get saveClipsNeedsAccess;
+
   /// No description provided for @clipIsPhoto.
   ///
   /// In en, this message translates to:

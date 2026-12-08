@@ -1,13 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../domain/app_settings.dart';
 import '../domain/clip.dart';
 import '../domain/movie.dart';
 
 /* *****************************************
  *
  * Everything the app keeps apart from the video files: the clips in the
- * library and the movies made from them.
+ * library, the movies made from them, and the app's settings.
  *
  */
 class LibraryData {
@@ -15,7 +16,11 @@ class LibraryData {
   /// Creates the data. With no arguments it is the empty state of a fresh
   /// install.
   ///
-  const LibraryData({this.clips = const [], this.movies = const []});
+  const LibraryData({
+    this.clips = const [],
+    this.movies = const [],
+    this.settings = const AppSettings(),
+  });
 
   static const LibraryData empty = LibraryData();
 
@@ -24,6 +29,8 @@ class LibraryData {
 
   /// In the order they were made.
   final List<Movie> movies;
+
+  final AppSettings settings;
 }
 
 /* *****************************************
@@ -94,6 +101,7 @@ class FileLibraryStore implements LibraryStore {
       'schema': schemaVersion,
       'clips': [for (final c in data.clips) c.toJson()],
       'movies': [for (final m in data.movies) m.toJson()],
+      'settings': data.settings.toJson(),
     });
     await _temp.writeAsString(json, flush: true);
     await _temp.rename(_file.path);
@@ -129,6 +137,9 @@ class FileLibraryStore implements LibraryStore {
         for (final m in list('movies'))
           Movie.fromJson(m! as Map<String, Object?>),
       ],
+      settings: AppSettings.fromJson(
+        (json['settings'] as Map<String, Object?>?) ?? const {},
+      ),
     );
   }
 }

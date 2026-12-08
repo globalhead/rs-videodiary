@@ -257,8 +257,8 @@ class FakeVideoEngine implements VideoEngine {
   /// Remembers the save and answers [photosAllowed].
   ///
   @override
-  Future<bool> saveToPhotos(String path) async {
-    if (photosAllowed) saved.add(path);
+  Future<bool> saveToPhotos(String path, {String? album}) async {
+    if (photosAllowed) saved.add(album == null ? path : '$album: $path');
     return photosAllowed;
   }
 

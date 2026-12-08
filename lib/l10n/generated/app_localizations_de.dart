@@ -223,6 +223,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sobald der Film Clips hat, kannst du einen als Titelbild wählen. Bis dahin zeigt der Startbildschirm den Namen des Films.';
 
   @override
+  String get appSettings => 'Einstellungen';
+
+  @override
+  String get saveClipsToPhotos => 'Clips in Fotos sichern';
+
+  @override
+  String saveClipsToPhotosHint(String album) {
+    return 'Jeder neue Clip wird auch im Album „$album“ in Fotos gesichert.';
+  }
+
+  @override
+  String get saveClipsNeedsAccess =>
+      'Um Clips in einem Album zu sichern, erlaube der App in den Einstellungen den Zugriff auf Fotos.';
+
+  @override
   String get clipIsPhoto => 'Foto';
 
   @override

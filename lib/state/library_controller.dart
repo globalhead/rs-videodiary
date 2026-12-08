@@ -6,6 +6,7 @@ import 'package:rs_video_engine/rs_video_engine.dart';
 
 import '../data/folders.dart';
 import '../data/library_store.dart';
+import '../domain/app_settings.dart';
 import '../domain/clip.dart';
 import '../domain/clip_look.dart';
 import '../domain/local_date.dart';
@@ -58,6 +59,22 @@ class LibraryController extends ChangeNotifier {
   LocalDate get today => LocalDate.fromDateTime(_clock());
 
   /// Newest first, as the home screen lists them.
+  /// The app's own settings.
+  AppSettings get settings => _data.settings;
+
+  ///
+  /// Replaces the app's settings and saves them.
+  ///
+  Future<void> setSettings(AppSettings settings) async {
+    _data = LibraryData(
+      clips: _data.clips,
+      movies: _data.movies,
+      settings: settings,
+    );
+    notifyListeners();
+    await store.save(_data);
+  }
+
   List<Movie> get moviesNewestFirst => _data.movies.reversed.toList();
 
   ///
@@ -182,6 +199,14 @@ class LibraryController extends ChangeNotifier {
             : m,
     ];
     await _update(LibraryData(clips: [..._data.clips, clip], movies: movies));
+    if (settings.saveClipsToPhotos) {
+      // A copy in Photos is a bonus: the clip is kept either way.
+      try {
+        await engine.saveToPhotos(videoPath(clip), album: AppSettings.album);
+      } on Object {
+        // Nothing to undo.
+      }
+    }
     return clip;
   }
 
@@ -620,7 +645,9 @@ class LibraryController extends ChangeNotifier {
       );
       changed = true;
     }
-    return changed ? LibraryData(clips: clips, movies: movies) : data;
+    return changed
+        ? LibraryData(clips: clips, movies: movies, settings: data.settings)
+        : data;
   }
 
   ///
@@ -682,6 +709,7 @@ class LibraryController extends ChangeNotifier {
     final newClips = {for (final c in next.clips) c.id: c};
     final at = now;
     return LibraryData(
+      settings: previous.settings,
       clips: next.clips,
       movies: [
         for (final m in next.movies)
@@ -705,11 +733,12 @@ class LibraryController extends ChangeNotifier {
 
   ///
   /// Makes [data] the current state, tells the screens, and saves it.
+  /// The settings are kept as they are; [setSettings] changes them.
   ///
   Future<void> _update(LibraryData data) async {
     _data = _stampChanged(_data, data);
     notifyListeners();
-    await store.save(data);
+    await store.save(_data);
   }
 
   ///

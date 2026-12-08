@@ -221,6 +221,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Once the movie has clips, you can choose one as its cover. Until then the home screen shows the movie\'s name.';
 
   @override
+  String get appSettings => 'Settings';
+
+  @override
+  String get saveClipsToPhotos => 'Save clips to Photos';
+
+  @override
+  String saveClipsToPhotosHint(String album) {
+    return 'Each new clip is also saved to the album “$album” in Photos.';
+  }
+
+  @override
+  String get saveClipsNeedsAccess =>
+      'To save clips to an album, allow the app to use Photos in Settings.';
+
+  @override
   String get clipIsPhoto => 'Photo';
 
   @override

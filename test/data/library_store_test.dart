@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_videodiary/data/library_store.dart';
+import 'package:rs_videodiary/domain/app_settings.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
 
@@ -92,5 +93,14 @@ void main() {
       dir.listSync().any((f) => f.path.contains('library.unreadable.')),
       isTrue,
     );
+  });
+
+  test('saves and loads the app settings, off when never set', () async {
+    final store = FileLibraryStore(dir);
+    expect((await store.load()).settings.saveClipsToPhotos, isFalse);
+    await store.save(
+      const LibraryData(settings: AppSettings(saveClipsToPhotos: true)),
+    );
+    expect((await store.load()).settings.saveClipsToPhotos, isTrue);
   });
 }

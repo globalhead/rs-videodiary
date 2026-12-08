@@ -10,6 +10,7 @@ import '../common/title_bar.dart';
 import '../library_scope.dart';
 import '../movie/movie_screen.dart';
 import '../movie/name_dialog.dart';
+import '../settings/settings_screen.dart';
 import '../theme.dart';
 
 /* *****************************************
@@ -54,7 +55,16 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
-          AppTitleBar(title: t.appName),
+          AppTitleBar(
+            title: t.appName,
+            action: IconButton(
+              tooltip: t.appSettings,
+              icon: const Icon(Icons.settings_outlined, color: AppColors.white),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+              ),
+            ),
+          ),
           Expanded(
             child: movies.isEmpty
                 ? Center(

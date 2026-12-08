@@ -420,10 +420,12 @@ abstract class VideoEngine {
   Future<void> stillFrame({required String source, required String dest});
 
   ///
-  /// Saves a copy of the video at [path] to the camera roll. Returns false
-  /// when the user doesn't allow adding to Photos, or saving failed.
+  /// Saves a copy of the video at [path] to the camera roll, and into the
+  /// album named [album] when given, which is made if it isn't there yet.
+  /// Returns false when the user doesn't allow adding to Photos, or saving
+  /// failed. Without full or limited Photos access the album is skipped.
   ///
-  Future<bool> saveToPhotos(String path);
+  Future<bool> saveToPhotos(String path, {String? album});
 
   ///
   /// Renders [job] into one movie file. Throws [RenderCancelled] when
@@ -683,8 +685,11 @@ class MethodChannelVideoEngine implements VideoEngine {
   /// Asks the Swift side to save to Photos.
   ///
   @override
-  Future<bool> saveToPhotos(String path) async =>
-      await _channel.invokeMethod<bool>('saveToPhotos', {'path': path}) ??
+  Future<bool> saveToPhotos(String path, {String? album}) async =>
+      await _channel.invokeMethod<bool>('saveToPhotos', {
+        'path': path,
+        'album': ?album,
+      }) ??
       false;
 
   ///

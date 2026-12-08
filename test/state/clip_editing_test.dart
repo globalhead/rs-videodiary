@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_video_engine/rs_video_engine.dart';
 import 'package:rs_videodiary/data/library_store.dart';
+import 'package:rs_videodiary/domain/app_settings.dart';
 import 'package:rs_videodiary/domain/caption_font.dart';
 import 'package:rs_videodiary/domain/clip.dart';
 import 'package:rs_videodiary/domain/clip_look.dart';
@@ -229,4 +230,24 @@ void main() {
       const MovieStyle(font: CaptionFont.inter),
     );
   });
+
+  test(
+    'new clips go to the Photos album only when the setting is on',
+    () async {
+      final t = await setUpMovie();
+      await cut(t);
+      expect(t.engine.saved, isEmpty);
+      await t.controller.setSettings(
+        const AppSettings(saveClipsToPhotos: true),
+      );
+      final clip = await cut(t);
+      expect(t.engine.saved, [
+        'Simple Video Diary: ${t.controller.videoPath(clip)}',
+      ]);
+      // The setting is saved with the library, and edits keep it.
+      expect(t.store.data.settings.saveClipsToPhotos, isTrue);
+      await t.controller.renameMovie('m', 'Other');
+      expect(t.controller.settings.saveClipsToPhotos, isTrue);
+    },
+  );
 }

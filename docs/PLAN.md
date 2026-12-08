@@ -35,7 +35,11 @@ login, the ads and the branding.
   uses its still picture instead, which can then have a photo effect.
   Editing such a clip later starts from the still again.
 - The app only reads the originals in Photos. It never changes, moves or
-  deletes them, and it keeps no copies of clips in Photos.
+  deletes them. It keeps no copies of clips in Photos unless "Save clips to
+  Photos" is on in the app's settings (the gear on the home screen; off by
+  default): then each new clip is also saved to the album "Simple Video
+  Diary", made when first needed. Turning it on asks for Photos access;
+  refused, it stays off and points to Settings.
 - Several clips can be cut from one original. Each clip remembers which
   original it came from.
 - The app's own picker shows the Photos library newest first, grouped by

@@ -113,7 +113,10 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
         return nil
       }
     case "saveToPhotos":
-      reply.run { await PhotosSaver.save(URL(fileURLWithPath: args.string("path"))) }
+      reply.run {
+        await PhotosSaver.save(
+          URL(fileURLWithPath: args.string("path")), album: args["album"] as? String)
+      }
     case "render":
       reply.run {
         try await self.renderer.render(RenderJob(args))
