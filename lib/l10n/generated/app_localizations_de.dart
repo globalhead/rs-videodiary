@@ -213,6 +213,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get clipIsVideo => 'Video';
 
   @override
+  String get clipIsLive => 'Live Photo';
+
+  @override
   String get liveAsVideo => 'Video';
 
   @override

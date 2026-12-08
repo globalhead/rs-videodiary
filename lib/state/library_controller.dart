@@ -144,6 +144,7 @@ class LibraryController extends ChangeNotifier {
     required String movieId,
     ClipLook look = const ClipLook(),
     ClipText text = const ClipText(),
+    bool live = false,
   }) async {
     final id = _newId();
     final made = await _makeFiles(
@@ -166,6 +167,7 @@ class LibraryController extends ChangeNotifier {
       addedAt: now,
       caption: cleanCaption(caption),
       originalId: media.originalId,
+      live: live,
       start: media.kind == MediaKind.video && media.originalId != null
           ? start
           : null,
@@ -321,6 +323,7 @@ class LibraryController extends ChangeNotifier {
       addedAt: clip.addedAt,
       caption: cleanCaption(caption),
       originalId: clip.originalId,
+      live: clip.live,
       sound: clip.sound,
       start: originalStart,
       baseName: baseName,

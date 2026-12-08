@@ -474,6 +474,7 @@ class _CutScreenState extends State<CutScreen> {
         await controller.cutClip(
           media: _media,
           source: _source,
+          live: _item.media.stillPath != null,
           start: _start,
           length: _chosen,
           date: _date,

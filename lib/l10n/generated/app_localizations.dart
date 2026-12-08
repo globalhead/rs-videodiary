@@ -422,6 +422,12 @@ abstract class AppLocalizations {
   /// **'Video'**
   String get clipIsVideo;
 
+  /// No description provided for @clipIsLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Photo'**
+  String get clipIsLive;
+
   /// No description provided for @liveAsVideo.
   ///
   /// In en, this message translates to:

@@ -41,6 +41,7 @@ class Clip {
     required this.addedAt,
     this.caption = '',
     this.originalId,
+    this.live = false,
     this.sound = true,
     this.start,
     this.baseName,
@@ -65,6 +66,7 @@ class Clip {
     addedAt: DateTime.parse(json['addedAt']! as String),
     caption: json['caption'] as String? ?? '',
     originalId: json['originalId'] as String?,
+    live: json['live'] as bool? ?? false,
     sound: json['sound'] as bool? ?? true,
     start: switch (json['startMs']) {
       final int ms => Duration(milliseconds: ms),
@@ -114,6 +116,10 @@ class Clip {
   /// The Photos library's id for the original the clip was cut from. Null
   /// for camera recordings and when Photos didn't say.
   final String? originalId;
+
+  /// Whether the clip was cut from a Live Photo, as its video or its
+  /// still. False for clips cut before this was kept.
+  final bool live;
 
   /// Whether the clip's sound plays in the movie. Clips start with it on.
   final bool sound;
@@ -171,6 +177,7 @@ class Clip {
     addedAt: addedAt,
     caption: caption ?? this.caption,
     originalId: originalId,
+    live: live,
     sound: sound ?? this.sound,
     start: start ?? this.start,
     baseName: baseName ?? this.baseName,
@@ -195,6 +202,7 @@ class Clip {
     'addedAt': addedAt.toIso8601String(),
     'caption': caption,
     'originalId': ?originalId,
+    if (live) 'live': true,
     'sound': sound,
     'startMs': ?start?.inMilliseconds,
     'base': ?baseName,

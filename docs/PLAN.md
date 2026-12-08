@@ -83,8 +83,9 @@ login, the ads and the branding.
 
 - Any number of movies, each with a name.
 - A movie is an ordered list of its clips, shown as tiles like the iPhone
-  camera roll. Each tile has a small camera icon for a photo or a film
-  camera icon for a video in its top left corner. New clips, cut or posted from another movie, always go at
+  camera roll. Each tile has an icon in its top left corner: a camera for
+  a photo, a video camera for a video, or the Live Photo rings for a clip
+  from a Live Photo (whether used as its video or its still). New clips, cut or posted from another movie, always go at
   the end; the order is changed by dragging tiles.
 - Editing a clip (from the hold menu) opens the cutting screen for it:
   length, where it starts in the original, rotation in quarter turns,

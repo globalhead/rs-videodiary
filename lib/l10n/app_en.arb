@@ -69,6 +69,7 @@
   "brightness": "Brightness",
   "clipIsPhoto": "Photo",
   "clipIsVideo": "Video",
+  "clipIsLive": "Live Photo",
   "liveAsVideo": "Video",
   "liveAsPhoto": "Photo",
   "frameWhole": "Whole picture",

@@ -25,6 +25,18 @@ void main() {
     expect(back.duration, const Duration(seconds: 7));
     expect(back.source, ClipSource.video);
     expect(back.addedAt, clip.addedAt);
+    expect(back.live, isFalse);
+    expect(clip.toJson().containsKey('live'), isFalse);
+  });
+
+  test('a clip from a Live Photo stays one, also when copied', () {
+    final clip = Clip.fromJson({
+      ...makeClip('l', const LocalDate(2026, 3, 14)).toJson(),
+      'live': true,
+    });
+    expect(clip.live, isTrue);
+    expect(Clip.fromJson(clip.toJson()).live, isTrue);
+    expect(clip.copyWith(caption: 'x').live, isTrue);
   });
 
   test('a movie and its settings survive JSON', () {

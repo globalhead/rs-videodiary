@@ -47,8 +47,8 @@ class ClipThumbnail extends StatelessWidget {
 /* *****************************************
  *
  * One square tile in a grid of clips: the thumbnail, the clip's length in
- * the top corner, a small camera or film icon in the other for a photo or
- * a video, its day along the bottom, a crossed-out speaker when
+ * the top corner, an icon in the other for a photo, a video or a Live
+ * Photo, its day along the bottom, a crossed-out speaker when
  * its sound is off. Its place in the movie, when given, is only read out
  * by VoiceOver. In select mode it shows a tick circle, filled when [selected].
  *
@@ -87,13 +87,17 @@ class ClipTile extends StatelessWidget {
     final muted = clip.hasAudio && !clip.sound;
     final t = AppLocalizations.of(context);
     final selected = this.selected;
-    final photo = clip.source == ClipSource.photo;
+    final (kindIcon, kindName) = clip.live
+        ? (Icons.motion_photos_on, t.clipIsLive)
+        : clip.source == ClipSource.photo
+        ? (Icons.photo_camera, t.clipIsPhoto)
+        : (Icons.videocam, t.clipIsVideo);
     return Semantics(
       button: onTap != null,
       selected: selected,
       label: [
         if (number != null) '$number',
-        photo ? t.clipIsPhoto : t.clipIsVideo,
+        kindName,
         formatDay(clip.date, controller.localeName),
         if (clip.caption.isNotEmpty) clip.caption,
         if (muted) t.soundOff,
@@ -145,8 +149,8 @@ class ClipTile extends StatelessWidget {
                 top: 5,
                 left: 6,
                 child: Icon(
-                  photo ? Icons.photo_camera : Icons.videocam,
-                  size: 15,
+                  kindIcon,
+                  size: 30,
                   color: AppColors.white,
                   shadows: const [Shadow(blurRadius: 3)],
                 ),

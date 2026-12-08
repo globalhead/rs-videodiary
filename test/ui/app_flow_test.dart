@@ -535,6 +535,7 @@ void main() {
       t.controller.movieById('m')!.clipIds.single,
     )!;
     expect(clip.source, ClipSource.photo);
+    expect(clip.live, isTrue);
     expect(clip.look.effect, PhotoEffect.bounce);
   });
 
