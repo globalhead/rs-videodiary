@@ -464,6 +464,30 @@ abstract class AppLocalizations {
   /// **'To save clips to an album, allow the app to use Photos in Settings.'**
   String get saveClipsNeedsAccess;
 
+  /// No description provided for @movieEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Movie effect'**
+  String get movieEffect;
+
+  /// No description provided for @movieEffectFlicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Flicker'**
+  String get movieEffectFlicker;
+
+  /// No description provided for @movieEffectOldProjector.
+  ///
+  /// In en, this message translates to:
+  /// **'Old projector'**
+  String get movieEffectOldProjector;
+
+  /// No description provided for @movieEffectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Laid over the whole movie, captions too, when it\'s rendered. The preview plays without it.'**
+  String get movieEffectHint;
+
   /// No description provided for @clipIsPhoto.
   ///
   /// In en, this message translates to:

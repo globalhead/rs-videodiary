@@ -253,12 +253,17 @@ class RenderJob {
     required this.width,
     required this.height,
     required this.outputPath,
+    this.effect,
   });
 
   final List<RenderClip> clips;
   final int width;
   final int height;
   final String outputPath;
+
+  /// The look laid over the whole movie, by name ("flicker" or
+  /// "oldProjector"); null for none.
+  final String? effect;
 
   ///
   /// The job as the iPhone side reads it.
@@ -268,6 +273,7 @@ class RenderJob {
     'width': width,
     'height': height,
     'outputPath': outputPath,
+    'effect': ?effect,
   };
 }
 

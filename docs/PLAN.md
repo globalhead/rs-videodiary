@@ -123,6 +123,11 @@ login, the ads and the branding.
   music.
 - Clips follow each other with hard cuts, no transitions.
 - A preview plays the whole movie with dates and captions before rendering.
+- A movie effect can be chosen in the movie's settings (default none):
+  flicker (the light dips and flashes from frame to frame) or old
+  projector (sepia, flicker, grain, the odd scratch, dark corners and a
+  slight wobble). It's laid over the finished movie, captions included, in
+  a second pass when rendering; the preview plays without it.
 
 ## Dates and captions in a movie
 

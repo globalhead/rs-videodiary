@@ -121,6 +121,21 @@ class _StyleSheet extends StatelessWidget {
           onChanged: (v) => set(style.copyWith(size: v)),
         ),
         const SizedBox(height: 16),
+        _heading(t.movieEffect),
+        ChoiceSegments<MovieEffect>(
+          value: style.effect,
+          options: {
+            MovieEffect.none: t.effectNone,
+            MovieEffect.flicker: t.movieEffectFlicker,
+            MovieEffect.oldProjector: t.movieEffectOldProjector,
+          },
+          onChanged: (v) => set(style.copyWith(effect: v)),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(t.movieEffectHint, style: AppText.small),
+        ),
+        const SizedBox(height: 16),
         _heading(t.quality),
         ChoiceSegments<MovieQuality>(
           value: effectiveQuality(style, clips),
