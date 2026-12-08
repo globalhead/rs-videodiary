@@ -416,12 +416,6 @@ abstract class AppLocalizations {
   /// **'Cover'**
   String get cover;
 
-  /// No description provided for @coverHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Shows the movie on the home screen.'**
-  String get coverHint;
-
   /// No description provided for @chooseCover.
   ///
   /// In en, this message translates to:
@@ -463,6 +457,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To save clips to an album, allow the app to use Photos in Settings.'**
   String get saveClipsNeedsAccess;
+
+  /// No description provided for @storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get storage;
+
+  /// No description provided for @storageCounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting…'**
+  String get storageCounting;
+
+  /// No description provided for @storageApp.
+  ///
+  /// In en, this message translates to:
+  /// **'This app uses {app}.'**
+  String storageApp(String app);
+
+  /// No description provided for @storageUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'This app uses {app}. {free} free of {total}.'**
+  String storageUsed(String app, String free, String total);
 
   /// No description provided for @soundEffects.
   ///
@@ -950,6 +968,24 @@ abstract class AppLocalizations {
   /// **'Bottom'**
   String get positionBottom;
 
+  /// No description provided for @alignLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get alignLeft;
+
+  /// No description provided for @alignCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
+  String get alignCenter;
+
+  /// No description provided for @alignRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get alignRight;
+
   /// No description provided for @size.
   ///
   /// In en, this message translates to:
@@ -1019,8 +1055,14 @@ abstract class AppLocalizations {
   /// No description provided for @quality.
   ///
   /// In en, this message translates to:
-  /// **'Quality'**
+  /// **'Movie quality'**
   String get quality;
+
+  /// No description provided for @renderQualityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Render in which quality?'**
+  String get renderQualityTitle;
 
   /// No description provided for @only4K.
   ///

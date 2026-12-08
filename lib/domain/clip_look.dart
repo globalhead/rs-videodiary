@@ -206,7 +206,7 @@ class ClipText {
   ///
   /// Creates the choice. The defaults follow the movie in everything.
   ///
-  const ClipText({this.font, this.size, this.position});
+  const ClipText({this.font, this.size, this.position, this.align});
 
   ///
   /// Reads a choice saved by [toJson]. Unknown values follow the movie.
@@ -218,15 +218,18 @@ class ClipText {
       font: pick(CaptionFont.values, json['font']),
       size: pick(CaptionSize.values, json['size']),
       position: pick(CaptionPosition.values, json['position']),
+      align: pick(CaptionAlign.values, json['align']),
     );
   }
 
   final CaptionFont? font;
   final CaptionSize? size;
   final CaptionPosition? position;
+  final CaptionAlign? align;
 
   /// Whether the clip follows the movie in everything.
-  bool get followsMovie => font == null && size == null && position == null;
+  bool get followsMovie =>
+      font == null && size == null && position == null && align == null;
 
   ///
   /// The movie's [style] with this clip's own choices put in.
@@ -235,6 +238,7 @@ class ClipText {
     font: font ?? style.font,
     size: size ?? style.size,
     position: position ?? style.position,
+    align: align ?? style.align,
   );
 
   ///
@@ -245,6 +249,7 @@ class ClipText {
     'font': ?font?.name,
     'size': ?size?.name,
     'position': ?position?.name,
+    'align': ?align?.name,
   };
 
   ///
@@ -255,8 +260,9 @@ class ClipText {
       other is ClipText &&
       other.font == font &&
       other.size == size &&
-      other.position == position;
+      other.position == position &&
+      other.align == align;
 
   @override
-  int get hashCode => Object.hash(font, size, position);
+  int get hashCode => Object.hash(font, size, position, align);
 }

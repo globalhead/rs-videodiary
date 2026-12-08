@@ -44,6 +44,10 @@ login, the ads and the branding.
   a clip has been cut (not when an edit is saved or a clip is skipped).
   It plays as a system sound, so it's quiet when the phone is on silent.
   The chime is made from sine waves by tool/make_cut_sound.py.
+- App settings end with Storage: a bar of the phone's storage with the
+  app's share (library, clips and temporary files) in violet, the rest of
+  what's used in grey and the free space empty, and under it "This app
+  uses 1.2 GB. 20 GB free of 128 GB." Counted when the screen opens.
 - Several clips can be cut from one original. Each clip remembers which
   original it came from.
 - The app's own picker shows the Photos library newest first, grouped by
@@ -91,7 +95,7 @@ login, the ads and the branding.
 
 - Any number of movies, each with a name.
 - The first screen lists the movies, each shown by its cover: a clip
-  chosen in the movie's settings (from a grid of its clips), else its first
+  chosen at the bottom of the movie's settings (from a grid of its clips), else its first
   clip, or the movie's name written large while it has no clips.
 - A movie is an ordered list of its clips, shown as tiles like the iPhone
   camera roll. Each tile has an icon in its top left corner: a camera for
@@ -156,7 +160,8 @@ Set per movie:
 
 - Show dates: on or off.
 - Show captions: on or off.
-- Position: top, middle or bottom, each aligned left.
+- Position: top, middle or bottom, and left, centre or right (left to
+  start with). A clip can choose its own, like its font and size.
 - Size: small, medium or large.
 - Font, one of ten bundled free fonts: Sora, Inter, Playfair Display,
   Lora, Bebas Neue, Archivo Black, Space Mono, Caveat, Permanent Marker,
@@ -169,7 +174,9 @@ Set per movie:
 
 ## Rendering
 
-- Quality: 720p, 1080p or 4K, at 30 frames a second. 4K is offered only
+- Movie quality: 720p, 1080p or 4K, at 30 frames a second. Tapping
+  Render asks for the quality again, starting at the movie's; that choice
+  is for this render only and leaves the movie's setting as it is. 4K is offered only
   when at least one of the movie's clips is 4K; smaller clips are never
   scaled up just to make a 4K file.
 - A progress screen shows while rendering; the app stays open until it's done.

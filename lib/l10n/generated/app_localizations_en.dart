@@ -208,9 +208,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cover => 'Cover';
 
   @override
-  String get coverHint => 'Shows the movie on the home screen.';
-
-  @override
   String get chooseCover => 'Choose';
 
   @override
@@ -234,6 +231,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get saveClipsNeedsAccess =>
       'To save clips to an album, allow the app to use Photos in Settings.';
+
+  @override
+  String get storage => 'Storage';
+
+  @override
+  String get storageCounting => 'Counting…';
+
+  @override
+  String storageApp(String app) {
+    return 'This app uses $app.';
+  }
+
+  @override
+  String storageUsed(String app, String free, String total) {
+    return 'This app uses $app. $free free of $total.';
+  }
 
   @override
   String get soundEffects => 'Sound effects';
@@ -515,6 +528,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get positionBottom => 'Bottom';
 
   @override
+  String get alignLeft => 'Left';
+
+  @override
+  String get alignCenter => 'Center';
+
+  @override
+  String get alignRight => 'Right';
+
+  @override
   String get size => 'Size';
 
   @override
@@ -548,7 +570,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get portrait => 'Portrait';
 
   @override
-  String get quality => 'Quality';
+  String get quality => 'Movie quality';
+
+  @override
+  String get renderQualityTitle => 'Render in which quality?';
 
   @override
   String get only4K => '4K is offered when at least one clip is 4K.';

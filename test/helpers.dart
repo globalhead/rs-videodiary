@@ -268,6 +268,10 @@ class FakeVideoEngine implements VideoEngine {
   @override
   Future<void> playSound(String asset) async => calls.add('playSound $asset');
 
+  @override
+  Future<({int total, int free})> diskSpace() async =>
+      (total: 64000000000, free: 20000000000);
+
   ///
   /// Remembers the job and writes an empty movie file.
   ///

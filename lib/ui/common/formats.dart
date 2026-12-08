@@ -49,3 +49,20 @@ String formatDay(LocalDate day, String localeName) =>
 ///
 String formatDayShort(LocalDate day, String localeName) =>
     DateFormat.MMMd(localeName).format(day.toDateTime());
+
+///
+/// A number of bytes in the largest unit that keeps it at least 1, with
+/// one decimal below 10, such as "820 KB", "4.2 GB" or "128 GB" ("4,2 GB"
+/// in German). Units go up by 1000, as the iPhone counts storage.
+///
+String formatBytes(int bytes, String localeName) {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  var value = bytes.toDouble();
+  var unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit++;
+  }
+  final pattern = value < 10 && unit > 0 ? '0.#' : '0';
+  return '${NumberFormat(pattern, localeName).format(value)} ${units[unit]}';
+}

@@ -17,6 +17,13 @@ void main() {
     expect(formatSeconds(const Duration(milliseconds: 100), 'en_US'), '0.5');
   });
 
+  test('storage is written in the largest fitting unit', () {
+    expect(formatBytes(512, 'en_US'), '512 B');
+    expect(formatBytes(4200000000, 'en_US'), '4.2 GB');
+    expect(formatBytes(4200000000, 'de_DE'), '4,2 GB');
+    expect(formatBytes(128000000000, 'en_US'), '128 GB');
+  });
+
   test('German writes a comma', () {
     expect(formatSeconds(const Duration(milliseconds: 2500), 'de_DE'), '2,5');
   });

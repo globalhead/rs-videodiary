@@ -47,6 +47,11 @@ class CaptionLayout {
       if (text.isEmpty) return null;
       return TextPainter(
         text: TextSpan(text: text, style: _style(style.font, size, shadow)),
+        textAlign: switch (style.align) {
+          CaptionAlign.left => TextAlign.left,
+          CaptionAlign.center => TextAlign.center,
+          CaptionAlign.right => TextAlign.right,
+        },
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: maxWidth);
     }
@@ -68,12 +73,21 @@ class CaptionLayout {
       date?.width ?? 0,
       caption?.width ?? 0,
     ].reduce((a, b) => a > b ? a : b);
+    // Where a line of text [w] wide starts across the frame.
+    double leftOf(double w) => switch (style.align) {
+      CaptionAlign.left => marginX,
+      CaptionAlign.center => (frame.width - w) / 2,
+      CaptionAlign.right => frame.width - marginX - w,
+    };
     return CaptionLayout._(
       date: date,
       caption: caption,
-      dateOffset: Offset(marginX, top),
-      captionOffset: Offset(marginX, top + (date?.height ?? 0) + gap),
-      textBounds: Rect.fromLTWH(marginX, top, width, height),
+      dateOffset: Offset(leftOf(date?.width ?? 0), top),
+      captionOffset: Offset(
+        leftOf(caption?.width ?? 0),
+        top + (date?.height ?? 0) + gap,
+      ),
+      textBounds: Rect.fromLTWH(leftOf(width), top, width, height),
       shadowReach: shadow * 2,
     );
   }

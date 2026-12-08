@@ -128,6 +128,15 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
         SoundPlayer.play(path)
       }
       result(nil)
+    case "diskSpace":
+      // "Important usage" counts space the phone would free up for the
+      // user, as Settings › General › iPhone Storage does.
+      let values = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(
+        forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey])
+      result([
+        "total": values?.volumeTotalCapacity ?? 0,
+        "free": Int(values?.volumeAvailableCapacityForImportantUsage ?? 0),
+      ])
     case "saveToPhotos":
       reply.run {
         await PhotosSaver.save(

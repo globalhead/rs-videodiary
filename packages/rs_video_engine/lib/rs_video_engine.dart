@@ -434,6 +434,12 @@ abstract class VideoEngine {
   Future<void> playSound(String asset);
 
   ///
+  /// The size of the phone's storage and how much of it is free, in
+  /// bytes.
+  ///
+  Future<({int total, int free})> diskSpace();
+
+  ///
   /// Renders [job] into one movie file. Throws [RenderCancelled] when
   /// [cancelRender] stopped it.
   ///
@@ -704,6 +710,18 @@ class MethodChannelVideoEngine implements VideoEngine {
   @override
   Future<void> playSound(String asset) =>
       _channel.invokeMethod<void>('playSound', {'asset': asset});
+
+  ///
+  /// Asks the Swift side for the storage's size and free space.
+  ///
+  @override
+  Future<({int total, int free})> diskSpace() async {
+    final map = await _channel.invokeMapMethod<String, Object?>('diskSpace');
+    return (
+      total: (map?['total'] as num? ?? 0).toInt(),
+      free: (map?['free'] as num? ?? 0).toInt(),
+    );
+  }
 
   ///
   /// Asks the Swift side to render, turning its "cancelled" error into

@@ -12,6 +12,13 @@ enum CaptionPosition { top, middle, bottom }
 
 /* *****************************************
  *
+ * Where across the frame the date and caption sit.
+ *
+ */
+enum CaptionAlign { left, center, right }
+
+/* *****************************************
+ *
  * How big the date and caption are. [heightShare] is the caption's font
  * size as a share of the frame's shorter side, so the text looks the same
  * at every resolution and either way up.
@@ -84,6 +91,7 @@ class MovieStyle {
     this.font = CaptionFont.sora,
     this.quality = MovieQuality.hd1080,
     this.orientation = MovieOrientation.landscape,
+    this.align = CaptionAlign.left,
   });
 
   ///
@@ -106,6 +114,7 @@ class MovieStyle {
         json['orientation'],
         d.orientation,
       ),
+      align: pick(CaptionAlign.values, json['align'], d.align),
     );
   }
 
@@ -116,6 +125,7 @@ class MovieStyle {
   final CaptionFont font;
   final MovieQuality quality;
   final MovieOrientation orientation;
+  final CaptionAlign align;
 
   ///
   /// The size of the rendered frame in pixels: the quality's size, turned
@@ -137,6 +147,7 @@ class MovieStyle {
     CaptionFont? font,
     MovieQuality? quality,
     MovieOrientation? orientation,
+    CaptionAlign? align,
   }) => MovieStyle(
     showDates: showDates ?? this.showDates,
     showCaptions: showCaptions ?? this.showCaptions,
@@ -145,6 +156,7 @@ class MovieStyle {
     font: font ?? this.font,
     quality: quality ?? this.quality,
     orientation: orientation ?? this.orientation,
+    align: align ?? this.align,
   );
 
   ///
@@ -158,6 +170,7 @@ class MovieStyle {
     'font': font.name,
     'quality': quality.name,
     'orientation': orientation.name,
+    'align': align.name,
   };
 
   ///
@@ -172,7 +185,8 @@ class MovieStyle {
       other.size == size &&
       other.font == font &&
       other.quality == quality &&
-      other.orientation == orientation;
+      other.orientation == orientation &&
+      other.align == align;
 
   @override
   int get hashCode => Object.hash(
@@ -183,6 +197,7 @@ class MovieStyle {
     font,
     quality,
     orientation,
+    align,
   );
 }
 

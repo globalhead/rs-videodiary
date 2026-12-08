@@ -34,8 +34,8 @@ Future<void> showStyleSheet(BuildContext context, String movieId) {
 /* *****************************************
  *
  * The movie's settings: a small preview of the first clip with its text,
- * the switches for dates, captions and sound, position, size, font and
- * quality.
+ * the switches for dates and captions, their place, size, orientation,
+ * quality and font, and last the cover.
  *
  */
 class _StyleSheet extends StatelessWidget {
@@ -95,9 +95,6 @@ class _StyleSheet extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        _heading(t.cover),
-        _CoverRow(movie: movie, clips: clips),
-        const SizedBox(height: 8),
         _switch(t.showDates, style.showDates, (v) {
           set(style.copyWith(showDates: v));
         }),
@@ -114,6 +111,16 @@ class _StyleSheet extends StatelessWidget {
             CaptionPosition.bottom: t.positionBottom,
           },
           onChanged: (v) => set(style.copyWith(position: v)),
+        ),
+        const SizedBox(height: 8),
+        ChoiceSegments<CaptionAlign>(
+          value: style.align,
+          options: {
+            CaptionAlign.left: t.alignLeft,
+            CaptionAlign.center: t.alignCenter,
+            CaptionAlign.right: t.alignRight,
+          },
+          onChanged: (v) => set(style.copyWith(align: v)),
         ),
         const SizedBox(height: 16),
         _heading(t.size),
@@ -162,6 +169,9 @@ class _StyleSheet extends StatelessWidget {
             selected: font == style.font,
             onTap: () => set(style.copyWith(font: font)),
           ),
+        const SizedBox(height: 16),
+        _heading(t.cover),
+        _CoverRow(movie: movie, clips: clips),
       ],
     );
   }
@@ -247,10 +257,9 @@ class _CoverRow extends StatelessWidget {
         ),
         const SizedBox(width: 14),
         Expanded(
-          child: Text(
-            cover == null ? t.coverEmpty : t.coverHint,
-            style: AppText.small,
-          ),
+          child: cover == null
+              ? Text(t.coverEmpty, style: AppText.small)
+              : const SizedBox.shrink(),
         ),
         const SizedBox(width: 8),
         // Greyed out until the movie has clips to choose from.

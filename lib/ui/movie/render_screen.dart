@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:rs_video_engine/rs_video_engine.dart';
 
+import '../../domain/movie.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../render/movie_renderer.dart';
 import '../common/buttons.dart';
@@ -20,9 +21,18 @@ class RenderScreen extends StatefulWidget {
   /// Creates the screen for the movie with [movieId], or only of the
   /// clips in [only].
   ///
-  const RenderScreen({super.key, required this.movieId, this.only});
+  const RenderScreen({
+    super.key,
+    required this.movieId,
+    this.only,
+    this.quality,
+  });
 
   final String movieId;
+
+  /// The quality asked for just before rendering, used in place of the
+  /// movie's own without changing it; null for the movie's.
+  final MovieQuality? quality;
 
   /// Only these clips, in the movie's order; null for all of them.
   final Set<String>? only;
@@ -76,7 +86,10 @@ class _RenderScreenState extends State<RenderScreen> {
   ///
   Future<void> _render() async {
     final controller = LibraryScope.read(context);
-    final movie = controller.movieById(widget.movieId)!;
+    var movie = controller.movieById(widget.movieId)!;
+    if (widget.quality case final quality?) {
+      movie = movie.copyWith(style: movie.style.copyWith(quality: quality));
+    }
     final renderer = MovieRenderer(
       engine: controller.engine,
       folders: controller.folders,

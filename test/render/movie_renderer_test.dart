@@ -48,6 +48,15 @@ void main() {
       expect(top.dateOffset.dy, lessThan(top.captionOffset.dy));
     });
 
+    test('sits left, centred or right across the frame', () {
+      final left = layout(const MovieStyle());
+      final center = layout(const MovieStyle(align: CaptionAlign.center));
+      final right = layout(const MovieStyle(align: CaptionAlign.right));
+      expect(center.textBounds.center.dx, closeTo(frame.width / 2, 1));
+      expect(right.textBounds.right, closeTo(frame.width * 0.95, 0.01));
+      expect(left.textBounds.left, lessThan(center.textBounds.left));
+    });
+
     test('grows with the size setting', () {
       final small = layout(const MovieStyle(size: CaptionSize.small));
       final large = layout(const MovieStyle(size: CaptionSize.large));

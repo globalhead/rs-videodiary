@@ -210,9 +210,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cover => 'Titelbild';
 
   @override
-  String get coverHint => 'Zeigt den Film auf dem Startbildschirm.';
-
-  @override
   String get chooseCover => 'Wählen';
 
   @override
@@ -236,6 +233,22 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get saveClipsNeedsAccess =>
       'Um Clips in einem Album zu sichern, erlaube der App in den Einstellungen den Zugriff auf Fotos.';
+
+  @override
+  String get storage => 'Speicher';
+
+  @override
+  String get storageCounting => 'Wird gezählt …';
+
+  @override
+  String storageApp(String app) {
+    return 'Diese App belegt $app.';
+  }
+
+  @override
+  String storageUsed(String app, String free, String total) {
+    return 'Diese App belegt $app. $free von $total frei.';
+  }
 
   @override
   String get soundEffects => 'Toneffekte';
@@ -518,6 +531,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get positionBottom => 'Unten';
 
   @override
+  String get alignLeft => 'Links';
+
+  @override
+  String get alignCenter => 'Mitte';
+
+  @override
+  String get alignRight => 'Rechts';
+
+  @override
   String get size => 'Größe';
 
   @override
@@ -551,7 +573,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get portrait => 'Hochformat';
 
   @override
-  String get quality => 'Qualität';
+  String get quality => 'Filmqualität';
+
+  @override
+  String get renderQualityTitle => 'In welcher Qualität rendern?';
 
   @override
   String get only4K => '4K gibt es, sobald mindestens ein Clip 4K ist.';

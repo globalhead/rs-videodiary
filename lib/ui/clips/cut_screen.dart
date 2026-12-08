@@ -1300,10 +1300,12 @@ class _TextControls extends StatelessWidget {
       CaptionFont? font,
       CaptionSize? size,
       CaptionPosition? position,
+      CaptionAlign? align,
     }) => ClipText(
       font: font ?? text.font,
       size: size ?? text.size,
       position: position ?? text.position,
+      align: align ?? text.align,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1329,6 +1331,16 @@ class _TextControls extends StatelessWidget {
             CaptionPosition.bottom: t.positionBottom,
           },
           onChanged: (v) => onChanged(change(position: v)),
+        ),
+        const SizedBox(height: 10),
+        ChoiceSegments<CaptionAlign>(
+          value: style.align,
+          options: {
+            CaptionAlign.left: t.alignLeft,
+            CaptionAlign.center: t.alignCenter,
+            CaptionAlign.right: t.alignRight,
+          },
+          onChanged: (v) => onChanged(change(align: v)),
         ),
         const SizedBox(height: 10),
         ChoiceSegments<CaptionSize>(

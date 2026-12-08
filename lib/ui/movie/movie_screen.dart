@@ -6,12 +6,14 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../../domain/clip.dart';
 import '../../domain/movie.dart';
+import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/library_controller.dart';
 import '../clips/add_clip_flow.dart';
 import '../clips/clip_screen.dart';
 import '../clips/cut_screen.dart';
 import '../common/buttons.dart';
+import '../common/choice_segments.dart';
 import '../common/formats.dart';
 import '../common/title_bar.dart';
 import '../library_scope.dart';
@@ -295,14 +297,30 @@ class _MovieScreenState extends State<MovieScreen> {
 
   ///
   /// Opens the preview or the render of the movie, or only of the chosen
-  /// clips in select mode.
+  /// clips in select mode. A render first asks for the quality, starting
+  /// from the movie's; the answer is for this render only.
   ///
-  void _open(BuildContext context, {required bool render}) {
+  Future<void> _open(BuildContext context, {required bool render}) async {
     final only = _selected == null ? null : Set.of(_selected!);
-    Navigator.of(context).push(
+    MovieQuality? quality;
+    if (render) {
+      final controller = LibraryScope.read(context);
+      final movie = controller.movieById(movieId);
+      if (movie == null) return;
+      final clips = controller.clipsOf(movie, only: only);
+      quality = await showModalBottomSheet<MovieQuality>(
+        context: context,
+        builder: (context) => _QualitySheet(
+          start: effectiveQuality(movie.style, clips),
+          offered: availableQualities(clips).toSet(),
+        ),
+      );
+      if (quality == null || !context.mounted) return;
+    }
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => render
-            ? RenderScreen(movieId: movieId, only: only)
+            ? RenderScreen(movieId: movieId, only: only, quality: quality)
             : PreviewScreen(movieId: movieId, only: only),
       ),
     );
@@ -651,6 +669,80 @@ class _PostSheetState extends State<_PostSheet> {
                     ? null
                     : () => Navigator.of(context).pop(Set.of(_chosen)),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * Asks for the quality just before a render: 720p, 1080p, or 4K when a
+ * clip is 4K. It starts at [start] and changes nothing in the movie.
+ *
+ */
+class _QualitySheet extends StatefulWidget {
+  ///
+  /// Creates the sheet starting at [start], with [offered] enabled.
+  ///
+  const _QualitySheet({required this.start, required this.offered});
+
+  final MovieQuality start;
+  final Set<MovieQuality> offered;
+
+  ///
+  /// Creates the state that keeps the choice.
+  ///
+  @override
+  State<_QualitySheet> createState() => _QualitySheetState();
+}
+
+/* *****************************************
+ *
+ * The quality chosen so far.
+ *
+ */
+class _QualitySheetState extends State<_QualitySheet> {
+  late MovieQuality _quality = widget.start;
+
+  ///
+  /// Draws the title, the choices and the Render button.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(t.renderQualityTitle, style: AppText.label),
+            const SizedBox(height: 12),
+            ChoiceSegments<MovieQuality>(
+              value: _quality,
+              options: const {
+                MovieQuality.hd720: '720p',
+                MovieQuality.hd1080: '1080p',
+                MovieQuality.uhd4K: '4K',
+              },
+              enabled: widget.offered,
+              onChanged: (v) => setState(() => _quality = v),
+            ),
+            if (!widget.offered.contains(MovieQuality.uhd4K))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(t.only4K, style: AppText.small),
+              ),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              label: t.render,
+              icon: Icons.movie_creation_outlined,
+              small: true,
+              onPressed: () => Navigator.of(context).pop(_quality),
             ),
           ],
         ),

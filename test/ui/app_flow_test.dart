@@ -162,6 +162,27 @@ void main() {
     expect(t.controller.movieById('m')!.clipIds, ['a', 'b', 'c']);
   });
 
+  testWidgets('app settings show how much space the app takes up', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      data: LibraryData(clips: clips, movies: const []),
+    );
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    // The fake phone has 64 GB, 20 GB of it free.
+    for (
+      var i = 0;
+      i < 10 && find.textContaining('20 GB').evaluate().isEmpty;
+      i++
+    ) {
+      await settleWithFiles(tester);
+    }
+    expect(find.text('Storage'), findsOneWidget);
+    expect(find.textContaining('20 GB free of 64 GB'), findsOneWidget);
+  });
+
   testWidgets('a movie shows its clips, unnumbered, and its settings', (
     tester,
   ) async {
@@ -209,6 +230,8 @@ void main() {
       200,
       scrollable: sheet,
     );
+    await tester.ensureVisible(find.text('Pacifico'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pacifico'));
     await tester.pumpAndSettle();
     expect(t.controller.movieById('m')!.style.font, CaptionFont.pacifico);
@@ -241,6 +264,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Movie settings'));
     await tester.pumpAndSettle();
+    // The cover is the last setting.
+    await tester.scrollUntilVisible(
+      find.text('Choose'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(find.text('Choose a cover'), findsOneWidget);
@@ -397,6 +426,13 @@ void main() {
     expect(find.byIcon(Icons.check), findsNWidgets(2));
 
     await tester.tap(find.text('Render'));
+    await tester.pumpAndSettle();
+    // The quality is asked for first, starting at the movie's; the answer
+    // is for this render only.
+    expect(find.text('Render in which quality?'), findsOneWidget);
+    await tester.tap(find.text('720p'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Render').last);
     // Drawing the captions and rendering run outside the test's clock.
     for (var i = 0; i < 10 && t.engine.lastJob == null; i++) {
       await settleWithFiles(tester);
@@ -405,6 +441,8 @@ void main() {
       'a.mov',
       'c.mov',
     ]);
+    expect(t.engine.lastJob!.width, 1280);
+    expect(t.controller.movieById('m')!.style.quality, MovieQuality.hd1080);
   });
 
   testWidgets('swiping across tiles selects them all', (tester) async {

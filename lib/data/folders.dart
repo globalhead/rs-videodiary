@@ -60,6 +60,27 @@ class Folders {
   }
 
   ///
+  /// How many bytes the app's files take up: the library, the clips and
+  /// whatever is in [temp].
+  ///
+  Future<int> usedBytes() async {
+    var total = 0;
+    for (final dir in [root, temp]) {
+      if (!await dir.exists()) continue;
+      await for (final entity in dir.list(recursive: true)) {
+        if (entity is File) {
+          try {
+            total += await entity.length();
+          } on FileSystemException {
+            // Deleted while counting; it no longer takes space.
+          }
+        }
+      }
+    }
+    return total;
+  }
+
+  ///
   /// Empties [temp]. Run at start-up, when nothing can still need it.
   ///
   Future<void> clearTemp() async {
