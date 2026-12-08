@@ -210,6 +210,9 @@ enum MediaTools {
     }
     composition.renderSize = renderSize
     composition.frameDuration = frameDuration
+    // Draw a frame every frameDuration, not only where the source has one,
+    // so a photo effect moves from the very first frame.
+    composition.sourceTrackIDForFrameTiming = kCMPersistentTrackID_Invalid
     useStandardColour(composition)
 
     var audioMix: AVAudioMix?
@@ -386,8 +389,10 @@ enum MediaTools {
   }
 
   ///
-  /// Writes a silent video of [lengthMs] that shows [image] the whole time.
-  /// Two frames are enough: one at the start and one just before the end.
+  /// Writes a silent video of [lengthMs] that shows [image] the whole time,
+  /// with a frame every [frameDuration]. Two frames would show the same,
+  /// but a photo effect is drawn onto the frames there are, so with only
+  /// two the movement only got going after a moment.
   ///
   private static func writeStill(
     _ image: CGImage, size: CGSize, lengthMs: Int, to dest: URL
@@ -424,7 +429,13 @@ enum MediaTools {
       throw EngineError.exportFailed("pixel buffer")
     }
     let length = CMTime(value: CMTimeValue(lengthMs), timescale: 1000)
-    for time in [CMTime.zero, CMTimeSubtract(length, frameDuration)] {
+    var times: [CMTime] = []
+    var time = CMTime.zero
+    while time < length {
+      times.append(time)
+      time = CMTimeAdd(time, frameDuration)
+    }
+    for time in times {
       while !input.isReadyForMoreMediaData {
         try await Task.sleep(nanoseconds: 5_000_000)
       }

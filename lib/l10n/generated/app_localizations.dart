@@ -410,6 +410,18 @@ abstract class AppLocalizations {
   /// **'Brightness'**
   String get brightness;
 
+  /// No description provided for @clipIsPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get clipIsPhoto;
+
+  /// No description provided for @clipIsVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get clipIsVideo;
+
   /// No description provided for @liveAsVideo.
   ///
   /// In en, this message translates to:

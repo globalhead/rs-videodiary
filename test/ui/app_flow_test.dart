@@ -127,7 +127,12 @@ void main() {
     );
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    await tester.longPress(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
+    // Video clips are marked as videos.
+    expect(find.byIcon(Icons.videocam), findsNWidgets(3));
+    expect(find.byIcon(Icons.photo_camera), findsNothing);
+    await tester.longPress(
+      find.bySemanticsLabel(RegExp('^1, (Video|Photo), Jan 1, 2026')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Post to other movie'));
     await tester.pumpAndSettle();
@@ -223,7 +228,9 @@ void main() {
     );
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    final first = find.bySemanticsLabel(RegExp('^1, Jan 1, 2026'));
+    final first = find.bySemanticsLabel(
+      RegExp('^1, (Video|Photo), Jan 1, 2026'),
+    );
     await tester.longPress(first);
     await tester.pumpAndSettle();
     expect(find.text('Edit clip'), findsOneWidget);
@@ -355,7 +362,11 @@ void main() {
     );
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    await tester.longPress(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
+    // A photo clip is marked as a photo.
+    expect(find.byIcon(Icons.photo_camera), findsOneWidget);
+    await tester.longPress(
+      find.bySemanticsLabel(RegExp('^1, Photo, Jan 1, 2026')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit clip'));
     // A spinner shows while the clip's source is found, so wait for the
@@ -545,7 +556,9 @@ void main() {
     );
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    await tester.longPress(find.bySemanticsLabel(RegExp('^1, Jan 1, 2026')));
+    await tester.longPress(
+      find.bySemanticsLabel(RegExp('^1, (Video|Photo), Jan 1, 2026')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete clip'));
     await tester.pumpAndSettle();

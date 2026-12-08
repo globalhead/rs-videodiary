@@ -57,7 +57,8 @@ login, the ads and the branding.
   shake up–down, bounce, or bounce into camera (a springy zoom in and
   out). Where the movement uncovers the photo's frame, dark grey shows.
   The effect is written into the clip's video, with the same sums as the
-  editing screen's live preview.
+  editing screen's live preview. A photo clip's video has a frame every
+  1/30 s, so the movement starts on the very first frame.
 - Cutting screen: a strip of frames with a window of the chosen length that's
   fixed in the middle; the video slides under it by as far as the finger
   goes, from wherever the finger lands, and a tap moves nothing. A long
@@ -82,7 +83,8 @@ login, the ads and the branding.
 
 - Any number of movies, each with a name.
 - A movie is an ordered list of its clips, shown as tiles like the iPhone
-  camera roll. New clips, cut or posted from another movie, always go at
+  camera roll. Each tile has a small camera icon for a photo or a film
+  camera icon for a video in its top left corner. New clips, cut or posted from another movie, always go at
   the end; the order is changed by dragging tiles.
 - Editing a clip (from the hold menu) opens the cutting screen for it:
   length, where it starts in the original, rotation in quarter turns,

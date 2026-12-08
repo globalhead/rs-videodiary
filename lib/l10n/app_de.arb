@@ -57,6 +57,8 @@
   "rotate": "Drehen",
   "flip": "Spiegeln",
   "brightness": "Helligkeit",
+  "clipIsPhoto": "Foto",
+  "clipIsVideo": "Video",
   "liveAsVideo": "Video",
   "liveAsPhoto": "Foto",
   "frameWhole": "Ganzes Bild",

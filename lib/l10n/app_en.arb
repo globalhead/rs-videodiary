@@ -67,6 +67,8 @@
   "rotate": "Rotate",
   "flip": "Flip",
   "brightness": "Brightness",
+  "clipIsPhoto": "Photo",
+  "clipIsVideo": "Video",
   "liveAsVideo": "Video",
   "liveAsPhoto": "Photo",
   "frameWhole": "Whole picture",
