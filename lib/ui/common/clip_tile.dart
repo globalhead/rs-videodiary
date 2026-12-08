@@ -151,8 +151,12 @@ class ClipTile extends StatelessWidget {
                 child: Icon(
                   kindIcon,
                   size: 30,
-                  color: AppColors.white,
-                  shadows: const [Shadow(blurRadius: 3)],
+                  // See-through white with a soft shadow, so the icon marks
+                  // the tile without covering the picture.
+                  color: const Color(0xB3FFFFFF),
+                  shadows: const [
+                    Shadow(color: Color(0x4D000000), blurRadius: 4),
+                  ],
                 ),
               ),
               Positioned(top: 5, right: 5, child: _Badge('${seconds}s')),
