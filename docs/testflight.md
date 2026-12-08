@@ -81,6 +81,9 @@ TestFlight builds come from Xcode Cloud, which builds every push to
 `main`. GitHub's iOS workflow only compiles; started by hand it still
 uploads, as a fallback, with build numbers from 10001 up.
 
+Set up on 8 December 2026. TestFlight builds 2 to 31 came from GitHub;
+Xcode Cloud's build 1 was too low to upload, and its builds count from 100.
+
 Setting it up (once, on a Mac):
 
 1. `git pull`, `./scripts/install_git_hooks.sh`, `flutter pub get`,
