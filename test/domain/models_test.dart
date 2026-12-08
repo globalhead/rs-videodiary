@@ -51,6 +51,7 @@ void main() {
         size: CaptionSize.large,
         font: CaptionFont.caveat,
         quality: MovieQuality.hd720,
+        orientation: MovieOrientation.portrait,
       ),
     );
     final back = Movie.fromJson(movie.toJson());
@@ -69,6 +70,17 @@ void main() {
     expect(style.size, CaptionSize.medium);
     expect(style.showCaptions, isFalse);
     expect(style.showDates, isTrue);
+    expect(style.orientation, MovieOrientation.landscape);
+  });
+
+  test("a portrait movie's frame is the quality turned upright", () {
+    const style = MovieStyle(
+      quality: MovieQuality.uhd4K,
+      orientation: MovieOrientation.portrait,
+    );
+    expect(style.frameSize, (width: 2160, height: 3840));
+    expect(const MovieStyle().frameSize, (width: 1920, height: 1080));
+    expect(MovieOrientation.portrait.aspect, 9 / 16);
   });
 
   test('there are ten caption fonts', () {

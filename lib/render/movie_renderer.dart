@@ -44,8 +44,10 @@ class MovieRenderer {
     required String Function(Clip) videoPath,
   }) async {
     final dir = await folders.freshTemp('render');
-    final quality = effectiveQuality(movie.style, clips);
-    final frame = Size(quality.width.toDouble(), quality.height.toDouble());
+    final size = movie.style
+        .copyWith(quality: effectiveQuality(movie.style, clips))
+        .frameSize;
+    final frame = Size(size.width.toDouble(), size.height.toDouble());
     final entries = <RenderClip>[];
     for (var i = 0; i < clips.length; i++) {
       final overlay = await _drawOverlay(
@@ -67,8 +69,8 @@ class MovieRenderer {
     await engine.render(
       RenderJob(
         clips: entries,
-        width: quality.width,
-        height: quality.height,
+        width: size.width,
+        height: size.height,
         outputPath: output,
       ),
     );

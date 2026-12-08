@@ -242,7 +242,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noOtherMovies =>
-      'Es gibt noch keine anderen Filme, an die du diesen Clip senden kannst.';
+      'Es gibt noch keine anderen Filme, in die du diesen Clip kopieren kannst.';
 
   @override
   String get effectsForPhotos => 'Effekte gibt es für Fotos.';
@@ -463,26 +463,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editClip => 'Clip bearbeiten';
 
   @override
-  String get postToMovie => 'An andere Filme senden';
+  String get postToMovie => 'In andere Filme kopieren';
 
   @override
-  String get postToMovieTitle => 'An welche Filme senden?';
+  String get postToMovieTitle => 'In welche Filme kopieren?';
 
   @override
   String postCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'An $count Filme senden',
-      one: 'An 1 Film senden',
-      zero: 'Senden',
+      other: 'In $count Filme kopieren',
+      one: 'In 1 Film kopieren',
+      zero: 'Kopieren',
     );
     return '$_temp0';
   }
 
   @override
   String postedTo(String name) {
-    return 'An $name gesendet';
+    return 'In $name kopiert';
   }
 
   @override
@@ -490,14 +490,14 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'An $count Filme gesendet',
-      one: 'An 1 Film gesendet',
+      other: 'In $count Filme kopiert',
+      one: 'In 1 Film kopiert',
     );
     return '$_temp0';
   }
 
   @override
-  String get postFailed => 'Der Clip konnte nicht gesendet werden.';
+  String get postFailed => 'Der Clip konnte nicht kopiert werden.';
 
   @override
   String get showDates => 'Datum zeigen';
@@ -540,6 +540,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noSoundInClip => 'Clip hat keinen Ton';
+
+  @override
+  String get orientation => 'Ausrichtung';
+
+  @override
+  String get landscape => 'Querformat';
+
+  @override
+  String get portrait => 'Hochformat';
 
   @override
   String get quality => 'Qualität';

@@ -16,6 +16,16 @@ void main() {
       expect(crop.left, 0);
     });
 
+    test('in a portrait frame, a wide picture keeps a tall band', () {
+      final crop = const ClipLook(fill: true).cropFor(16 / 9, frame: 9 / 16)!;
+      expect(crop.height, 1);
+      expect(crop.width, closeTo((9 / 16) / (16 / 9), 1e-9));
+      // A portrait picture already fits a portrait frame.
+      final tall = const ClipLook(fill: true).cropFor(9 / 16, frame: 9 / 16)!;
+      expect(tall.width, closeTo(1, 1e-9));
+      expect(tall.height, closeTo(1, 1e-9));
+    });
+
     test('a wide picture keeps its full height and loses its sides', () {
       final crop = const ClipLook(fill: true).cropFor(2)!;
       expect(crop.height, 1);

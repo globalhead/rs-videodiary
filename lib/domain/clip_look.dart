@@ -37,7 +37,7 @@ class ClipLook {
   /// The most a filled picture can be enlarged.
   static const double maxZoom = 4;
 
-  /// The shape of the movie's frame.
+  /// The shape of a landscape movie's frame, used when no other is given.
   static const double frameAspect = 16 / 9;
 
   ///
@@ -111,12 +111,12 @@ class ClipLook {
   /// picture shows whole. The screen's preview and the iPhone's encoder
   /// both use it, so they show the same part.
   ///
-  CropBox? cropFor(double aspect) {
+  CropBox? cropFor(double aspect, {double frame = frameAspect}) {
     if (!fill || aspect <= 0) return null;
     // Just filling the frame: a wider picture loses its sides, a taller
     // one its top and bottom. Enlarging shows less of both.
-    final width = (aspect > frameAspect ? frameAspect / aspect : 1) / zoom;
-    final height = (aspect > frameAspect ? 1 : aspect / frameAspect) / zoom;
+    final width = (aspect > frame ? frame / aspect : 1) / zoom;
+    final height = (aspect > frame ? 1 : aspect / frame) / zoom;
     return (
       left: (1 - width) * (panX + 1) / 2,
       top: (1 - height) * (panY + 1) / 2,

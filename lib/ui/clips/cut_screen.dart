@@ -695,8 +695,8 @@ class _CutScreenState extends State<CutScreen> {
   );
 
   ///
-  /// The clip as the movie will show it: the photo or video in a 16:9
-  /// frame, turned, mirrored, lightened and filled as chosen, with its
+  /// The clip as the movie will show it: the photo or video in the
+  /// movie's landscape or portrait frame, turned, mirrored, lightened and filled as chosen, with its
   /// date and caption. A filled picture moves with a finger and enlarges
   /// with two. A video gets a play arrow in the middle for watching all of
   /// it; tapping a playing video pauses it.
@@ -718,56 +718,68 @@ class _CutScreenState extends State<CutScreen> {
           ? const SizedBox.expand()
           : VideoPlayer(player),
     );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: ColoredBox(
-        color: AppColors.screen,
+    // A portrait frame is kept to half the screen's height, so the
+    // controls stay in reach below it.
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height / 2,
+        ),
         child: AspectRatio(
-          aspectRatio: ClipLook.frameAspect,
-          child: FramingGestures(
-            look: _look,
-            aspect: aspect,
-            onChanged: _setLook,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                picture,
-                IgnorePointer(
-                  child: CaptionOverlay(
-                    clip: _draft(),
-                    style: _movieStyle,
-                    localeName: LibraryScope.of(context).localeName,
-                  ),
-                ),
-                if (player != null && _playing == _Playing.whole)
-                  Semantics(
-                    button: true,
-                    label: t.pauseClip,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _pauseWhole,
-                    ),
-                  )
-                else if (player != null && _playing == _Playing.nothing)
-                  Center(
-                    child: _PlayArrow(tooltip: t.playVideo, onTap: _playWhole),
-                  ),
-                if (player != null &&
-                    (_playing == _Playing.whole || _wholePaused))
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: VideoProgressIndicator(
-                      player,
-                      allowScrubbing: false,
-                      padding: const EdgeInsets.only(top: 8),
-                      colors: const VideoProgressColors(
-                        playedColor: AppColors.violet,
+          aspectRatio: _movieStyle.orientation.aspect,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: ColoredBox(
+              color: AppColors.screen,
+              child: FramingGestures(
+                look: _look,
+                aspect: aspect,
+                onChanged: _setLook,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    picture,
+                    IgnorePointer(
+                      child: CaptionOverlay(
+                        clip: _draft(),
+                        style: _movieStyle,
+                        localeName: LibraryScope.of(context).localeName,
                       ),
                     ),
-                  ),
-              ],
+                    if (player != null && _playing == _Playing.whole)
+                      Semantics(
+                        button: true,
+                        label: t.pauseClip,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _pauseWhole,
+                        ),
+                      )
+                    else if (player != null && _playing == _Playing.nothing)
+                      Center(
+                        child: _PlayArrow(
+                          tooltip: t.playVideo,
+                          onTap: _playWhole,
+                        ),
+                      ),
+                    if (player != null &&
+                        (_playing == _Playing.whole || _wholePaused))
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: VideoProgressIndicator(
+                          player,
+                          allowScrubbing: false,
+                          padding: const EdgeInsets.only(top: 8),
+                          colors: const VideoProgressColors(
+                            playedColor: AppColors.violet,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

@@ -473,7 +473,7 @@ abstract class AppLocalizations {
   /// No description provided for @noOtherMovies.
   ///
   /// In en, this message translates to:
-  /// **'There are no other movies to send this clip to yet.'**
+  /// **'There are no other movies to copy this clip to yet.'**
   String get noOtherMovies;
 
   /// No description provided for @effectsForPhotos.
@@ -881,37 +881,37 @@ abstract class AppLocalizations {
   /// No description provided for @postToMovie.
   ///
   /// In en, this message translates to:
-  /// **'Send to other movies'**
+  /// **'Copy to other movies'**
   String get postToMovie;
 
   /// No description provided for @postToMovieTitle.
   ///
   /// In en, this message translates to:
-  /// **'Send to which movies?'**
+  /// **'Copy to which movies?'**
   String get postToMovieTitle;
 
   /// No description provided for @postCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Send} =1{Send to 1 movie} other{Send to {count} movies}}'**
+  /// **'{count, plural, =0{Copy} =1{Copy to 1 movie} other{Copy to {count} movies}}'**
   String postCount(int count);
 
   /// No description provided for @postedTo.
   ///
   /// In en, this message translates to:
-  /// **'Sent to {name}'**
+  /// **'Copied to {name}'**
   String postedTo(String name);
 
   /// No description provided for @postedToCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Sent to 1 movie} other{Sent to {count} movies}}'**
+  /// **'{count, plural, =1{Copied to 1 movie} other{Copied to {count} movies}}'**
   String postedToCount(int count);
 
   /// No description provided for @postFailed.
   ///
   /// In en, this message translates to:
-  /// **'The clip couldn\'t be sent.'**
+  /// **'The clip couldn\'t be copied.'**
   String get postFailed;
 
   /// No description provided for @showDates.
@@ -997,6 +997,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No sound in this clip'**
   String get noSoundInClip;
+
+  /// No description provided for @orientation.
+  ///
+  /// In en, this message translates to:
+  /// **'Orientation'**
+  String get orientation;
+
+  /// No description provided for @landscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get landscape;
+
+  /// No description provided for @portrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get portrait;
 
   /// No description provided for @quality.
   ///

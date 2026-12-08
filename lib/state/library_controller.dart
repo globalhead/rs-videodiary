@@ -117,6 +117,13 @@ class LibraryController extends ChangeNotifier {
       _data.movies.where((m) => m.clipIds.contains(clipId)).firstOrNull;
 
   ///
+  /// The shape of [movie]'s frame, width over height; landscape when the
+  /// movie isn't known.
+  ///
+  double _frameOf(Movie? movie) =>
+      (movie?.style.orientation ?? MovieOrientation.landscape).aspect;
+
+  ///
   /// Where the clip's video file is.
   ///
   String videoPath(Clip clip) => folders.clipPath(clip.fileName);
@@ -170,6 +177,7 @@ class LibraryController extends ChangeNotifier {
       start: start,
       length: clampLength(length),
       look: look,
+      frame: _frameOf(movieById(movieId)),
     );
     final clip = Clip(
       id: id,
@@ -289,6 +297,7 @@ class LibraryController extends ChangeNotifier {
     final clip = clipById(clipId);
     if (clip == null) return null;
     final stem = '${clip.id}-${_newId().substring(0, 6)}';
+    final frame = _frameOf(movieOf(clip.id));
     length = clampLength(length);
     final media = source.media;
     String? baseName;
@@ -302,6 +311,7 @@ class LibraryController extends ChangeNotifier {
         start: start,
         length: length,
         look: look,
+        frame: frame,
       );
       info = made.info;
       baseName = made.baseName;
@@ -330,7 +340,7 @@ class LibraryController extends ChangeNotifier {
             ? folders.clipPath('$stem.jpg')
             : '${temp.path}/cut.jpg',
       );
-      if (!plain) info = await _adjust(cut, info, stem, look);
+      if (!plain) info = await _adjust(cut, info, stem, look, frame);
       baseOffset = start;
       final known = clip.start;
       originalStart = known == null ? null : known - clip.baseOffset + start;
@@ -375,7 +385,7 @@ class LibraryController extends ChangeNotifier {
   /// Writes a clip's files under the name [stem]: [length] of [media] from
   /// [start], then changed by [look]. A clip with a plain look is its own
   /// base; otherwise the unchanged cut is kept as `[stem].base.mov`, whose
-  /// name is returned.
+  /// name is returned. A filled picture is cropped to the [frame] shape.
   ///
   Future<({MediaInfo info, String? baseName})> _makeFiles({
     required String stem,
@@ -383,6 +393,7 @@ class LibraryController extends ChangeNotifier {
     required Duration start,
     required Duration length,
     required ClipLook look,
+    required double frame,
   }) async {
     final plain = look.isPlain;
     final cutName = plain ? '$stem.mov' : '$stem.base.mov';
@@ -406,20 +417,22 @@ class LibraryController extends ChangeNotifier {
           );
     if (plain) return (info: info, baseName: null);
     return (
-      info: await _adjust(folders.clipPath(cutName), info, stem, look),
+      info: await _adjust(folders.clipPath(cutName), info, stem, look, frame),
       baseName: cutName,
     );
   }
 
   ///
   /// Writes the clip file `[stem].mov` and its thumbnail from the upright
-  /// video at [source], whose details are [cut], changed by [look].
+  /// video at [source], whose details are [cut], changed by [look]. A
+  /// filled picture is cropped to the [frame] shape.
   ///
   Future<MediaInfo> _adjust(
     String source,
     MediaInfo cut,
     String stem,
     ClipLook look,
+    double frame,
   ) {
     final width = look.sideways ? cut.height : cut.width;
     final height = look.sideways ? cut.width : cut.height;
@@ -431,7 +444,7 @@ class LibraryController extends ChangeNotifier {
       flipped: look.flipped,
       colourShift: look.colourShift,
       volume: look.volume,
-      crop: height == 0 ? null : look.cropFor(width / height),
+      crop: height == 0 ? null : look.cropFor(width / height, frame: frame),
       effect: look.effect == PhotoEffect.none ? null : look.effect.name,
     );
   }

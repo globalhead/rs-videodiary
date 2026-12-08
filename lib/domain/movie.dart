@@ -13,8 +13,8 @@ enum CaptionPosition { top, middle, bottom }
 /* *****************************************
  *
  * How big the date and caption are. [heightShare] is the caption's font
- * size as a share of the frame's height, so the text looks the same at
- * every resolution.
+ * size as a share of the frame's shorter side, so the text looks the same
+ * at every resolution and either way up.
  *
  */
 enum CaptionSize {
@@ -51,8 +51,24 @@ enum MovieQuality {
 
 /* *****************************************
  *
+ * Which way up a movie is: wide like a TV, or tall like a phone held
+ * upright. Both are 16:9, turned.
+ *
+ */
+enum MovieOrientation {
+  landscape,
+  portrait;
+
+  ///
+  /// The frame's width divided by its height.
+  ///
+  double get aspect => this == landscape ? 16 / 9 : 9 / 16;
+}
+
+/* *****************************************
+ *
  * A movie's settings: what text shows on the clips and how, and the
- * quality to render at. Whether sound plays is set on each clip.
+ * orientation and quality to render at. Whether sound plays is set on each clip.
  *
  */
 @immutable
@@ -67,6 +83,7 @@ class MovieStyle {
     this.size = CaptionSize.medium,
     this.font = CaptionFont.sora,
     this.quality = MovieQuality.hd1080,
+    this.orientation = MovieOrientation.landscape,
   });
 
   ///
@@ -84,6 +101,11 @@ class MovieStyle {
       size: pick(CaptionSize.values, json['size'], d.size),
       font: pick(CaptionFont.values, json['font'], d.font),
       quality: pick(MovieQuality.values, json['quality'], d.quality),
+      orientation: pick(
+        MovieOrientation.values,
+        json['orientation'],
+        d.orientation,
+      ),
     );
   }
 
@@ -93,6 +115,16 @@ class MovieStyle {
   final CaptionSize size;
   final CaptionFont font;
   final MovieQuality quality;
+  final MovieOrientation orientation;
+
+  ///
+  /// The size of the rendered frame in pixels: the quality's size, turned
+  /// upright for a portrait movie.
+  ///
+  ({int width, int height}) get frameSize =>
+      orientation == MovieOrientation.landscape
+      ? (width: quality.width, height: quality.height)
+      : (width: quality.height, height: quality.width);
 
   ///
   /// A copy with the given settings changed.
@@ -104,6 +136,7 @@ class MovieStyle {
     CaptionSize? size,
     CaptionFont? font,
     MovieQuality? quality,
+    MovieOrientation? orientation,
   }) => MovieStyle(
     showDates: showDates ?? this.showDates,
     showCaptions: showCaptions ?? this.showCaptions,
@@ -111,6 +144,7 @@ class MovieStyle {
     size: size ?? this.size,
     font: font ?? this.font,
     quality: quality ?? this.quality,
+    orientation: orientation ?? this.orientation,
   );
 
   ///
@@ -123,6 +157,7 @@ class MovieStyle {
     'size': size.name,
     'font': font.name,
     'quality': quality.name,
+    'orientation': orientation.name,
   };
 
   ///
@@ -136,11 +171,19 @@ class MovieStyle {
       other.position == position &&
       other.size == size &&
       other.font == font &&
-      other.quality == quality;
+      other.quality == quality &&
+      other.orientation == orientation;
 
   @override
-  int get hashCode =>
-      Object.hash(showDates, showCaptions, position, size, font, quality);
+  int get hashCode => Object.hash(
+    showDates,
+    showCaptions,
+    position,
+    size,
+    font,
+    quality,
+    orientation,
+  );
 }
 
 /* *****************************************

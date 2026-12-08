@@ -96,7 +96,7 @@ login, the ads and the branding.
 - A movie is an ordered list of its clips, shown as tiles like the iPhone
   camera roll. Each tile has an icon in its top left corner: a camera for
   a photo, a video camera for a video, or the Live Photo rings for a clip
-  from a Live Photo (whether used as its video or its still). New clips, cut or sent from another movie, always go at
+  from a Live Photo (whether used as its video or its still). New clips, cut or copied from another movie, always go at
   the end; the order is changed by dragging tiles.
 - A new clip's date and caption start with the font, size and place the
   last new clip was cut with (or the movie's, until one is chosen); the
@@ -105,10 +105,10 @@ login, the ads and the branding.
   length, where it starts in the original, rotation in quarter turns,
   mirroring, whole picture or fill frame, brightness, volume, date,
   caption, and the caption's own font, size and place (or the movie's).
-  Fill frame enlarges a picture that isn't 16:9 (such as a portrait
-  video) until it covers the frame; it's dragged to choose the part that
+  Fill frame enlarges a picture that isn't the movie's shape (such as a
+  portrait video in a landscape movie) until it covers the frame; it's dragged to choose the part that
   shows and pinched or slid up to 4× larger. Only that part is kept in
-  the clip's file. A 16:9 frame shows the clip as the movie will. The clip is cut again from its original, copied in
+  the clip's file. A frame in the movie's shape shows the clip as the movie will. The clip is cut again from its original, copied in
   again from Photos; when the original is gone, from its base, the
   unchanged cut it keeps from its first edit, so it can still be
   shortened or moved within that. New clips get the same controls.
@@ -116,11 +116,11 @@ login, the ads and the branding.
   moves it; letting go without moving opens a menu like Photos': the
   screen blurs, the clip plays on a loop in a rounded card (with its own
   sound setting, also when the phone is on silent), and under it a dark
-  menu headed by the clip's date: edit, sound on/off, send to other
-  movies, delete. Sending lists the other movies, last
+  menu headed by the clip's date: edit, sound on/off, copy to other
+  movies, delete. Copying lists the other movies, last
   worked on first, to tick; each ticked movie gets its own copy, also
   when it already has one. With no other movies the sheet says so,
-  and its Send button is greyed out.
+  and its Copy button is greyed out.
 - Options are never hidden, only greyed out when they don't apply: Select
   without clips, Skip with one original or when editing, the Video | Photo
   switch for anything but a new Live Photo, Enlarge with the whole
@@ -134,8 +134,15 @@ login, the ads and the branding.
 - Select mode, like selecting photos in Photos: tap Select, then tap clips
   or swipe across them to tick them; Preview and Render then use only the
   ticked clips, in the movie's order.
-- Every movie is landscape 16:9. Portrait clips, and clips in any other
-  shape, are shown whole with black bars, never cropped.
+- A movie is landscape 16:9 or portrait 9:16, chosen in its settings
+  (landscape to start with). The cutting screen, the settings preview,
+  the preview and the render all use that shape; a portrait 1080p movie
+  renders at 1080×1920. Clips in another shape are shown whole with
+  black bars unless filled. Date and caption are sized by the frame's
+  shorter side, so they look the same either way up. A clip filled
+  before the orientation changed, or copied in from a movie the other
+  way up, keeps its crop until it's edited again. Home screen cards stay
+  16:9.
 - Sound: each clip keeps its original sound, on by default; it's switched
   on or off per clip, and a muted clip shows a crossed-out speaker. Movies
   that had sound switched off as a whole keep it off for their clips. No

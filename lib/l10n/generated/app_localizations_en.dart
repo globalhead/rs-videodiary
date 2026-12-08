@@ -240,7 +240,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noOtherMovies =>
-      'There are no other movies to send this clip to yet.';
+      'There are no other movies to copy this clip to yet.';
 
   @override
   String get effectsForPhotos => 'Effects are for photos.';
@@ -460,26 +460,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editClip => 'Edit clip';
 
   @override
-  String get postToMovie => 'Send to other movies';
+  String get postToMovie => 'Copy to other movies';
 
   @override
-  String get postToMovieTitle => 'Send to which movies?';
+  String get postToMovieTitle => 'Copy to which movies?';
 
   @override
   String postCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Send to $count movies',
-      one: 'Send to 1 movie',
-      zero: 'Send',
+      other: 'Copy to $count movies',
+      one: 'Copy to 1 movie',
+      zero: 'Copy',
     );
     return '$_temp0';
   }
 
   @override
   String postedTo(String name) {
-    return 'Sent to $name';
+    return 'Copied to $name';
   }
 
   @override
@@ -487,14 +487,14 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Sent to $count movies',
-      one: 'Sent to 1 movie',
+      other: 'Copied to $count movies',
+      one: 'Copied to 1 movie',
     );
     return '$_temp0';
   }
 
   @override
-  String get postFailed => 'The clip couldn\'t be sent.';
+  String get postFailed => 'The clip couldn\'t be copied.';
 
   @override
   String get showDates => 'Show dates';
@@ -537,6 +537,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noSoundInClip => 'No sound in this clip';
+
+  @override
+  String get orientation => 'Orientation';
+
+  @override
+  String get landscape => 'Landscape';
+
+  @override
+  String get portrait => 'Portrait';
 
   @override
   String get quality => 'Quality';

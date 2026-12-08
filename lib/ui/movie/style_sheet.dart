@@ -68,22 +68,28 @@ class _StyleSheet extends StatelessWidget {
       children: [
         Text(t.movieSettings, style: AppText.title.copyWith(fontSize: 18)),
         const SizedBox(height: 12),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: AspectRatio(
-            aspectRatio: 16 / 9,
-            child: ColoredBox(
-              color: AppColors.screen,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (clips.isNotEmpty) _FittedThumbnail(clip: clips.first),
-                  CaptionOverlay(
-                    clip: sample,
-                    style: style,
-                    localeName: controller.localeName,
+        // A portrait preview is kept short, so the settings stay in view.
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 240),
+            child: AspectRatio(
+              aspectRatio: style.orientation.aspect,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: ColoredBox(
+                  color: AppColors.screen,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (clips.isNotEmpty) _FittedThumbnail(clip: clips.first),
+                      CaptionOverlay(
+                        clip: sample,
+                        style: style,
+                        localeName: controller.localeName,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -119,6 +125,16 @@ class _StyleSheet extends StatelessWidget {
             CaptionSize.large: t.sizeLarge,
           },
           onChanged: (v) => set(style.copyWith(size: v)),
+        ),
+        const SizedBox(height: 16),
+        _heading(t.orientation),
+        ChoiceSegments<MovieOrientation>(
+          value: style.orientation,
+          options: {
+            MovieOrientation.landscape: t.landscape,
+            MovieOrientation.portrait: t.portrait,
+          },
+          onChanged: (v) => set(style.copyWith(orientation: v)),
         ),
         const SizedBox(height: 16),
         _heading(t.quality),

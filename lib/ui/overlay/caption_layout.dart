@@ -34,7 +34,9 @@ class CaptionLayout {
     required String localeName,
   }) {
     style = clip.text.applyTo(style);
-    final captionSize = frame.height * style.size.heightShare;
+    // Sized by the frame's shorter side, so text is the same size in a
+    // portrait movie as in a landscape one.
+    final captionSize = frame.shortestSide * style.size.heightShare;
     final dateSize = captionSize * 0.72;
     final marginX = frame.width * 0.05;
     final marginY = frame.height * 0.07;

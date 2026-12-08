@@ -68,7 +68,8 @@ class FramedPicture extends StatelessWidget {
         Widget moving(Widget frame) => look.effect == PhotoEffect.none
             ? frame
             : MovingPhoto(effect: look.effect, length: length, child: frame);
-        final crop = look.cropFor(turned);
+        // The box is the frame, so its shape is the movie's.
+        final crop = look.cropFor(turned, frame: width / height);
         if (crop == null) {
           final wide = turned > width / height;
           return Center(
@@ -305,7 +306,7 @@ class _FramingGesturesState extends State<FramingGestures> {
   void _update(ScaleUpdateDetails details, Size frame) {
     var look = widget.look.copyWith(zoom: _startZoom * details.scale);
     final turned = look.sideways ? 1 / widget.aspect : widget.aspect;
-    final crop = look.cropFor(turned);
+    final crop = look.cropFor(turned, frame: frame.width / frame.height);
     if (crop == null) return;
     // How far the enlarged picture reaches past the frame each way.
     final spareX = frame.width / crop.width - frame.width;

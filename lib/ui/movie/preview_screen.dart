@@ -198,7 +198,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         style: AppText.body.copyWith(color: AppColors.white),
                       )
                     : AspectRatio(
-                        aspectRatio: 16 / 9,
+                        aspectRatio: _style.orientation.aspect,
                         child: ClipRect(
                           child: Stack(
                             fit: StackFit.expand,

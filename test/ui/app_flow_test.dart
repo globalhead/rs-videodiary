@@ -137,9 +137,9 @@ void main() {
       find.bySemanticsLabel(RegExp('^1, (Video|Photo), Jan 1, 2026')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Send to other movies'));
+    await tester.tap(find.text('Copy to other movies'));
     await tester.pumpAndSettle();
-    expect(find.text('Send to which movies?'), findsOneWidget);
+    expect(find.text('Copy to which movies?'), findsOneWidget);
     // Last worked on first.
     final names = tester
         .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
@@ -149,10 +149,10 @@ void main() {
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Winter'));
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Spring'));
     await tester.pump();
-    await tester.tap(find.text('Send to 2 movies'));
+    await tester.tap(find.text('Copy to 2 movies'));
     await settleWithFiles(tester);
     await settleWithFiles(tester);
-    expect(find.text('Sent to 2 movies'), findsOneWidget);
+    expect(find.text('Copied to 2 movies'), findsOneWidget);
     for (final id in ['w', 's']) {
       final copy = t.controller.movieById(id)!.clipIds.single;
       expect(copy, isNot('a'));
@@ -294,7 +294,7 @@ void main() {
     expect(find.text('Year copy'), findsOneWidget);
   });
 
-  testWidgets('with no other movie, sending says so and sends nothing', (
+  testWidgets('with no other movie, copying says so and copies nothing', (
     tester,
   ) async {
     await pump(
@@ -317,16 +317,16 @@ void main() {
       find.bySemanticsLabel(RegExp('^1, (Video|Photo), Jan 1, 2026')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Send to other movies'));
+    await tester.tap(find.text('Copy to other movies'));
     await tester.pumpAndSettle();
     expect(
-      find.text('There are no other movies to send this clip to yet.'),
+      find.text('There are no other movies to copy this clip to yet.'),
       findsOneWidget,
     );
-    final send = tester.widget<FilledButton>(
-      find.ancestor(of: find.text('Send'), matching: find.byType(FilledButton)),
+    final copy = tester.widget<FilledButton>(
+      find.ancestor(of: find.text('Copy'), matching: find.byType(FilledButton)),
     );
-    expect(send.onPressed, isNull);
+    expect(copy.onPressed, isNull);
   });
 
   testWidgets('holding a clip turns its sound off and on', (tester) async {

@@ -110,6 +110,34 @@ void main() {
     });
   });
 
+  testWidgets('a portrait movie renders tall, its text inside the frame', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final t = await makeController();
+      final renderer = MovieRenderer(
+        engine: t.engine,
+        folders: t.folders,
+        localeName: 'en_US',
+      );
+      final movie = Movie(
+        id: 'm',
+        name: 'Tall',
+        createdAt: DateTime(2026),
+        style: const MovieStyle(orientation: MovieOrientation.portrait),
+      );
+      await renderer.render(
+        movie: movie,
+        clips: [withText],
+        videoPath: (c) => '/clips/${c.fileName}',
+      );
+      final job = t.engine.lastJob!;
+      expect(job.width, 1080);
+      expect(job.height, 1920);
+      expect(job.clips[0].overlayRect!.right, lessThanOrEqualTo(1080));
+    });
+  });
+
   test('file names keep letters, digits, spaces and dashes', () {
     expect(MovieRenderer.fileNameFor('Sommer ☀️ 2026!'), 'Sommer  2026');
     expect(MovieRenderer.fileNameFor('???'), 'Movie');
