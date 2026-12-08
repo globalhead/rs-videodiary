@@ -13,13 +13,23 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
   private let camera = CameraRecorder()
   private let renderer = MovieRenderer()
 
+  /// Finds the app's bundled files, such as sounds, by their Flutter name.
+  private let registrar: FlutterPluginRegistrar
+
+  ///
+  /// Creates the plugin for [registrar].
+  ///
+  init(registrar: FlutterPluginRegistrar) {
+    self.registrar = registrar
+  }
+
   ///
   /// Registers the plugin on its channel when the app starts.
   ///
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
       name: "rs_video_engine", binaryMessenger: registrar.messenger())
-    registrar.addMethodCallDelegate(RsVideoEnginePlugin(), channel: channel)
+    registrar.addMethodCallDelegate(RsVideoEnginePlugin(registrar: registrar), channel: channel)
   }
 
   ///
@@ -112,6 +122,12 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           to: URL(fileURLWithPath: args.string("dest")))
         return nil
       }
+    case "playSound":
+      let key = registrar.lookupKey(forAsset: args.string("asset"))
+      if let path = Bundle.main.path(forResource: key, ofType: nil) {
+        SoundPlayer.play(path)
+      }
+      result(nil)
     case "saveToPhotos":
       reply.run {
         await PhotosSaver.save(

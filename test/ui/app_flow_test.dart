@@ -523,6 +523,11 @@ void main() {
     await tester.tap(find.text('Skip'));
     await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);
     expect(t.controller.movieById('m')!.clipIds, hasLength(1));
+    // The one clip cut played the cut sound once; skipping plays nothing.
+    expect(
+      t.engine.calls.where((c) => c == 'playSound assets/sounds/cut.wav'),
+      hasLength(1),
+    );
   });
 
   testWidgets('a Live Photo can be cut as its still, with an effect', (

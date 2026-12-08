@@ -428,6 +428,12 @@ abstract class VideoEngine {
   Future<bool> saveToPhotos(String path, {String? album});
 
   ///
+  /// Plays the short sound bundled with the app as [asset] (its name in
+  /// pubspec.yaml), as a system sound: quiet when the phone is on silent.
+  ///
+  Future<void> playSound(String asset);
+
+  ///
   /// Renders [job] into one movie file. Throws [RenderCancelled] when
   /// [cancelRender] stopped it.
   ///
@@ -691,6 +697,13 @@ class MethodChannelVideoEngine implements VideoEngine {
         'album': ?album,
       }) ??
       false;
+
+  ///
+  /// Asks the Swift side to play the sound.
+  ///
+  @override
+  Future<void> playSound(String asset) =>
+      _channel.invokeMethod<void>('playSound', {'asset': asset});
 
   ///
   /// Asks the Swift side to render, turning its "cancelled" error into

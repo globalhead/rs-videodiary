@@ -76,6 +76,18 @@ class SettingsScreen extends StatelessWidget {
                   value: settings.saveClipsToPhotos,
                   onChanged: (on) => _setSaveClips(context, on),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t.soundEffects, style: AppText.body),
+                  subtitle: Text(t.soundEffectsHint, style: AppText.small),
+                  value: settings.soundEffects,
+                  onChanged: (on) {
+                    final controller = LibraryScope.read(context);
+                    controller.setSettings(
+                      controller.settings.copyWith(soundEffects: on),
+                    );
+                  },
+                ),
               ],
             ),
           ),

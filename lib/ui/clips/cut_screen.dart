@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:rs_video_engine/rs_video_engine.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../domain/app_settings.dart';
 import '../../domain/caption_font.dart';
 import '../../domain/clip.dart';
 import '../../domain/clip_look.dart';
@@ -490,6 +491,9 @@ class _CutScreenState extends State<CutScreen> {
       return;
     }
     if (!mounted) return;
+    if (editing == null && controller.settings.soundEffects) {
+      unawaited(controller.engine.playSound(AppSettings.cutSound));
+    }
     setState(() => _saving = false);
     await _next();
   }

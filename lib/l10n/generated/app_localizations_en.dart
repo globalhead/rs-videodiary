@@ -236,6 +236,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'To save clips to an album, allow the app to use Photos in Settings.';
 
   @override
+  String get soundEffects => 'Sound effects';
+
+  @override
+  String get soundEffectsHint =>
+      'A short sound when a clip has been cut. Quiet when your phone is on silent.';
+
+  @override
   String get clipIsPhoto => 'Photo';
 
   @override

@@ -40,6 +40,10 @@ login, the ads and the branding.
   default): then each new clip is also saved to the album "Simple Video
   Diary", made when first needed. Turning it on asks for Photos access;
   refused, it stays off and points to Settings.
+- Sound effects (app settings, on by default): a short two-note chime when
+  a clip has been cut (not when an edit is saved or a clip is skipped).
+  It plays as a system sound, so it's quiet when the phone is on silent.
+  The chime is made from sine waves by tool/make_cut_sound.py.
 - Several clips can be cut from one original. Each clip remembers which
   original it came from.
 - The app's own picker shows the Photos library newest first, grouped by

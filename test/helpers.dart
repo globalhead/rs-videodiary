@@ -263,6 +263,12 @@ class FakeVideoEngine implements VideoEngine {
   }
 
   ///
+  /// Remembers which sound was played.
+  ///
+  @override
+  Future<void> playSound(String asset) async => calls.add('playSound $asset');
+
+  ///
   /// Remembers the job and writes an empty movie file.
   ///
   @override

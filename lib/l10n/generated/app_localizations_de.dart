@@ -238,6 +238,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Um Clips in einem Album zu sichern, erlaube der App in den Einstellungen den Zugriff auf Fotos.';
 
   @override
+  String get soundEffects => 'Toneffekte';
+
+  @override
+  String get soundEffectsHint =>
+      'Ein kurzer Ton, wenn ein Clip geschnitten ist. Stumm, wenn dein iPhone lautlos ist.';
+
+  @override
   String get clipIsPhoto => 'Foto';
 
   @override

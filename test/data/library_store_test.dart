@@ -98,9 +98,13 @@ void main() {
   test('saves and loads the app settings, off when never set', () async {
     final store = FileLibraryStore(dir);
     expect((await store.load()).settings.saveClipsToPhotos, isFalse);
+    expect((await store.load()).settings.soundEffects, isTrue);
     await store.save(
-      const LibraryData(settings: AppSettings(saveClipsToPhotos: true)),
+      const LibraryData(
+        settings: AppSettings(saveClipsToPhotos: true, soundEffects: false),
+      ),
     );
     expect((await store.load()).settings.saveClipsToPhotos, isTrue);
+    expect((await store.load()).settings.soundEffects, isFalse);
   });
 }
