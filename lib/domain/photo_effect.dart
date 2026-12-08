@@ -46,8 +46,9 @@ enum PhotoEffect {
           scale: 1,
         );
       case shakeLeftRight:
+        // Six times a second each way, as does shakeUpDown.
         return (
-          dx: 0.03 * math.sin(2 * math.pi * 3 * t),
+          dx: 0.03 * math.sin(2 * math.pi * 6 * t),
           dy: 0,
           turn: 0,
           scale: 1,
@@ -55,7 +56,7 @@ enum PhotoEffect {
       case shakeUpDown:
         return (
           dx: 0,
-          dy: 0.03 * math.sin(2 * math.pi * 3 * t),
+          dy: 0.03 * math.sin(2 * math.pi * 6 * t),
           turn: 0,
           scale: 1,
         );

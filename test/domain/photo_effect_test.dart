@@ -13,12 +13,16 @@ void main() {
     final wiggle = PhotoEffect.wiggle.at(0.125);
     expect(wiggle.turn, isNot(0));
     expect(wiggle.dx, 0);
-    final sideways = PhotoEffect.shakeLeftRight.at(1 / 12);
+    final sideways = PhotoEffect.shakeLeftRight.at(1 / 24);
     expect(sideways.dx, isNot(0));
     expect(sideways.dy, 0);
-    final upDown = PhotoEffect.shakeUpDown.at(1 / 12);
+    final upDown = PhotoEffect.shakeUpDown.at(1 / 24);
     expect(upDown.dy, isNot(0));
     expect(upDown.dx, 0);
+    // Both shakes go to and fro six times a second: at the far side after
+    // a 24th of a second, back in the middle after a 12th.
+    expect(sideways.dx, closeTo(0.03, 1e-9));
+    expect(PhotoEffect.shakeUpDown.at(1 / 12).dy, closeTo(0, 1e-9));
     // A bounce only ever goes up from where the photo rests.
     for (var t = 0.0; t < 2; t += 0.05) {
       expect(PhotoEffect.bounce.at(t).dy, lessThanOrEqualTo(0));

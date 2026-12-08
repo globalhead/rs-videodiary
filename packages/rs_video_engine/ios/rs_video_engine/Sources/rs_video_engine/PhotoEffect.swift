@@ -31,9 +31,9 @@ enum PhotoEffect: String {
     case .wiggle:
       return (0, 0, 0.05 * sin(2 * .pi * 2 * t), 1)
     case .shakeLeftRight:
-      return (0.03 * sin(2 * .pi * 3 * t), 0, 0, 1)
+      return (0.03 * sin(2 * .pi * 6 * t), 0, 0, 1)
     case .shakeUpDown:
-      return (0, 0.03 * sin(2 * .pi * 3 * t), 0, 1)
+      return (0, 0.03 * sin(2 * .pi * 6 * t), 0, 1)
     case .bounce:
       return (0, -0.06 * abs(sin(.pi * 1.6 * t)), 0, 1)
     case .bounceIntoCamera:
