@@ -61,20 +61,20 @@ enum PhotoEffect {
           scale: 1,
         );
       case bounce:
-        // Hops up off the bottom and lands, 1.6 times a second.
+        // Hops up off the bottom and lands, 3.2 times a second.
         return (
           dx: 0,
-          dy: -0.06 * math.sin(math.pi * 1.6 * t).abs(),
+          dy: -0.06 * math.sin(math.pi * 3.2 * t).abs(),
           turn: 0,
           scale: 1,
         );
       case bounceIntoCamera:
-        // Springs towards the camera and back, 1.2 times a second.
+        // Springs towards the camera and back, 2.4 times a second.
         return (
           dx: 0,
           dy: 0,
           turn: 0,
-          scale: 1 + 0.15 * math.sin(math.pi * 1.2 * t).abs(),
+          scale: 1 + 0.15 * math.sin(math.pi * 2.4 * t).abs(),
         );
     }
   }

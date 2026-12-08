@@ -25,6 +25,10 @@ void main() {
     // a 24th of a second, back in the middle after a 12th.
     expect(sideways.dx, closeTo(0.03, 1e-9));
     expect(PhotoEffect.shakeUpDown.at(1 / 12).dy, closeTo(0, 1e-9));
+    // Bounce hops 3.2 times a second and bounce into camera springs 2.4
+    // times: highest and nearest after half a hop.
+    expect(PhotoEffect.bounce.at(1 / 6.4).dy, closeTo(-0.06, 1e-9));
+    expect(PhotoEffect.bounceIntoCamera.at(1 / 4.8).scale, closeTo(1.15, 1e-9));
     // A bounce only ever goes up from where the photo rests.
     for (var t = 0.0; t < 2; t += 0.05) {
       expect(PhotoEffect.bounce.at(t).dy, lessThanOrEqualTo(0));

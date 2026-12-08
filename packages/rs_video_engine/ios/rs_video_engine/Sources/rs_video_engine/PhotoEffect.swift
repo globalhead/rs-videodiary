@@ -35,9 +35,9 @@ enum PhotoEffect: String {
     case .shakeUpDown:
       return (0, 0.03 * sin(2 * .pi * 6 * t), 0, 1)
     case .bounce:
-      return (0, -0.06 * abs(sin(.pi * 1.6 * t)), 0, 1)
+      return (0, -0.06 * abs(sin(.pi * 3.2 * t)), 0, 1)
     case .bounceIntoCamera:
-      return (0, 0, 0, 1 + 0.15 * abs(sin(.pi * 1.2 * t)))
+      return (0, 0, 0, 1 + 0.15 * abs(sin(.pi * 2.4 * t)))
     }
   }
 
