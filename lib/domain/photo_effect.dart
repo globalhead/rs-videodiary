@@ -38,11 +38,11 @@ enum PhotoEffect {
       case none:
         return still;
       case wiggle:
-        // Rocks about three degrees each way, twice a second.
+        // Rocks about three degrees each way, four times a second.
         return (
           dx: 0,
           dy: 0,
-          turn: 0.05 * math.sin(2 * math.pi * 2 * t),
+          turn: 0.05 * math.sin(2 * math.pi * 4 * t),
           scale: 1,
         );
       case shakeLeftRight:

@@ -10,9 +10,11 @@ void main() {
   });
 
   test('each effect moves the way its name says', () {
-    final wiggle = PhotoEffect.wiggle.at(0.125);
+    final wiggle = PhotoEffect.wiggle.at(1 / 16);
     expect(wiggle.turn, isNot(0));
     expect(wiggle.dx, 0);
+    // Rocks four times a second: furthest after a 16th of a second.
+    expect(wiggle.turn, closeTo(0.05, 1e-9));
     final sideways = PhotoEffect.shakeLeftRight.at(1 / 24);
     expect(sideways.dx, isNot(0));
     expect(sideways.dy, 0);
