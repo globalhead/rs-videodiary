@@ -542,6 +542,12 @@ class LibraryController extends ChangeNotifier {
       _changeMovie(id, (m) => m.copyWith(style: style));
 
   ///
+  /// Makes the clip [clipId] the movie's cover on the home screen.
+  ///
+  Future<void> setCover(String id, String clipId) =>
+      _changeMovie(id, (m) => m.copyWith(coverClipId: clipId));
+
+  ///
   /// Moves the clip at [from] to [to] in the movie's order.
   ///
   Future<void> moveClipInMovie(String id, int from, int to) => _changeMovie(

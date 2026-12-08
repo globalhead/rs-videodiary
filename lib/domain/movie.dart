@@ -161,6 +161,7 @@ class Movie {
     this.clipIds = const [],
     this.style = const MovieStyle(),
     this.changedAt,
+    this.coverClipId,
   });
 
   ///
@@ -181,6 +182,7 @@ class Movie {
       final String at => DateTime.parse(at),
       _ => null,
     },
+    coverClipId: json['cover'] as String?,
   );
 
   /// The longest name, in characters.
@@ -198,17 +200,23 @@ class Movie {
   /// When the movie or one of its clips last changed; null until then.
   final DateTime? changedAt;
 
+  /// The clip chosen to show the movie on the home screen; null when none
+  /// was chosen, and then the first clip shows.
+  final String? coverClipId;
+
   /// When the movie was last worked on: changed, or else made.
   DateTime get lastWorkedOn => changedAt ?? createdAt;
 
   ///
-  /// A copy with a new [name], [clipIds], [style] or [changedAt].
+  /// A copy with a new [name], [clipIds], [style], [changedAt] or
+  /// [coverClipId].
   ///
   Movie copyWith({
     String? name,
     List<String>? clipIds,
     MovieStyle? style,
     DateTime? changedAt,
+    String? coverClipId,
   }) => Movie(
     id: id,
     name: name ?? this.name,
@@ -216,6 +224,7 @@ class Movie {
     clipIds: clipIds ?? this.clipIds,
     style: style ?? this.style,
     changedAt: changedAt ?? this.changedAt,
+    coverClipId: coverClipId ?? this.coverClipId,
   );
 
   ///
@@ -228,5 +237,6 @@ class Movie {
     'clips': clipIds,
     'style': style.toJson(),
     'changedAt': ?changedAt?.toIso8601String(),
+    'cover': ?coverClipId,
   };
 }

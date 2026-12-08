@@ -91,8 +91,9 @@ class HomeScreen extends StatelessWidget {
 
 /* *****************************************
  *
- * One movie in the list: its first clip as a 16:9 picture, its name, and
- * how many clips and seconds it has.
+ * One movie in the list: its cover clip (or the first) as a 16:9 picture,
+ * or its name written large while it has no clips; then its name and how
+ * many clips and seconds it has.
  *
  */
 class _MovieCard extends StatelessWidget {
@@ -110,6 +111,7 @@ class _MovieCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final clips = LibraryScope.of(context).clipsOf(movie);
+    final cover = coverClip(movie, clips);
     return Material(
       color: AppColors.white,
       shape: RoundedRectangleBorder(
@@ -128,16 +130,28 @@ class _MovieCard extends StatelessWidget {
           children: [
             AspectRatio(
               aspectRatio: 16 / 9,
-              child: clips.isEmpty
-                  ? const ColoredBox(
+              child: cover == null
+                  ? ColoredBox(
                       color: AppColors.lavender,
-                      child: Icon(
-                        Icons.movie_outlined,
-                        size: 40,
-                        color: AppColors.violet,
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: ExcludeSemantics(
+                            child: Text(
+                              movie.name,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.title.copyWith(
+                                fontSize: 28,
+                                color: AppColors.violet,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     )
-                  : ClipThumbnail(clip: clips.first),
+                  : ClipThumbnail(clip: cover),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),

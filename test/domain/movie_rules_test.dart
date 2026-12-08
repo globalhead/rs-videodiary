@@ -126,6 +126,17 @@ void main() {
     });
   });
 
+  test('coverClip is the chosen clip while it stays, else the first', () {
+    final b = makeClip('b', a.date);
+    final movie = Movie(id: 'm', name: 'M', createdAt: DateTime(2026));
+    expect(coverClip(movie, const []), isNull);
+    expect(coverClip(movie, [a, b]), a);
+    final chosen = movie.copyWith(coverClipId: 'b');
+    expect(coverClip(chosen, [a, b]), b);
+    expect(coverClip(chosen, [a]), a);
+    expect(Movie.fromJson(chosen.toJson()).coverClipId, 'b');
+  });
+
   test('totalDuration adds up the clips', () {
     expect(
       totalDuration([a, makeClip('x', a.date, seconds: 4)]),

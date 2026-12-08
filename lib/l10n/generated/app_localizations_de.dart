@@ -207,6 +207,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get brightness => 'Helligkeit';
 
   @override
+  String get cover => 'Titelbild';
+
+  @override
+  String get coverHint => 'Zeigt den Film auf dem Startbildschirm.';
+
+  @override
+  String get chooseCover => 'Wählen';
+
+  @override
+  String get chooseCoverTitle => 'Titelbild wählen';
+
+  @override
+  String get coverEmpty =>
+      'Sobald der Film Clips hat, kannst du einen als Titelbild wählen. Bis dahin zeigt der Startbildschirm den Namen des Films.';
+
+  @override
   String get clipIsPhoto => 'Foto';
 
   @override

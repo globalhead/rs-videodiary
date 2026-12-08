@@ -205,6 +205,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brightness => 'Brightness';
 
   @override
+  String get cover => 'Cover';
+
+  @override
+  String get coverHint => 'Shows the movie on the home screen.';
+
+  @override
+  String get chooseCover => 'Choose';
+
+  @override
+  String get chooseCoverTitle => 'Choose a cover';
+
+  @override
+  String get coverEmpty =>
+      'Once the movie has clips, you can choose one as its cover. Until then the home screen shows the movie\'s name.';
+
+  @override
   String get clipIsPhoto => 'Photo';
 
   @override

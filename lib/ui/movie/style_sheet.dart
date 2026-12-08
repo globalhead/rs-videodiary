@@ -8,6 +8,7 @@ import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/choice_segments.dart';
 import '../common/clip_tile.dart';
+import '../common/formats.dart';
 import '../library_scope.dart';
 import '../overlay/caption_layout.dart';
 import '../theme.dart';
@@ -87,6 +88,9 @@ class _StyleSheet extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        _heading(t.cover),
+        _CoverRow(movie: movie, clips: clips),
         const SizedBox(height: 8),
         _switch(t.showDates, style.showDates, (v) {
           set(style.copyWith(showDates: v));
@@ -189,6 +193,147 @@ class _StyleSheet extends StatelessWidget {
         onChanged: onChanged,
       );
 }
+
+/* *****************************************
+ *
+ * The movie's cover on the home screen: a small picture of it and a
+ * button that opens the movie's clips to choose from. Without clips, a
+ * note that the home screen shows the movie's name.
+ *
+ */
+class _CoverRow extends StatelessWidget {
+  ///
+  /// Creates the row for [movie] and its [clips] in order.
+  ///
+  const _CoverRow({required this.movie, required this.clips});
+
+  final Movie movie;
+  final List<Clip> clips;
+
+  ///
+  /// Draws the cover and the button, or the note.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final cover = coverClip(movie, clips);
+    if (cover == null) return Text(t.coverEmpty, style: AppText.small);
+    return Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            width: 96,
+            height: 54,
+            child: ClipThumbnail(clip: cover),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(child: Text(t.coverHint, style: AppText.small)),
+        const SizedBox(width: 8),
+        OutlinedButton(
+          onPressed: () async {
+            final chosen = await showCoverPicker(
+              context,
+              clips: clips,
+              current: cover.id,
+            );
+            if (chosen != null && context.mounted) {
+              await LibraryScope.read(context).setCover(movie.id, chosen);
+            }
+          },
+          child: Text(t.chooseCover),
+        ),
+      ],
+    );
+  }
+}
+
+///
+/// Shows the movie's [clips] as a grid to choose the cover from, with
+/// [current] ticked. Returns the chosen clip's id, or null when closed.
+///
+Future<String?> showCoverPicker(
+  BuildContext context, {
+  required List<Clip> clips,
+  required String current,
+}) => showModalBottomSheet<String>(
+  context: context,
+  isScrollControlled: true,
+  builder: (context) {
+    final t = AppLocalizations.of(context);
+    final controller = LibraryScope.of(context);
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      maxChildSize: 0.95,
+      builder: (context, scroll) => CustomScrollView(
+        controller: scroll,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                t.chooseCoverTitle,
+                style: AppText.title.copyWith(fontSize: 18),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 2,
+                crossAxisSpacing: 2,
+              ),
+              itemCount: clips.length,
+              itemBuilder: (context, i) {
+                final clip = clips[i];
+                final chosen = clip.id == current;
+                return Semantics(
+                  button: true,
+                  selected: chosen,
+                  label: [
+                    formatDay(clip.date, controller.localeName),
+                    if (clip.caption.isNotEmpty) clip.caption,
+                  ].join(', '),
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).pop(clip.id),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipThumbnail(clip: clip),
+                        if (chosen) ...[
+                          const DecoratedBox(
+                            decoration: BoxDecoration(
+                              border: Border.fromBorderSide(
+                                BorderSide(color: AppColors.violet, width: 3),
+                              ),
+                            ),
+                          ),
+                          const Positioned(
+                            right: 6,
+                            bottom: 6,
+                            child: Icon(
+                              Icons.check_circle,
+                              color: AppColors.violet,
+                              shadows: [Shadow(blurRadius: 3)],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  },
+);
 
 /* *****************************************
  *

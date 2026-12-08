@@ -82,6 +82,9 @@ login, the ads and the branding.
 ## Movies
 
 - Any number of movies, each with a name.
+- The first screen lists the movies, each shown by its cover: a clip
+  chosen in the movie's settings (from a grid of its clips), else its first
+  clip, or the movie's name written large while it has no clips.
 - A movie is an ordered list of its clips, shown as tiles like the iPhone
   camera roll. Each tile has an icon in its top left corner: a camera for
   a photo, a video camera for a video, or the Live Photo rings for a clip

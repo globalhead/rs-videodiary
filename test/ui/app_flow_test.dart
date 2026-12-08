@@ -13,6 +13,7 @@ import 'package:rs_videodiary/domain/movie.dart';
 import 'package:rs_videodiary/domain/photo_effect.dart';
 import 'package:rs_videodiary/ui/clips/cut_screen.dart';
 import 'package:rs_videodiary/ui/clips/framing.dart';
+import 'package:rs_videodiary/ui/common/clip_tile.dart';
 import 'package:rs_videodiary/ui/movie/movie_screen.dart';
 
 import '../fake_video_player.dart';
@@ -209,6 +210,49 @@ void main() {
     await tester.tap(find.text('Pacifico'));
     await tester.pumpAndSettle();
     expect(t.controller.movieById('m')!.style.font, CaptionFont.pacifico);
+  });
+
+  testWidgets('a cover can be chosen for the home screen', (tester) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b', 'c'],
+          ),
+          Movie(id: 'e', name: 'Empty', createdAt: DateTime(2025)),
+        ],
+      ),
+    );
+    Finder thumbnailOf(String id) =>
+        find.byWidgetPredicate((w) => w is ClipThumbnail && w.clip.id == id);
+    // The first clip shows until a cover is chosen; a movie without clips
+    // shows its name, large, as well as below.
+    expect(thumbnailOf('a'), findsOneWidget);
+    expect(find.text('Empty'), findsNWidgets(2));
+
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Movie settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a cover'), findsOneWidget);
+    await tester.tap(thumbnailOf('c').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a cover'), findsNothing);
+    expect(t.controller.movieById('m')!.coverClipId, 'c');
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(thumbnailOf('c'), findsOneWidget);
+    expect(thumbnailOf('a'), findsNothing);
   });
 
   testWidgets('holding a clip turns its sound off and on', (tester) async {

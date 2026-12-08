@@ -52,6 +52,19 @@ MovieQuality effectiveQuality(MovieStyle style, Iterable<Clip> clips) =>
     : MovieQuality.hd1080;
 
 ///
+/// The clip that shows [movie] on the home screen, out of its [clips] in
+/// order: the chosen cover while it's still in the movie, otherwise the
+/// first clip. Null when the movie has no clips.
+///
+Clip? coverClip(Movie movie, List<Clip> clips) {
+  if (clips.isEmpty) return null;
+  for (final clip in clips) {
+    if (clip.id == movie.coverClipId) return clip;
+  }
+  return clips.first;
+}
+
+///
 /// How long the movie made of [clips] plays.
 ///
 Duration totalDuration(Iterable<Clip> clips) =>

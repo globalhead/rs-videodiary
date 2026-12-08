@@ -410,6 +410,36 @@ abstract class AppLocalizations {
   /// **'Brightness'**
   String get brightness;
 
+  /// No description provided for @cover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get cover;
+
+  /// No description provided for @coverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the movie on the home screen.'**
+  String get coverHint;
+
+  /// No description provided for @chooseCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get chooseCover;
+
+  /// No description provided for @chooseCoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a cover'**
+  String get chooseCoverTitle;
+
+  /// No description provided for @coverEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Once the movie has clips, you can choose one as its cover. Until then the home screen shows the movie\'s name.'**
+  String get coverEmpty;
+
   /// No description provided for @clipIsPhoto.
   ///
   /// In en, this message translates to:
