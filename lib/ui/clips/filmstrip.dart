@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 
+import '../../domain/clip.dart';
 import '../theme.dart';
 
 /* *****************************************
@@ -16,6 +17,12 @@ import '../theme.dart';
  * While the whole original plays, [playhead] slides the frames along
  * instead, keeping the playing moment at the window's left edge, marked
  * by a white line.
+ *
+ * Handles on the window's left and right edges change the clip's length
+ * in tenths of a second: the left one moves the start and keeps the end,
+ * the right one moves the end. While a handle is dragged the frames hold
+ * still, so the handle stays under the finger; on letting go the window
+ * centres again.
  *
  * A short original spans the strip's width, so its start and end can both
  * reach the window. A longer one is drawn at [secondsAcross] seconds per
@@ -33,6 +40,7 @@ class Filmstrip extends StatefulWidget {
     required this.start,
     required this.length,
     required this.onStart,
+    required this.onTrim,
     this.playhead,
   });
 
@@ -61,6 +69,10 @@ class Filmstrip extends StatefulWidget {
   /// Asked for a new start; the screen keeps it within the original.
   final ValueChanged<Duration> onStart;
 
+  /// Asked for a new start and length by a handle; the screen keeps them
+  /// within the original and the lengths a clip can have.
+  final void Function(Duration start, Duration length) onTrim;
+
   /// Where the whole original is playing or paused, or null when it isn't.
   final Duration? playhead;
 
@@ -85,6 +97,73 @@ class _FilmstripState extends State<Filmstrip> {
   /// The window's start when the drag began.
   Duration _grabStart = Duration.zero;
 
+  /// The window's length when a handle drag began.
+  Duration _grabLength = Duration.zero;
+
+  /// Where the frames were drawn and at what scale while a handle is
+  /// dragged, so they hold still; null otherwise.
+  ({double stripLeft, double scale})? _held;
+
+  /// How wide each handle is drawn, and how wide the area that grabs it.
+  static const double _handle = 18;
+  static const double _grab = 36;
+
+  ///
+  /// Starts a handle drag: remembers the window and holds the frames.
+  ///
+  void _grabHandle(DragStartDetails d, double stripLeft, double scale) {
+    _grabX = d.globalPosition.dx;
+    _grabStart = widget.start;
+    _grabLength = widget.length;
+    setState(() => _held = (stripLeft: stripLeft, scale: scale));
+  }
+
+  ///
+  /// Moves the left handle: the start follows the finger, the end stays.
+  ///
+  void _moveLeft(DragUpdateDetails d) {
+    final held = _held;
+    if (held == null) return;
+    final moved = _micros((d.globalPosition.dx - _grabX) / held.scale);
+    final end = _grabStart + _grabLength;
+    var start = _grabStart + moved;
+    if (start.isNegative) start = Duration.zero;
+    final length = _clamp(_tenths(end - start));
+    widget.onTrim(end - length, length);
+  }
+
+  ///
+  /// Moves the right handle: the end follows the finger, the start stays.
+  ///
+  void _moveRight(DragUpdateDetails d) {
+    final held = _held;
+    if (held == null) return;
+    final moved = _micros((d.globalPosition.dx - _grabX) / held.scale);
+    var length = _grabLength + moved;
+    final room = widget.original - _grabStart;
+    if (length > room) length = room;
+    widget.onTrim(_grabStart, _clamp(_tenths(length)));
+  }
+
+  ///
+  /// Ends a handle drag; the window centres again.
+  ///
+  void _letGo() => setState(() => _held = null);
+
+  /// [d] kept between the shortest and longest clip.
+  static Duration _clamp(Duration d) => d < Clip.shortest
+      ? Clip.shortest
+      : d > Clip.longest
+      ? Clip.longest
+      : d;
+
+  static Duration _micros(double us) => Duration(microseconds: us.round());
+
+  /// [d] to the nearest tenth of a second, rounded down when it would
+  /// otherwise run past what's there.
+  static Duration _tenths(Duration d) =>
+      Duration(milliseconds: (d.inMilliseconds ~/ 100) * 100);
+
   ///
   /// Draws the sliding frames, a shade either side of the window, and the
   /// window; turns drags into start times.
@@ -99,14 +178,24 @@ class _FilmstripState extends State<Filmstrip> {
           Filmstrip.secondsAcross.inMicroseconds,
         );
         // Pixels per microsecond of video.
-        final scale = width / math.max(across, 1);
+        final held = _held;
+        final scale = held?.scale ?? width / math.max(across, 1);
         final windowWidth = (widget.length.inMicroseconds * scale).clamp(
           14.0,
           width,
         );
-        final windowLeft = (width - windowWidth) / 2;
         final shownFrom = widget.playhead ?? widget.start;
-        final stripLeft = windowLeft - shownFrom.inMicroseconds * scale;
+        // While a handle is dragged the frames stay where they were and
+        // the window moves over them; otherwise the window is centred.
+        final double windowLeft;
+        final double stripLeft;
+        if (held != null) {
+          stripLeft = held.stripLeft;
+          windowLeft = stripLeft + widget.start.inMicroseconds * scale;
+        } else {
+          windowLeft = (width - windowWidth) / 2;
+          stripLeft = windowLeft - shownFrom.inMicroseconds * scale;
+        }
         final stripWidth = widget.original.inMicroseconds * scale;
 
         return GestureDetector(
@@ -183,6 +272,20 @@ class _FilmstripState extends State<Filmstrip> {
                         ),
                       ),
                     ),
+                    if (widget.playhead == null) ...[
+                      _handleAt(
+                        left: windowLeft - _grab / 2,
+                        icon: Icons.chevron_left,
+                        onStart: (d) => _grabHandle(d, stripLeft, scale),
+                        onUpdate: _moveLeft,
+                      ),
+                      _handleAt(
+                        left: windowLeft + windowWidth - _grab / 2,
+                        icon: Icons.chevron_right,
+                        onStart: (d) => _grabHandle(d, stripLeft, scale),
+                        onUpdate: _moveRight,
+                      ),
+                    ],
                     if (widget.playhead != null)
                       Positioned(
                         left: windowLeft - 1.5,
@@ -210,4 +313,39 @@ class _FilmstripState extends State<Filmstrip> {
       },
     );
   }
+
+  ///
+  /// One handle: a violet tab with a chevron on the window's edge, in a
+  /// wider invisible area that's easy to grab.
+  ///
+  Widget _handleAt({
+    required double left,
+    required IconData icon,
+    required GestureDragStartCallback onStart,
+    required GestureDragUpdateCallback onUpdate,
+  }) => Positioned(
+    left: left,
+    width: _grab,
+    top: 0,
+    bottom: 0,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      dragStartBehavior: DragStartBehavior.down,
+      onHorizontalDragStart: onStart,
+      onHorizontalDragUpdate: onUpdate,
+      onHorizontalDragEnd: (_) => _letGo(),
+      onHorizontalDragCancel: _letGo,
+      child: Center(
+        child: Container(
+          width: _handle,
+          height: double.infinity,
+          decoration: BoxDecoration(
+            color: AppColors.violet,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Icon(icon, color: AppColors.white, size: 18),
+        ),
+      ),
+    ),
+  );
 }

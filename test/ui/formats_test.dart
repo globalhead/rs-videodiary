@@ -10,11 +10,12 @@ void main() {
     await initializeDateFormatting();
   });
 
-  test('a clip length is written to the nearest half second', () {
+  test('a clip length is written to the nearest tenth of a second', () {
     expect(formatSeconds(const Duration(milliseconds: 1500), 'en_US'), '1.5');
     expect(formatSeconds(const Duration(milliseconds: 1533), 'en_US'), '1.5');
+    expect(formatSeconds(const Duration(milliseconds: 2270), 'en_US'), '2.3');
     expect(formatSeconds(const Duration(seconds: 12), 'en_US'), '12');
-    expect(formatSeconds(const Duration(milliseconds: 100), 'en_US'), '0.5');
+    expect(formatSeconds(const Duration(milliseconds: 40), 'en_US'), '0.1');
   });
 
   test('storage is written in the largest fitting unit', () {

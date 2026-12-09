@@ -130,8 +130,10 @@ class _CutScreenState extends State<CutScreen> {
   bool _checking = false;
 
   /// Kept from one original to the next, the way 1SE carries it. The
-  /// length is the chosen step of [Clip.lengths].
-  int _lengthStep = 0;
+  /// length is any tenth of a second from [Clip.shortest] to
+  /// [Clip.longest]: picked in steps of [Clip.lengths] or set with the
+  /// frame strip's handles.
+  Duration _chosen = Clip.shortest;
   Duration _start = Duration.zero;
   late LocalDate _date;
   final _caption = TextEditingController();
@@ -151,7 +153,7 @@ class _CutScreenState extends State<CutScreen> {
 
   /// Everything as it was when the open tool was opened, for Cancel.
   ({
-    int lengthStep,
+    Duration chosen,
     Duration start,
     LocalDate date,
     String caption,
@@ -186,8 +188,6 @@ class _CutScreenState extends State<CutScreen> {
 
   Duration get _original => _info?.duration ?? Duration.zero;
   Duration get _length => _isPhoto ? _chosen : cutLength(_original, _chosen);
-
-  Duration get _chosen => Clip.lengths[_lengthStep];
 
   ///
   /// Starts loading the first original.
@@ -323,12 +323,7 @@ class _CutScreenState extends State<CutScreen> {
     final clip = widget.editing;
     final source = widget.source;
     if (clip == null || source == null) return;
-    var best = 0;
-    for (var i = 0; i < Clip.lengths.length; i++) {
-      final gap = (Clip.lengths[i] - clip.duration).abs();
-      if (gap < (Clip.lengths[best] - clip.duration).abs()) best = i;
-    }
-    _lengthStep = best;
+    _chosen = clampLength(_tenths(clip.duration));
     _date = clip.date;
     _caption.text = clip.caption;
     _look = clip.look;
@@ -488,16 +483,45 @@ class _CutScreenState extends State<CutScreen> {
   }
 
   ///
-  /// Moves the length [delta] steps along [Clip.lengths] (half seconds up
-  /// to 5, then whole seconds up to 20), and keeps the start where the
-  /// longer clip still fits.
+  /// [length] to the nearest tenth of a second.
+  ///
+  static Duration _tenths(Duration length) =>
+      Duration(milliseconds: (length.inMilliseconds / 100).round() * 100);
+
+  ///
+  /// Moves the length to the next of [Clip.lengths] (half seconds up to 5,
+  /// then whole seconds up to 20) when [delta] is 1, or the one before
+  /// when it's -1, from a length the handles may have set in between.
+  /// Keeps the start where the new length still fits.
   ///
   void _changeLength(int delta) {
-    final next = (_lengthStep + delta).clamp(0, Clip.lengths.length - 1);
+    final next = delta > 0
+        ? Clip.lengths.firstWhere((l) => l > _chosen, orElse: () => _chosen)
+        : Clip.lengths.lastWhere((l) => l < _chosen, orElse: () => _chosen);
     setState(() {
-      _lengthStep = next;
+      _chosen = next;
       _start = clampStart(_start, _original, _length);
     });
+  }
+
+  ///
+  /// Sets the part of the video from a handle of the frame strip: the
+  /// clip starts at [start] and is [length] long, and the picture shows
+  /// its first frame.
+  ///
+  void _setTrim(Duration start, Duration length) {
+    _playheadWatch?.cancel();
+    final chosen = clampLength(_tenths(length));
+    final clamped = clampStart(start, _original, cutLength(_original, chosen));
+    if (chosen == _chosen && clamped == _start) return;
+    setState(() {
+      _chosen = chosen;
+      _start = clamped;
+      _playing = _Playing.nothing;
+      _wholePaused = false;
+    });
+    unawaited(_player?.pause());
+    unawaited(_player?.seekTo(clamped));
   }
 
   ///
@@ -645,12 +669,47 @@ class _CutScreenState extends State<CutScreen> {
                           children: _videoControls(t),
                         ),
                       ),
-                    if (_tool case final tool?)
-                      _panel(t, tool, hasSound, box.maxHeight * 0.6)
-                    else ...[
-                      _toolRow(t, hasSound),
-                      _saveButtons(t, many: many, last: last, editing: editing),
-                    ],
+                    // A tool's card slides up over the tools and buttons,
+                    // and back down when it's closed.
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) => ClipRect(
+                        child: SlideTransition(
+                          position: Tween(
+                            begin: const Offset(0, 1),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          ),
+                        ),
+                      ),
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.bottomCenter,
+                        children: [...previous, ?current],
+                      ),
+                      child: switch (_tool) {
+                        final tool? => KeyedSubtree(
+                          key: ValueKey(tool),
+                          child: _panel(t, tool, hasSound, box.maxHeight * 0.6),
+                        ),
+                        null => Column(
+                          key: const ValueKey('tools'),
+                          children: [
+                            _toolRow(t, hasSound),
+                            _saveButtons(
+                              t,
+                              many: many,
+                              last: last,
+                              editing: editing,
+                            ),
+                          ],
+                        ),
+                      },
+                    ),
                   ],
                 );
               },
@@ -808,7 +867,7 @@ class _CutScreenState extends State<CutScreen> {
     setState(() {
       _tool = tool;
       _before = (
-        lengthStep: _lengthStep,
+        chosen: _chosen,
         start: _start,
         date: _date,
         caption: _caption.text,
@@ -834,7 +893,7 @@ class _CutScreenState extends State<CutScreen> {
     _closeTool();
     if (before == null) return;
     setState(() {
-      _lengthStep = before.lengthStep;
+      _chosen = before.chosen;
       _date = before.date;
       _caption.text = before.caption;
       _text = before.text;
@@ -891,7 +950,7 @@ class _CutScreenState extends State<CutScreen> {
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: const BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.panel,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 16)],
       ),
@@ -1084,19 +1143,8 @@ class _CutScreenState extends State<CutScreen> {
   /// and the play and frame-step buttons.
   ///
   List<Widget> _videoControls(AppLocalizations t) => [
-    // While the whole original plays or is paused, the strip follows it.
-    ValueListenableBuilder<Duration>(
-      valueListenable: _playhead,
-      builder: (context, at, _) => Filmstrip(
-        frames: _strip,
-        original: _original,
-        start: _start,
-        length: _length,
-        onStart: _setStart,
-        playhead: _playing == _Playing.whole || _wholePaused ? at : null,
-      ),
-    ),
-    const SizedBox(height: 8),
+    // The frame-step arrows sit above the strip at either end, with the
+    // chosen part's times between them.
     Row(
       children: [
         CircleIconButton(
@@ -1113,12 +1161,6 @@ class _CutScreenState extends State<CutScreen> {
             ),
           ),
         ),
-        _PreviewButton(
-          label: _playing == _Playing.part ? t.stopPreview : t.preview,
-          icon: _playing == _Playing.part ? Icons.stop : Icons.play_arrow,
-          onPressed: _togglePreview,
-        ),
-        const SizedBox(width: 8),
         CircleIconButton(
           icon: Icons.chevron_right,
           tooltip: t.frameForward,
@@ -1126,8 +1168,28 @@ class _CutScreenState extends State<CutScreen> {
         ),
       ],
     ),
-    const SizedBox(height: 4),
-    Text(t.dragToChoose, style: AppText.small),
+    const SizedBox(height: 6),
+    // While the whole original plays or is paused, the strip follows it.
+    ValueListenableBuilder<Duration>(
+      valueListenable: _playhead,
+      builder: (context, at, _) => Filmstrip(
+        frames: _strip,
+        original: _original,
+        start: _start,
+        length: _length,
+        onStart: _setStart,
+        onTrim: _setTrim,
+        playhead: _playing == _Playing.whole || _wholePaused ? at : null,
+      ),
+    ),
+    const SizedBox(height: 8),
+    Center(
+      child: _PreviewButton(
+        label: _playing == _Playing.part ? t.stopPreview : t.preview,
+        icon: _playing == _Playing.part ? Icons.stop : Icons.play_arrow,
+        onPressed: _togglePreview,
+      ),
+    ),
     const SizedBox(height: 4),
   ];
 
@@ -1141,7 +1203,7 @@ class _CutScreenState extends State<CutScreen> {
         CircleIconButton(
           icon: Icons.remove,
           tooltip: t.shorter,
-          onPressed: _lengthStep > 0 ? () => _changeLength(-1) : null,
+          onPressed: _chosen > Clip.shortest ? () => _changeLength(-1) : null,
         ),
         SizedBox(
           width: 72,
@@ -1156,9 +1218,7 @@ class _CutScreenState extends State<CutScreen> {
         CircleIconButton(
           icon: Icons.add,
           tooltip: t.longer,
-          onPressed: _lengthStep < Clip.lengths.length - 1
-              ? () => _changeLength(1)
-              : null,
+          onPressed: _chosen < Clip.longest ? () => _changeLength(1) : null,
         ),
         const Spacer(),
       ],

@@ -77,8 +77,13 @@ login, the ads and the branding.
 - Cutting screen: a strip of frames with a window of the chosen length that's
   fixed in the middle; the video slides under it by as far as the finger
   goes, from wherever the finger lands, and a tap moves nothing. A long
-  original shows 30 s across the strip. Frame-by-frame arrows and a
-  length picker. A play arrow over the video plays the whole original
+  original shows 30 s across the strip. Handles on the window's left and
+  right edges change the length in tenths of a second (1 s to 20 s): the
+  left one moves the start and keeps the end, the right one moves the end;
+  while one is dragged the frames hold still, and on letting go the window
+  centres again. Frame-by-frame arrows sit above the strip at either end,
+  with the chosen part's times between them, and the Length tool's − and
+  + jump through the usual lengths. A play arrow over the video plays the whole original
   like any video, and the frame strip slides along with it, a white line
   at the window's left edge marking the playing moment (it stays put while
   paused and slides back to the chosen start when playing stops); the "Preview" button plays only the chosen part, stopping on its last frame
@@ -125,7 +130,7 @@ login, the ads and the branding.
   picture fills the top, a video's frame strip sits under it, then a row
   of tools (Length, which shows the seconds, Text, Text style, Picture,
   Brightness, Volume, Effect) above Skip and Save. Tapping a tool opens
-  its controls in a card at the bottom with Cancel (puts back what the
+  its controls in a light grey card that slides up from the bottom, with Cancel (puts back what the
   tool changed) and Done. A tool that has changed something is violet;
   Volume without sound and Effect for a video are greyed out. While the
   keyboard is up the frame strip steps aside.

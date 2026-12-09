@@ -59,7 +59,6 @@
   "length": "Length",
   "shorterOriginal": "The original is only {length} long, so the clip uses all of it.",
   "@shorterOriginal": {"placeholders": {"length": {"type": "String"}}},
-  "dragToChoose": "Drag the frame to choose where the clip starts.",
   "editFromBase": "The original isn't in Photos any more, so the clip can only be shortened or moved within itself.",
   "editStartUnknown": "This clip was cut before the app remembered where it starts, so find the part again.",
   "saveChanges": "Save changes",

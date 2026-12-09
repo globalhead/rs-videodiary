@@ -362,12 +362,6 @@ abstract class AppLocalizations {
   /// **'The original is only {length} long, so the clip uses all of it.'**
   String shorterOriginal(String length);
 
-  /// No description provided for @dragToChoose.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag the frame to choose where the clip starts.'**
-  String get dragToChoose;
-
   /// No description provided for @editFromBase.
   ///
   /// In en, this message translates to:

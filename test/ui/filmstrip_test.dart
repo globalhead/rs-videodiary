@@ -10,6 +10,7 @@ void main() {
     Duration start, {
     Duration original = const Duration(seconds: 20),
     Duration? playhead,
+    List<(Duration, Duration)>? trims,
   }) async {
     final asked = <Duration>[];
     await tester.pumpWidget(
@@ -24,6 +25,7 @@ void main() {
               length: const Duration(seconds: 4),
               onStart: asked.add,
               playhead: playhead,
+              onTrim: (start, length) => trims?.add((start, length)),
             ),
           ),
         ),
@@ -37,10 +39,13 @@ void main() {
   ) async {
     await pumpStrip(tester, const Duration(seconds: 10));
     final strip = tester.getRect(find.byType(Filmstrip));
+    // The window is the box with the violet border.
     final window = tester.getRect(
-      find.descendant(
-        of: find.byType(Filmstrip),
-        matching: find.byType(DecoratedBox),
+      find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).border != null,
       ),
     );
     expect(window.center.dx, closeTo(strip.center.dx, 0.5));
@@ -65,6 +70,42 @@ void main() {
     expect(tester.getTopLeft(frames()).dx, closeTo(atStart - 40, 0.5));
     await pumpStrip(tester, const Duration(seconds: 10));
     expect(tester.getTopLeft(frames()).dx, closeTo(atStart, 0.5));
+  });
+
+  testWidgets('the handles change the length in tenths of a second', (
+    tester,
+  ) async {
+    // A 20 s original spans the 400 px strip: 20 px a second. The 4 s
+    // window runs from 160 to 240 px.
+    final trims = <(Duration, Duration)>[];
+    await pumpStrip(tester, const Duration(seconds: 10), trims: trims);
+    final strip = tester.getTopLeft(find.byType(Filmstrip));
+    // The right handle, dragged 23 px right: 1.15 s more, to the tenth.
+    var gesture = await tester.startGesture(strip + const Offset(240, 28));
+    await gesture.moveBy(const Offset(10, 0));
+    await gesture.moveBy(const Offset(13, 0));
+    await gesture.up();
+    expect(trims.last, (
+      const Duration(seconds: 10),
+      const Duration(milliseconds: 5100),
+    ));
+    // The left handle, dragged 30 px right: starts 1.5 s later, same end.
+    await pumpStrip(tester, const Duration(seconds: 10), trims: trims);
+    gesture = await tester.startGesture(strip + const Offset(160, 28));
+    await gesture.moveBy(const Offset(10, 0));
+    await gesture.moveBy(const Offset(20, 0));
+    await gesture.up();
+    expect(trims.last, (
+      const Duration(milliseconds: 11500),
+      const Duration(milliseconds: 2500),
+    ));
+    // Never shorter than the shortest clip.
+    gesture = await tester.startGesture(strip + const Offset(160, 28));
+    await gesture.moveBy(const Offset(10, 0));
+    await gesture.moveBy(const Offset(200, 0));
+    await gesture.up();
+    expect(trims.last.$2, const Duration(seconds: 1));
+    expect(trims.last.$1 + trims.last.$2, const Duration(seconds: 14));
   });
 
   testWidgets('dragging left brings later frames under the window', (

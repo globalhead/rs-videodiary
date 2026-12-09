@@ -623,16 +623,20 @@ void main() {
 
     // Each control opens from the tools under the picture, which stays in
     // view; Done keeps the change and Cancel puts it back.
+    // The control cards slide in and out.
+    const slide = Duration(milliseconds: 400);
     Future<void> tap(String text) async {
       await tester.ensureVisible(find.text(text).last);
       await tester.pump();
       await tester.tap(find.text(text).last);
       await tester.pump();
+      await tester.pump(slide);
     }
 
     Future<void> done() async {
       await tester.tap(find.byTooltip('Done'));
       await tester.pump();
+      await tester.pump(slide);
     }
 
     expect(find.byType(FramedPicture), findsOneWidget);
@@ -649,6 +653,7 @@ void main() {
     await tap('Flip');
     await tester.tap(find.byTooltip('Cancel'));
     await tester.pump();
+    await tester.pump(slide);
     await tap('Picture');
     // Turned on its side, the picture is tall; filled, it can be dragged
     // up to show its lower part.
@@ -772,10 +777,12 @@ void main() {
     expect(tester.widget<InkWell>(effectTool()).onTap, isNotNull);
     await tester.tap(find.text('Effect'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Bounce'));
     await tester.pump();
     await tester.tap(find.byTooltip('Done'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Save clip'));
     await waitFor(tester, () => find.byType(CutScreen).evaluate().isEmpty);
     final clip = t.controller.clipById(

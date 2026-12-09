@@ -179,9 +179,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dragToChoose => 'Drag the frame to choose where the clip starts.';
-
-  @override
   String get editFromBase =>
       'The original isn\'t in Photos any more, so the clip can only be shortened or moved within itself.';
 

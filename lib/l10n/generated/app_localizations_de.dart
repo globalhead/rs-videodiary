@@ -180,10 +180,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get dragToChoose =>
-      'Zieh den Rahmen dahin, wo der Clip anfangen soll.';
-
-  @override
   String get editFromBase =>
       'Das Original ist nicht mehr in Fotos, darum lässt sich der Clip nur kürzen oder in sich verschieben.';
 

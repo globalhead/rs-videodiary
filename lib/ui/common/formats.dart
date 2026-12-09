@@ -30,12 +30,12 @@ String formatPosition(Duration position) {
 }
 
 ///
-/// A clip's length in seconds to the nearest half, such as "1.5" or "12"
-/// ("1,5" in German), at least "0.5".
+/// A clip's length in seconds to the nearest tenth, such as "1.5", "2.3"
+/// or "12" ("1,5" in German), at least "0.1".
 ///
 String formatSeconds(Duration length, String localeName) {
-  final halves = (length.inMilliseconds / 500).round().clamp(1, 1 << 30);
-  return NumberFormat('0.#', localeName).format(halves / 2);
+  final tenths = (length.inMilliseconds / 100).round().clamp(1, 1 << 30);
+  return NumberFormat('0.#', localeName).format(tenths / 10);
 }
 
 ///

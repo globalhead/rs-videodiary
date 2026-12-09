@@ -14,6 +14,9 @@ abstract final class AppColors {
   static const lavender = Color(0xFFF4F1FF);
   static const lavenderBorder = Color(0xFFDCD3FF);
   static const line = Color(0xFFEDEAF2);
+
+  /// The light grey behind a control card, set apart from the screen.
+  static const panel = Color(0xFFF1F1F4);
   static const border = Color(0xFFE6E3EC);
   static const danger = Color(0xFFB3261E);
   static const white = Color(0xFFFFFFFF);
