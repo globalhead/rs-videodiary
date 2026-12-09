@@ -2,10 +2,53 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_videodiary/domain/clip_look.dart';
 import 'package:rs_videodiary/domain/photo_effect.dart';
 
+/// Matches a motion at rest, give or take rounding.
+final _near = predicate<PhotoMotion>(
+  (m) =>
+      m.dx.abs() < 1e-9 &&
+      m.dy.abs() < 1e-9 &&
+      m.turn.abs() < 1e-9 &&
+      (m.scale - 1).abs() < 1e-9,
+  'at rest',
+);
+
 void main() {
-  test('every effect starts at rest, so the thumbnail is the photo', () {
+  test('every effect is at rest where the thumbnail is taken', () {
     for (final effect in PhotoEffect.values) {
-      expect(effect.at(0), PhotoEffect.still, reason: effect.name);
+      expect(effect.at(effect.restsAfter), _near, reason: effect.name);
+    }
+  });
+
+  test('an intro moves at the start, then stays at rest', () {
+    const intros = [
+      PhotoEffect.bounceIn,
+      PhotoEffect.shakeLeftRightIn,
+      PhotoEffect.shakeUpDownIn,
+      PhotoEffect.bounceIntoCameraIn,
+      PhotoEffect.expandIn,
+    ];
+    for (final effect in intros) {
+      expect(effect.restsAfter, inInclusiveRange(0.5, 1.5));
+      final early = effect.at(0.1);
+      expect(
+        early.dx != 0 || early.dy != 0 || early.scale != 1,
+        isTrue,
+        reason: effect.name,
+      );
+      for (var t = effect.restsAfter; t < 4; t += 0.1) {
+        expect(effect.at(t), _near, reason: '${effect.name} at $t');
+      }
+    }
+    // Expand in starts as a dot in the middle and grows to the frame.
+    expect(PhotoEffect.expandIn.at(0).scale, PhotoEffect.smallest);
+    expect(PhotoEffect.expandIn.at(0.3).scale, inExclusiveRange(0.5, 1));
+    // The bounces only go up from rest, and towards the camera.
+    for (var t = 0.0; t < 2; t += 0.05) {
+      expect(PhotoEffect.bounceIn.at(t).dy, lessThanOrEqualTo(0));
+      expect(
+        PhotoEffect.bounceIntoCameraIn.at(t).scale,
+        greaterThanOrEqualTo(1),
+      );
     }
   });
 

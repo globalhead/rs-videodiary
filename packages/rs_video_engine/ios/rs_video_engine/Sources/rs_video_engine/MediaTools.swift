@@ -223,7 +223,10 @@ enum MediaTools {
     try await export(
       asset, to: dest, videoComposition: composition, audioMix: audioMix,
       preset: preset(for: asset, big: max(renderSize.width, renderSize.height) > 1920))
-    try await writeThumbnail(of: dest, to: thumbnail)
+    // Where the photo is at rest, so an intro's thumbnail isn't mid-move.
+    let duration = try await AVURLAsset(url: dest).load(.duration).seconds
+    let rest = min(effect?.restsAfter ?? 0, max(0, duration - frameDuration.seconds))
+    try await writeThumbnail(of: dest, to: thumbnail, at: rest)
     return try await inspect(dest)
   }
 
@@ -376,14 +379,20 @@ enum MediaTools {
   }
 
   ///
-  /// Saves a picture from the start of the video at [url] as a JPEG at
-  /// [target], no bigger than 600 pixels on its long side.
+  /// Saves a picture from [seconds] into the video at [url] (its start
+  /// unless given) as a JPEG at [target], no bigger than 600 pixels on its
+  /// long side.
   ///
-  static func writeThumbnail(of url: URL, to target: URL) async throws {
+  static func writeThumbnail(of url: URL, to target: URL, at seconds: Double = 0) async throws {
     let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
     generator.appliesPreferredTrackTransform = true
     generator.maximumSize = CGSize(width: 600, height: 600)
-    let (image, _) = try await generator.image(at: .zero)
+    if seconds > 0 {
+      generator.requestedTimeToleranceBefore = .zero
+      generator.requestedTimeToleranceAfter = .zero
+    }
+    let (image, _) = try await generator.image(
+      at: CMTime(seconds: seconds, preferredTimescale: 600))
     try UIImage(cgImage: image).jpegData(compressionQuality: 0.8)?.write(to: target)
   }
 

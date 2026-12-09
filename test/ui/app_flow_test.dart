@@ -792,6 +792,9 @@ void main() {
     await tester.tap(find.text('Effect'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    // The intros come first, so Bounce may be further down the card.
+    await tester.ensureVisible(find.text('Bounce'));
+    await tester.pump();
     await tester.tap(find.text('Bounce'));
     await tester.pump();
     await tester.tap(find.byTooltip('Done'));

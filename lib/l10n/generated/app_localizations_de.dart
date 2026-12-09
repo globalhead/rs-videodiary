@@ -318,6 +318,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get effectNone => 'Keiner';
 
   @override
+  String get effectBounceIn => 'Hüpf-Intro';
+
+  @override
+  String get effectShakeLeftRightIn => 'Links-rechts-Schüttel-Intro';
+
+  @override
+  String get effectShakeUpDownIn => 'Hoch-runter-Schüttel-Intro';
+
+  @override
+  String get effectBounceIntoCameraIn => 'Kamera-Hüpf-Intro';
+
+  @override
+  String get effectExpandIn => 'Aus der Mitte aufziehen';
+
+  @override
   String get effectWiggle => 'Wackeln';
 
   @override

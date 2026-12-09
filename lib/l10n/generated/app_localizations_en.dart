@@ -317,6 +317,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectNone => 'None';
 
   @override
+  String get effectBounceIn => 'Bounce intro';
+
+  @override
+  String get effectShakeLeftRightIn => 'Shake left–right intro';
+
+  @override
+  String get effectShakeUpDownIn => 'Shake up–down intro';
+
+  @override
+  String get effectBounceIntoCameraIn => 'Camera bounce intro';
+
+  @override
+  String get effectExpandIn => 'Expand in';
+
+  @override
   String get effectWiggle => 'Wiggle';
 
   @override

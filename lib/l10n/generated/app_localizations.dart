@@ -614,6 +614,36 @@ abstract class AppLocalizations {
   /// **'None'**
   String get effectNone;
 
+  /// A photo effect: bounces at the start, then stays still.
+  ///
+  /// In en, this message translates to:
+  /// **'Bounce intro'**
+  String get effectBounceIn;
+
+  /// A photo effect: shakes left and right at the start, then stays still.
+  ///
+  /// In en, this message translates to:
+  /// **'Shake left–right intro'**
+  String get effectShakeLeftRightIn;
+
+  /// A photo effect: shakes up and down at the start, then stays still.
+  ///
+  /// In en, this message translates to:
+  /// **'Shake up–down intro'**
+  String get effectShakeUpDownIn;
+
+  /// A photo effect: springs towards the camera at the start, then stays still.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera bounce intro'**
+  String get effectBounceIntoCameraIn;
+
+  /// A photo effect: grows from the middle to the whole frame, then stays still.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand in'**
+  String get effectExpandIn;
+
   /// No description provided for @effectWiggle.
   ///
   /// In en, this message translates to:

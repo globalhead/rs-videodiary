@@ -1682,6 +1682,11 @@ class _LookControls extends StatelessWidget {
   static String _effectName(AppLocalizations t, PhotoEffect effect) =>
       switch (effect) {
         PhotoEffect.none => t.effectNone,
+        PhotoEffect.bounceIn => t.effectBounceIn,
+        PhotoEffect.shakeLeftRightIn => t.effectShakeLeftRightIn,
+        PhotoEffect.shakeUpDownIn => t.effectShakeUpDownIn,
+        PhotoEffect.bounceIntoCameraIn => t.effectBounceIntoCameraIn,
+        PhotoEffect.expandIn => t.effectExpandIn,
         PhotoEffect.wiggle => t.effectWiggle,
         PhotoEffect.shakeLeftRight => t.effectShakeLeftRight,
         PhotoEffect.shakeUpDown => t.effectShakeUpDown,

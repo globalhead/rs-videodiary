@@ -5,11 +5,17 @@ import Foundation
  *
  * A movement given to a photo clip. The sums match PhotoEffect in the
  * app's Dart code (lib/domain/photo_effect.dart), which runs the screen's
- * preview, so the clip moves as the preview did. Every effect starts at
- * rest, so the first frame is the photo as it is.
+ * preview, so the clip moves as the preview did. The intros move only at
+ * the start and are at rest from `restsAfter` on; the others start at
+ * rest. The thumbnail is taken where the photo is at rest.
  *
  */
 enum PhotoEffect: String {
+  case bounceIn
+  case shakeLeftRightIn
+  case shakeUpDownIn
+  case bounceIntoCameraIn
+  case expandIn
   case wiggle
   case shakeLeftRight
   case shakeUpDown
@@ -21,13 +27,39 @@ enum PhotoEffect: String {
   static let background = CIColor(
     red: 44.0 / 255, green: 44.0 / 255, blue: 46.0 / 255)
 
+  /// How small expandIn starts, as a share of the frame.
+  static let smallest = 0.01
+
+  /// Seconds after which an intro is at rest for good; 0 for the effects
+  /// that start at rest instead.
+  var restsAfter: Double {
+    switch self {
+    case .bounceIn: return 3 / 3.2
+    case .shakeLeftRightIn, .shakeUpDownIn: return 1
+    case .bounceIntoCameraIn: return 3 / 2.4
+    case .expandIn: return 0.6
+    default: return 0
+    }
+  }
+
   ///
   /// Where the photo is [t] seconds in: shifted by dx and dy (shares of
   /// the frame; positive is right and down), turned clockwise by `turn`
   /// radians and enlarged by `scale`.
   ///
   func motion(at t: Double) -> (dx: Double, dy: Double, turn: Double, scale: Double) {
+    let fade = restsAfter == 0 ? 1.0 : 1 - min(1.0, t / restsAfter)
     switch self {
+    case .bounceIn:
+      return (0, -0.12 * fade * abs(sin(.pi * 3.2 * t)), 0, 1)
+    case .shakeLeftRightIn:
+      return (0.05 * fade * sin(2 * .pi * 6 * t), 0, 0, 1)
+    case .shakeUpDownIn:
+      return (0, 0.05 * fade * sin(2 * .pi * 6 * t), 0, 1)
+    case .bounceIntoCameraIn:
+      return (0, 0, 0, 1 + 0.25 * fade * abs(sin(.pi * 2.4 * t)))
+    case .expandIn:
+      return (0, 0, 0, max(Self.smallest, 1 - fade * fade * fade))
     case .wiggle:
       return (0, 0, 0.05 * sin(2 * .pi * 4 * t), 1)
     case .shakeLeftRight:
