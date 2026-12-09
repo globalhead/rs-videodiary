@@ -215,12 +215,18 @@ class FakeVideoEngine implements VideoEngine {
     required int quarterTurns,
     required bool flipped,
     required double colourShift,
+    double brilliance = 0,
+    double contrast = 0,
+    double saturation = 0,
+    double vibrance = 0,
+    double vignette = 0,
     required double volume,
     ({double left, double top, double width, double height})? crop,
     String? effect,
   }) async {
     calls.add(
       'adjustClip $quarterTurns $flipped $colourShift $volume'
+      '${_tone(brilliance, contrast, saturation, vibrance, vignette)}'
       '${effect == null ? '' : ' effect $effect'}'
       '${crop == null ? '' : ' crop ${crop.left.toStringAsFixed(3)} '
                 '${crop.top.toStringAsFixed(3)} '
@@ -319,6 +325,22 @@ class FakeVideoEngine implements VideoEngine {
       hasAudio: hasAudio,
     );
   }
+
+  /// The light and colour changes for a recorded call, only the ones that
+  /// change something, so older calls read as they did.
+  static String _tone(
+    double brilliance,
+    double contrast,
+    double saturation,
+    double vibrance,
+    double vignette,
+  ) => [
+    if (brilliance != 0) ' brilliance $brilliance',
+    if (contrast != 0) ' contrast $contrast',
+    if (saturation != 0) ' saturation $saturation',
+    if (vibrance != 0) ' vibrance $vibrance',
+    if (vignette != 0) ' vignette $vignette',
+  ].join();
 }
 
 ///

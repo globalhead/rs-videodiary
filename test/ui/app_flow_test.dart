@@ -661,6 +661,17 @@ void main() {
     await tap('Fill frame');
     expect(find.text('Enlarge'), findsOneWidget);
     await done();
+    // Light and colour: lower the saturation and add a vignette.
+    await showTool(tester, 'Saturation');
+    await tap('Saturation');
+    await tester.drag(find.byType(Slider), const Offset(-60, 0));
+    await tester.pump();
+    await done();
+    await showTool(tester, 'Vignette');
+    await tap('Vignette');
+    await tester.drag(find.byType(Slider), const Offset(60, 0));
+    await tester.pump();
+    await done();
     // A photo can be given an effect.
     await showTool(tester, 'Effect');
     await tap('Effect');
@@ -677,6 +688,9 @@ void main() {
     expect(edited.look.fill, isTrue);
     expect(edited.look.panY, greaterThan(0));
     expect(t.engine.calls.any((c) => c.contains(' crop ')), isTrue);
+    expect(edited.look.saturation, lessThan(0));
+    expect(edited.look.vignette, greaterThan(0));
+    expect(t.engine.calls.any((c) => c.contains(' vignette ')), isTrue);
     expect(edited.look.effect, PhotoEffect.bounce);
     expect(t.engine.calls.any((c) => c.contains('effect bounce')), isTrue);
     expect(edited.text.font, CaptionFont.inter);

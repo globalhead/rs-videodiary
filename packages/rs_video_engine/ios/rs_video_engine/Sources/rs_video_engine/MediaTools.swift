@@ -153,8 +153,8 @@ enum MediaTools {
   ///
   /// Writes [source], an upright clip, to [dest] with its look changed:
   /// turned [quarterTurns] clockwise, then mirrored left to right when
-  /// [flipped], every colour lifted (or lowered) by [colourShift] as a
-  /// share of white, and its sound at [volume] (0 to 1). With [crop],
+  /// [flipped], its light, colour and vignette changed by [tone], and its
+  /// sound at [volume] (0 to 1). With [crop],
   /// only that part of the turned and mirrored picture is kept, given in
   /// shares of its width and height from its top left corner. With
   /// [effect], the picture moves over dark grey as the clip plays. Writes
@@ -162,7 +162,7 @@ enum MediaTools {
   ///
   static func adjust(
     source: URL, dest: URL, thumbnail: URL,
-    quarterTurns: Int, flipped: Bool, colourShift: Double, volume: Float,
+    quarterTurns: Int, flipped: Bool, tone: Tone, volume: Float,
     crop: CGRect? = nil, effect: PhotoEffect? = nil
   ) async throws -> [String: Any] {
     let asset = AVURLAsset(url: source)
@@ -193,15 +193,12 @@ enum MediaTools {
       if flipped {
         image = atOrigin(image.transformed(by: CGAffineTransform(scaleX: -1, y: 1)))
       }
-      if colourShift != 0, let filter = CIFilter(name: "CIColorControls") {
-        filter.setValue(image, forKey: kCIInputImageKey)
-        filter.setValue(colourShift, forKey: kCIInputBrightnessKey)
-        image = filter.outputImage ?? image
-      }
       if let kept {
         image = image.cropped(to: kept)
           .transformed(by: CGAffineTransform(translationX: -kept.minX, y: -kept.minY))
       }
+      // On the kept frame, so the vignette darkens its corners.
+      image = tone.apply(to: image.cropped(to: frame), size: renderSize)
       if let effect {
         image = effect.move(
           image.cropped(to: frame), in: renderSize, at: request.compositionTime.seconds)

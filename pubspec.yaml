@@ -31,6 +31,9 @@ flutter:
   # Sound effects; tool/make_cut_sound.py makes cut.wav.
   assets:
     - assets/sounds/cut.wav
+  # The live preview of a clip's light and colour (lib/domain/tone.dart).
+  shaders:
+    - shaders/look.frag
   fonts:
     - family: Sora
       fonts:

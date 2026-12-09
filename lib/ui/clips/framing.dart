@@ -7,11 +7,12 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import '../../domain/clip_look.dart';
 import '../../domain/photo_effect.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'tone_filter.dart';
 
 /* *****************************************
  *
  * A picture laid out in the movie's frame the way the clip will show it:
- * turned, mirrored and lightened as [look] says, then either whole and
+ * turned, mirrored, its light and colour changed as [look] says, then either whole and
  * centred with black around it, or filling the frame, enlarged and moved
  * as chosen. A photo with an effect keeps moving within its own frame,
  * over dark grey, looping every [length]. [child] is the upright picture
@@ -53,21 +54,15 @@ class FramedPicture extends StatelessWidget {
           flipX: look.flipped,
           child: RotatedBox(quarterTurns: look.quarterTurns, child: child),
         );
-        final shift = look.colourShift * 255;
-        if (shift != 0) {
-          shown = ColorFiltered(
-            colorFilter: ColorFilter.matrix([
-              1, 0, 0, 0, shift, //
-              0, 1, 0, 0, shift, //
-              0, 0, 1, 0, shift, //
-              0, 0, 0, 1, 0, //
-            ]),
-            child: shown,
-          );
+        shown = ToneFiltered(look: look, child: shown);
+        // The vignette darkens the kept frame's corners and moves with it.
+        Widget moving(Widget frame) {
+          frame = Vignette(amount: look.vignette, child: frame);
+          return look.effect == PhotoEffect.none
+              ? frame
+              : MovingPhoto(effect: look.effect, length: length, child: frame);
         }
-        Widget moving(Widget frame) => look.effect == PhotoEffect.none
-            ? frame
-            : MovingPhoto(effect: look.effect, length: length, child: frame);
+
         // The box is the frame, so its shape is the movie's.
         final crop = look.cropFor(turned, frame: width / height);
         if (crop == null) {

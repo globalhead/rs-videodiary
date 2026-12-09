@@ -108,7 +108,13 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           thumbnail: URL(fileURLWithPath: args.string("thumbnail")),
           quarterTurns: args.int("quarterTurns"),
           flipped: args.bool("flipped"),
-          colourShift: args.double("colourShift"),
+          tone: Tone(
+            shift: args.double("colourShift"),
+            brilliance: (args["brilliance"] as? NSNumber)?.doubleValue ?? 0,
+            contrast: (args["contrast"] as? NSNumber)?.doubleValue ?? 0,
+            saturation: (args["saturation"] as? NSNumber)?.doubleValue ?? 0,
+            vibrance: (args["vibrance"] as? NSNumber)?.doubleValue ?? 0,
+            vignette: (args["vignette"] as? NSNumber)?.doubleValue ?? 0),
           volume: Float(args.double("volume")),
           crop: (args["crop"] as? [Double]).flatMap { box in
             box.count == 4 ? CGRect(x: box[0], y: box[1], width: box[2], height: box[3]) : nil

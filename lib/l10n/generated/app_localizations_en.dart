@@ -202,6 +202,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brightness => 'Brightness';
 
   @override
+  String get contrast => 'Contrast';
+
+  @override
+  String get saturation => 'Saturation';
+
+  @override
+  String get brilliance => 'Brilliance';
+
+  @override
+  String get vibrance => 'Vibrance';
+
+  @override
+  String get vignette => 'Vignette';
+
+  @override
   String get cover => 'Cover';
 
   @override

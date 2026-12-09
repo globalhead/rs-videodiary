@@ -402,6 +402,8 @@ abstract class VideoEngine {
   /// Writes the upright clip at [source] to [dest] with its picture turned
   /// [quarterTurns] clockwise, then mirrored when [flipped], every colour
   /// lifted or lowered by [colourShift] (a share of white, such as 0.1),
+  /// then [brilliance], [contrast], [saturation] and [vibrance] (each -1
+  /// to 1) and a [vignette] (0 to 1) worked in as the app's Tone does,
   /// and its sound at [volume] (0 to 1). With [crop], only that part of
   /// the turned and mirrored picture is kept, in shares of its width and
   /// height from its top left corner. With [effect] (wiggle,
@@ -415,6 +417,11 @@ abstract class VideoEngine {
     required int quarterTurns,
     required bool flipped,
     required double colourShift,
+    double brilliance = 0,
+    double contrast = 0,
+    double saturation = 0,
+    double vibrance = 0,
+    double vignette = 0,
     required double volume,
     ({double left, double top, double width, double height})? crop,
     String? effect,
@@ -672,6 +679,11 @@ class MethodChannelVideoEngine implements VideoEngine {
     required int quarterTurns,
     required bool flipped,
     required double colourShift,
+    double brilliance = 0,
+    double contrast = 0,
+    double saturation = 0,
+    double vibrance = 0,
+    double vignette = 0,
     required double volume,
     ({double left, double top, double width, double height})? crop,
     String? effect,
@@ -683,6 +695,11 @@ class MethodChannelVideoEngine implements VideoEngine {
       'quarterTurns': quarterTurns,
       'flipped': flipped,
       'colourShift': colourShift,
+      'brilliance': brilliance,
+      'contrast': contrast,
+      'saturation': saturation,
+      'vibrance': vibrance,
+      'vignette': vignette,
       'volume': volume,
       if (crop != null) 'crop': [crop.left, crop.top, crop.width, crop.height],
       'effect': ?effect,

@@ -117,7 +117,8 @@ login, the ads and the branding.
   app keeps that across launches. Editing a clip doesn't change it.
 - Editing a clip (from the hold menu) opens the cutting screen for it:
   length, where it starts in the original, rotation in quarter turns,
-  mirroring, whole picture or fill frame, brightness, volume, date,
+  mirroring, whole picture or fill frame, brightness, contrast,
+  saturation, brilliance, vibrance, vignette, volume, date,
   caption, and the caption's own font, size and place (or the movie's).
   Fill frame enlarges a picture that isn't the movie's shape (such as a
   portrait video in a landscape movie) until it covers the frame; it's dragged to choose the part that
@@ -126,10 +127,16 @@ login, the ads and the branding.
   again from Photos; when the original is gone, from its base, the
   unchanged cut it keeps from its first edit, so it can still be
   shortened or moved within that. New clips get the same controls.
+- Light and colour run the same sums in three places so the saved clip
+  looks as the preview did: lib/domain/tone.dart (tested),
+  shaders/look.frag (the live preview) and the engine's Tone.swift (the
+  saved clip, worked on sRGB values). The vignette darkens the kept
+  frame's corners, from 0.4 of half its diagonal outwards.
 - The cutting screen keeps the clip in view while it's changed: the
   picture fills the top, a video's frame strip sits under it, then a row
   of tools (Length, which shows the seconds, Text, Text style, Picture,
-  Brightness, Volume, Effect) above Skip and Save. Tapping a tool opens
+  Brightness, Contrast, Saturation, Brilliance, Vibrance, Vignette,
+  Volume, Effect) above Skip and Save. Tapping a tool opens
   its controls in a light grey card that slides up from the bottom, with Cancel (puts back what the
   tool changed) and Done. A tool that has changed something is violet;
   Volume without sound and Effect for a video are greyed out. While the

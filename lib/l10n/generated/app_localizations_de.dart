@@ -203,6 +203,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get brightness => 'Helligkeit';
 
   @override
+  String get contrast => 'Kontrast';
+
+  @override
+  String get saturation => 'Sättigung';
+
+  @override
+  String get brilliance => 'Brillanz';
+
+  @override
+  String get vibrance => 'Lebendigkeit';
+
+  @override
+  String get vignette => 'Vignette';
+
+  @override
   String get cover => 'Titelbild';
 
   @override

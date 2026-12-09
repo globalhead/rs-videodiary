@@ -99,6 +99,15 @@ void main() {
     expect(t.engine.calls, contains('adjustClip 1 false 0.1 0.5'));
   });
 
+  test('light and colour changes reach the engine', () async {
+    final t = await setUpMovie();
+    await cut(t, look: const ClipLook(contrast: 0.5, vignette: 0.25));
+    expect(
+      t.engine.calls,
+      contains('adjustClip 0 false 0.0 1.0 contrast 0.5 vignette 0.25'),
+    );
+  });
+
   test('editing copies the original in again and moves the cut', () async {
     final t = await setUpMovie();
     final clip = await cut(t);

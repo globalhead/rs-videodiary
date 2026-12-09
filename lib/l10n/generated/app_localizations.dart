@@ -404,6 +404,36 @@ abstract class AppLocalizations {
   /// **'Brightness'**
   String get brightness;
 
+  /// The tool and slider for how far light and dark parts are pulled apart.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrast'**
+  String get contrast;
+
+  /// The tool and slider for how strong all colours are.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation'**
+  String get saturation;
+
+  /// The tool and slider that brightens dark parts while leaving highlights alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Brilliance'**
+  String get brilliance;
+
+  /// The tool and slider for how strong muted colours are, leaving strong ones be.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrance'**
+  String get vibrance;
+
+  /// The tool and slider that darkens the corners of the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Vignette'**
+  String get vignette;
+
   /// No description provided for @cover.
   ///
   /// In en, this message translates to:

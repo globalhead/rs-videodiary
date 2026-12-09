@@ -832,12 +832,13 @@ class _CutScreenState extends State<CutScreen> {
             icon: Icons.crop_rotate,
             changed: _look.quarterTurns != 0 || _look.flipped || _look.fill,
           ),
-          tab(
-            _Tool.brightness,
-            t.brightness,
-            icon: Icons.brightness_6_outlined,
-            changed: _look.brightness != 0,
-          ),
+          for (final tool in _toneTools)
+            tab(
+              tool,
+              _toneLabel(t, tool),
+              icon: _toneIcon(tool),
+              changed: _toneOf(_look, tool) != 0,
+            ),
           tab(
             _Tool.volume,
             t.volume,
@@ -934,9 +935,9 @@ class _CutScreenState extends State<CutScreen> {
       _ => (
         switch (tool) {
           _Tool.picture => t.picture,
-          _Tool.brightness => t.brightness,
           _Tool.volume => t.volume,
-          _ => t.photoEffect,
+          _Tool.effect => t.photoEffect,
+          _ => _toneLabel(t, tool),
         },
         _LookControls(
           part: tool,
@@ -1231,7 +1232,79 @@ class _CutScreenState extends State<CutScreen> {
  * The tools under the picture, each with its own controls.
  *
  */
-enum _Tool { length, text, style, picture, brightness, volume, effect }
+enum _Tool {
+  length,
+  text,
+  style,
+  picture,
+  brightness,
+  contrast,
+  saturation,
+  brilliance,
+  vibrance,
+  vignette,
+  volume,
+  effect,
+}
+
+/// The tools that each change one light or colour setting with a slider,
+/// in the order they're shown.
+const _toneTools = [
+  _Tool.brightness,
+  _Tool.contrast,
+  _Tool.saturation,
+  _Tool.brilliance,
+  _Tool.vibrance,
+  _Tool.vignette,
+];
+
+///
+/// The name of a light or colour [tool].
+///
+String _toneLabel(AppLocalizations t, _Tool tool) => switch (tool) {
+  _Tool.contrast => t.contrast,
+  _Tool.saturation => t.saturation,
+  _Tool.brilliance => t.brilliance,
+  _Tool.vibrance => t.vibrance,
+  _Tool.vignette => t.vignette,
+  _ => t.brightness,
+};
+
+///
+/// The icon of a light or colour [tool].
+///
+IconData _toneIcon(_Tool tool) => switch (tool) {
+  _Tool.contrast => Icons.contrast,
+  _Tool.saturation => Icons.water_drop_outlined,
+  _Tool.brilliance => Icons.flare,
+  _Tool.vibrance => Icons.color_lens_outlined,
+  _Tool.vignette => Icons.vignette_outlined,
+  _ => Icons.brightness_6_outlined,
+};
+
+///
+/// [look]'s setting for a light or colour [tool].
+///
+double _toneOf(ClipLook look, _Tool tool) => switch (tool) {
+  _Tool.contrast => look.contrast,
+  _Tool.saturation => look.saturation,
+  _Tool.brilliance => look.brilliance,
+  _Tool.vibrance => look.vibrance,
+  _Tool.vignette => look.vignette,
+  _ => look.brightness,
+};
+
+///
+/// [look] with the setting for a light or colour [tool] at [value].
+///
+ClipLook _withTone(ClipLook look, _Tool tool, double value) => switch (tool) {
+  _Tool.contrast => look.copyWith(contrast: value),
+  _Tool.saturation => look.copyWith(saturation: value),
+  _Tool.brilliance => look.copyWith(brilliance: value),
+  _Tool.vibrance => look.copyWith(vibrance: value),
+  _Tool.vignette => look.copyWith(vignette: value),
+  _ => look.copyWith(brightness: value),
+};
 
 /* *****************************************
  *
@@ -1447,7 +1520,7 @@ class _Note extends StatelessWidget {
 
 /* *****************************************
  *
- * Turning, mirroring, filling the frame and brightness of the picture,
+ * Turning, mirroring, filling the frame, light and colour of the picture,
  * the loudness of the sound when there is any, and a photo's effect.
  *
  */
@@ -1463,7 +1536,8 @@ class _LookControls extends StatelessWidget {
     required this.onChanged,
   });
 
-  /// Which tool's controls to show: picture, brightness, volume or effect.
+  /// Which tool's controls to show: picture, a light or colour setting,
+  /// volume or effect.
   final _Tool part;
   final ClipLook look;
   final bool hasSound;
@@ -1475,7 +1549,7 @@ class _LookControls extends StatelessWidget {
   ///
   /// Draws [part]'s controls: the rotate and flip buttons with the choice
   /// between the whole picture and filling the frame (and its enlarge
-  /// slider), or the brightness or volume slider, or the effects.
+  /// slider), or a light, colour or volume slider, or the effects.
   ///
   @override
   Widget build(BuildContext context) {
@@ -1483,10 +1557,10 @@ class _LookControls extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: switch (part) {
-        _Tool.brightness => [_brightness(t)],
         _Tool.volume => [_volume(t)],
         _Tool.effect => _effects(t),
-        _ => _frame(t),
+        _Tool.picture => _frame(t),
+        _ => [_tone(t)],
       },
     );
   }
@@ -1545,21 +1619,24 @@ class _LookControls extends StatelessWidget {
   ];
 
   ///
-  /// The brightness slider.
+  /// The slider for [part]'s light or colour setting, from -100 to +100,
+  /// or 0 to 100 for the vignette.
   ///
-  Widget _brightness(AppLocalizations t) => _SliderRow(
-    icon: Icons.brightness_6_outlined,
-    label: t.brightness,
-    value: look.brightness,
-    min: -1,
-    max: 1,
-    shown:
-        '${look.brightness > 0 ? '+' : ''}${(look.brightness * 100).round()}',
-    onChanged: (v) => onChanged(look.copyWith(brightness: v)),
-    onReset: look.brightness == 0
-        ? null
-        : () => onChanged(look.copyWith(brightness: 0)),
-  );
+  Widget _tone(AppLocalizations t) {
+    final value = _toneOf(look, part);
+    return _SliderRow(
+      icon: _toneIcon(part),
+      label: _toneLabel(t, part),
+      value: value,
+      min: part == _Tool.vignette ? 0 : -1,
+      max: 1,
+      shown:
+          '${value > 0 && part != _Tool.vignette ? '+' : ''}'
+          '${(value * 100).round()}',
+      onChanged: (v) => onChanged(_withTone(look, part, v)),
+      onReset: value == 0 ? null : () => onChanged(_withTone(look, part, 0)),
+    );
+  }
 
   ///
   /// The volume slider, greyed out for a clip without sound.
