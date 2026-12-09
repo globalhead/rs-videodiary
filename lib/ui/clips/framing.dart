@@ -100,7 +100,8 @@ class FramedPicture extends StatelessWidget {
 /* *****************************************
  *
  * A photo's frame moving with [effect] over dark grey, from the start
- * again every [length], as the clip will play.
+ * again every [length], as the clip will play. An intro holds still a
+ * second longer before it starts again.
  *
  */
 class MovingPhoto extends StatefulWidget {
@@ -137,18 +138,25 @@ class _MovingPhotoState extends State<MovingPhoto>
     duration: _loop,
   )..repeat();
 
+  /// How much longer an intro holds still before it plays again, so it
+  /// can be seen settle. Only here: the saved clip is as long as chosen.
+  static const _introPause = Duration(seconds: 1);
+
   /// The loop's length; never zero, so the clock can run.
-  Duration get _loop => widget.length > Duration.zero
-      ? widget.length
-      : const Duration(seconds: 1);
+  Duration get _loop {
+    final length = widget.length > Duration.zero
+        ? widget.length
+        : const Duration(seconds: 1);
+    return widget.effect.restsAfter > 0 ? length + _introPause : length;
+  }
 
   ///
-  /// Restarts the clock when the clip's length changes.
+  /// Restarts the clock when the clip's length or the effect changes.
   ///
   @override
   void didUpdateWidget(MovingPhoto old) {
     super.didUpdateWidget(old);
-    if (old.length != widget.length) {
+    if (old.length != widget.length || old.effect != widget.effect) {
       _clock
         ..duration = _loop
         ..repeat();
