@@ -108,7 +108,9 @@ final class MovieRenderer: @unchecked Sendable {
     let audioTrack = composition.addMutableTrack(
       withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
     let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: videoTrack)
-    var overlays: [CALayer] = []
+    // Each caption's picture and when it shows. The layers are made from
+    // these on the main thread, once the clips are laid out.
+    var overlays: [Overlay] = []
     var cursor = CMTime.zero
     // Where a moment of the clips lands in the finished movie once it's
     // sped up. The composition is laid out at normal speed and squeezed
@@ -143,12 +145,13 @@ final class MovieRenderer: @unchecked Sendable {
       }
       layer.setTransform(try await fitTransform(source, into: job.size), at: played(cursor))
       if let overlay = clip.overlay,
-        let picture = overlayLayer(
-          overlay, rect: clip.overlayRect, frame: job.size,
-          from: played(cursor),
-          duration: CMTimeSubtract(played(CMTimeAdd(cursor, duration)), played(cursor)))
+        let image = Self.rgbaImage(
+          overlay, width: Int(clip.overlayRect.width), height: Int(clip.overlayRect.height))
       {
-        overlays.append(picture)
+        overlays.append(
+          Overlay(
+            image: image, rect: clip.overlayRect, start: played(cursor),
+            duration: CMTimeSubtract(played(CMTimeAdd(cursor, duration)), played(cursor))))
       }
       cursor = CMTimeAdd(cursor, duration)
     }
@@ -173,15 +176,28 @@ final class MovieRenderer: @unchecked Sendable {
     video.instructions = [instruction]
     MediaTools.useStandardColour(video)
     if !overlays.isEmpty {
-      let frame = CGRect(origin: .zero, size: job.size)
-      let parent = CALayer()
-      parent.frame = frame
-      let videoLayer = CALayer()
-      videoLayer.frame = frame
-      parent.addSublayer(videoLayer)
-      overlays.forEach(parent.addSublayer)
-      video.animationTool = AVVideoCompositionCoreAnimationTool(
-        postProcessingAsVideoLayer: videoLayer, in: parent)
+      // Core Animation layers made on a background thread leave a
+      // transaction open there that can lock up the main thread once the
+      // render is done, so the app froze and was ended. They're made on
+      // the main thread, in a transaction of their own.
+      let size = job.size
+      let pending = overlays
+      video.animationTool = await MainActor.run {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let frame = CGRect(origin: .zero, size: size)
+        let parent = CALayer()
+        parent.frame = frame
+        let videoLayer = CALayer()
+        videoLayer.frame = frame
+        parent.addSublayer(videoLayer)
+        for overlay in pending {
+          parent.addSublayer(Self.overlayLayer(overlay, frame: size))
+        }
+        return AVVideoCompositionCoreAnimationTool(
+          postProcessingAsVideoLayer: videoLayer, in: parent)
+      }
     }
 
     try checkStopped()
@@ -228,17 +244,28 @@ final class MovieRenderer: @unchecked Sendable {
   }
 
   ///
-  /// A layer showing the raw pixels at [url] at [rect], visible only while
-  /// its clip plays, from [start] for [duration]. Core Animation measures
-  /// from the frame's bottom edge here, so the rect is flipped.
+  /// A clip's caption picture, where in the frame it goes, and when it
+  /// shows in the finished movie.
   ///
-  private func overlayLayer(
-    _ url: URL, rect: CGRect, frame: CGSize, from start: CMTime, duration: CMTime
-  ) -> CALayer? {
-    guard let image = Self.rgbaImage(url, width: Int(rect.width), height: Int(rect.height))
-    else { return nil }
+  private struct Overlay: @unchecked Sendable {
+    let image: CGImage
+    let rect: CGRect
+    let start: CMTime
+    let duration: CMTime
+  }
+
+  ///
+  /// A layer showing [overlay]'s picture at its rect, visible only while
+  /// its clip plays. Core Animation measures from the frame's bottom edge
+  /// here, so the rect is flipped. Made on the main thread.
+  ///
+  @MainActor
+  private static func overlayLayer(_ overlay: Overlay, frame: CGSize) -> CALayer {
+    let rect = overlay.rect
+    let start = overlay.start
+    let duration = overlay.duration
     let layer = CALayer()
-    layer.contents = image
+    layer.contents = overlay.image
     layer.contentsGravity = .resize
     layer.frame = CGRect(
       x: rect.minX, y: frame.height - rect.maxY, width: rect.width, height: rect.height)
