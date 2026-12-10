@@ -168,6 +168,11 @@
 
   "showDates": "Datum zeigen",
   "showCaptions": "Text zeigen",
+  "datePill": "Grauer Hintergrund fürs Datum",
+  "pillNone": "Keine",
+  "pillLight": "Leicht",
+  "pillMedium": "Mittel",
+  "pillStrong": "Stark",
   "position": "Position",
   "positionTop": "Oben",
   "positionMiddle": "Mitte",

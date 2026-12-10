@@ -186,6 +186,10 @@ login, the ads and the branding.
   that had sound switched off as a whole keep it off for their clips. No
   music.
 - Clips follow each other with hard cuts, no transitions.
+- The date can have a grey pill behind it to set it apart from a busy
+  picture (movie settings, Text): none, light, medium or strong (35%,
+  55% or 80% cover). It's part of the shared caption layout, so the
+  preview and the rendered movie match. Greyed out while dates are off.
 - A preview plays the whole movie with dates and captions before rendering.
   Under its controls, a row of tools (Text, Position, Size, Orientation,
   Speed, Quality, Font, Cover) opens each movie setting in the same

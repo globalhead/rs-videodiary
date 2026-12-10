@@ -48,6 +48,32 @@ void main() {
       expect(top.dateOffset.dy, lessThan(top.captionOffset.dy));
     });
 
+    test('a date pill sits behind the date, inside the text area', () {
+      final plain = layout(const MovieStyle());
+      expect(plain.datePill, isNull);
+      final pilled = layout(const MovieStyle(datePill: DatePill.medium));
+      final pill = pilled.datePill!;
+      expect(pill.alpha, DatePill.medium.alpha);
+      // The date is inside its pill, and the pill above the caption.
+      expect(pill.rect.left, lessThan(pilled.dateOffset.dx));
+      expect(pill.rect.right, greaterThan(pilled.dateOffset.dx + 1));
+      expect(pill.rect.top, lessThan(pilled.dateOffset.dy));
+      expect(pill.rect.bottom, lessThanOrEqualTo(pilled.captionOffset.dy));
+      // Its left edge stays at the margin, as the text's did.
+      expect(pill.rect.left, closeTo(plain.textBounds.left, 0.01));
+      expect(pilled.paintBounds.contains(pill.rect.center), isTrue);
+      // No dates, no pill.
+      expect(
+        layout(const MovieStyle(showDates: false, datePill: DatePill.strong))
+            .datePill,
+        isNull,
+      );
+      // Saved and read back.
+      const style = MovieStyle(datePill: DatePill.light);
+      expect(MovieStyle.fromJson(style.toJson()), style);
+      expect(MovieStyle.fromJson(const {}).datePill, DatePill.none);
+    });
+
     test('sits left, centred or right across the frame', () {
       final left = layout(const MovieStyle());
       final center = layout(const MovieStyle(align: CaptionAlign.center));

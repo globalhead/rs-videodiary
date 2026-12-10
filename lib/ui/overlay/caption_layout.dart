@@ -62,15 +62,21 @@ class CaptionLayout {
     final caption = style.showCaptions
         ? paint(clip.caption, captionSize)
         : null;
+    // The pill's room around the date, which the date's line makes room
+    // for so the pill doesn't run into the caption or the frame's edge.
+    final pillX = style.datePill == DatePill.none ? 0.0 : dateSize * 0.45;
+    final pillY = style.datePill == DatePill.none ? 0.0 : dateSize * 0.12;
+    final dateWidth = (date?.width ?? 0) + (date == null ? 0 : 2 * pillX);
+    final dateHeight = (date?.height ?? 0) + (date == null ? 0 : 2 * pillY);
     final gap = date != null && caption != null ? captionSize * 0.2 : 0.0;
-    final height = (date?.height ?? 0) + gap + (caption?.height ?? 0);
+    final height = dateHeight + gap + (caption?.height ?? 0);
     final top = switch (style.position) {
       CaptionPosition.top => marginY,
       CaptionPosition.middle => (frame.height - height) / 2,
       CaptionPosition.bottom => frame.height - marginY - height,
     };
     final width = [
-      date?.width ?? 0,
+      dateWidth,
       caption?.width ?? 0,
     ].reduce((a, b) => a > b ? a : b);
     // Where a line of text [w] wide starts across the frame.
@@ -82,11 +88,22 @@ class CaptionLayout {
     return CaptionLayout._(
       date: date,
       caption: caption,
-      dateOffset: Offset(leftOf(date?.width ?? 0), top),
+      dateOffset: Offset(leftOf(dateWidth) + pillX, top + pillY),
       captionOffset: Offset(
         leftOf(caption?.width ?? 0),
-        top + (date?.height ?? 0) + gap,
+        top + dateHeight + gap,
       ),
+      datePill: date == null || style.datePill == DatePill.none
+          ? null
+          : (
+              rect: Rect.fromLTWH(
+                leftOf(dateWidth),
+                top,
+                dateWidth,
+                dateHeight,
+              ),
+              alpha: style.datePill.alpha,
+            ),
       textBounds: Rect.fromLTWH(leftOf(width), top, width, height),
       shadowReach: shadow * 2,
     );
@@ -102,7 +119,12 @@ class CaptionLayout {
     required this.captionOffset,
     required this.textBounds,
     required this.shadowReach,
+    this.datePill,
   });
+
+  /// The grey pill behind the date, where it goes and how strong it is;
+  /// null for none.
+  final ({Rect rect, double alpha})? datePill;
 
   final TextPainter? date;
   final TextPainter? caption;
@@ -130,6 +152,12 @@ class CaptionLayout {
   /// Draws the date and caption onto [canvas], in frame coordinates.
   ///
   void paint(Canvas canvas) {
+    if (datePill case (:final rect, :final alpha)) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)),
+        Paint()..color = const Color(DatePill.grey).withValues(alpha: alpha),
+      );
+    }
     date?.paint(canvas, dateOffset);
     caption?.paint(canvas, captionOffset);
   }

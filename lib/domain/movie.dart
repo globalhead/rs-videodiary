@@ -19,6 +19,30 @@ enum CaptionAlign { left, center, right }
 
 /* *****************************************
  *
+ * A grey pill behind the date, which sets it apart from a busy picture:
+ * none, or one of three strengths. [alpha] is how much of the pill's grey
+ * covers the picture.
+ *
+ */
+enum DatePill {
+  none(0),
+  light(0.35),
+  medium(0.55),
+  strong(0.8);
+
+  ///
+  /// Creates the entry.
+  ///
+  const DatePill(this.alpha);
+
+  final double alpha;
+
+  /// The pill's grey, before its [alpha].
+  static const grey = 0xFF3A3A3C;
+}
+
+/* *****************************************
+ *
  * How big the date and caption are. [heightShare] is the caption's font
  * size as a share of the frame's shorter side, so the text looks the same
  * at every resolution and either way up.
@@ -93,6 +117,7 @@ class MovieStyle {
     this.orientation = MovieOrientation.landscape,
     this.align = CaptionAlign.left,
     this.speed = 1,
+    this.datePill = DatePill.none,
   });
 
   /// The fastest a movie can be played: three times its normal speed.
@@ -120,6 +145,7 @@ class MovieStyle {
       ),
       align: pick(CaptionAlign.values, json['align'], d.align),
       speed: (json['speed'] as num? ?? d.speed).toDouble().clamp(1, maxSpeed),
+      datePill: pick(DatePill.values, json['datePill'], d.datePill),
     );
   }
 
@@ -134,6 +160,9 @@ class MovieStyle {
 
   /// How fast the movie plays: 1 is normal, up to [maxSpeed].
   final double speed;
+
+  /// The grey pill behind the date, or none.
+  final DatePill datePill;
 
   ///
   /// The size of the rendered frame in pixels: the quality's size, turned
@@ -157,6 +186,7 @@ class MovieStyle {
     MovieOrientation? orientation,
     CaptionAlign? align,
     double? speed,
+    DatePill? datePill,
   }) => MovieStyle(
     showDates: showDates ?? this.showDates,
     showCaptions: showCaptions ?? this.showCaptions,
@@ -167,6 +197,7 @@ class MovieStyle {
     orientation: orientation ?? this.orientation,
     align: align ?? this.align,
     speed: speed ?? this.speed,
+    datePill: datePill ?? this.datePill,
   );
 
   ///
@@ -182,6 +213,7 @@ class MovieStyle {
     'orientation': orientation.name,
     'align': align.name,
     'speed': speed,
+    'datePill': datePill.name,
   };
 
   ///
@@ -198,7 +230,8 @@ class MovieStyle {
       other.quality == quality &&
       other.orientation == orientation &&
       other.align == align &&
-      other.speed == speed;
+      other.speed == speed &&
+      other.datePill == datePill;
 
   @override
   int get hashCode => Object.hash(
@@ -211,6 +244,7 @@ class MovieStyle {
     orientation,
     align,
     speed,
+    datePill,
   );
 }
 

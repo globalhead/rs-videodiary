@@ -196,7 +196,8 @@ enum MovieOption {
     return switch (this) {
       text =>
         style.showDates != fresh.showDates ||
-            style.showCaptions != fresh.showCaptions,
+            style.showCaptions != fresh.showCaptions ||
+            style.datePill != fresh.datePill,
       position =>
         style.position != fresh.position || style.align != fresh.align,
       size => style.size != fresh.size,
@@ -242,6 +243,7 @@ class MovieOptionControls extends StatelessWidget {
     void set(MovieStyle s) => controller.setStyle(movieId, s);
     return switch (option) {
       MovieOption.text => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _switch(t.showDates, style.showDates, (v) {
             set(style.copyWith(showDates: v));
@@ -249,6 +251,21 @@ class MovieOptionControls extends StatelessWidget {
           _switch(t.showCaptions, style.showCaptions, (v) {
             set(style.copyWith(showCaptions: v));
           }),
+          const SizedBox(height: 8),
+          Text(t.datePill, style: AppText.body),
+          const SizedBox(height: 8),
+          // Greyed out while dates are hidden.
+          ChoiceSegments<DatePill>(
+            value: style.datePill,
+            options: {
+              DatePill.none: t.pillNone,
+              DatePill.light: t.pillLight,
+              DatePill.medium: t.pillMedium,
+              DatePill.strong: t.pillStrong,
+            },
+            enabled: style.showDates ? null : {style.datePill},
+            onChanged: (v) => set(style.copyWith(datePill: v)),
+          ),
         ],
       ),
       MovieOption.position => Column(

@@ -587,6 +587,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get showCaptions => 'Text zeigen';
 
   @override
+  String get datePill => 'Grauer Hintergrund fürs Datum';
+
+  @override
+  String get pillNone => 'Keine';
+
+  @override
+  String get pillLight => 'Leicht';
+
+  @override
+  String get pillMedium => 'Mittel';
+
+  @override
+  String get pillStrong => 'Stark';
+
+  @override
   String get position => 'Position';
 
   @override
