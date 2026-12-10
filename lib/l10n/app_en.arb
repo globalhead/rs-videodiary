@@ -18,6 +18,8 @@
   "create": "Create",
   "save": "Save",
   "cancel": "Cancel",
+  "cancelSelecting": "Cancel Selecting",
+  "@cancelSelecting": {"description": "Leaves select mode in the movie's clip grid without doing anything to the chosen clips."},
   "delete": "Delete",
   "done": "Done",
 

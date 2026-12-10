@@ -164,6 +164,12 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
+  /// Leaves select mode in the movie's clip grid without doing anything to the chosen clips.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Selecting'**
+  String get cancelSelecting;
+
   /// No description provided for @delete.
   ///
   /// In en, this message translates to:

@@ -92,6 +92,7 @@ class ScreenBar extends StatelessWidget {
               icon: closeIcon,
               tooltip: back,
               onPressed: () => Navigator.of(context).maybePop(),
+              tinted: onDark,
             ),
             const SizedBox(width: 12),
             Expanded(

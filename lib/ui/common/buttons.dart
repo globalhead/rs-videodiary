@@ -20,6 +20,7 @@ class PrimaryButton extends StatelessWidget {
     this.light = false,
     this.outlined = false,
     this.small = false,
+    this.tinted = false,
   });
 
   final String label;
@@ -39,18 +40,27 @@ class PrimaryButton extends StatelessWidget {
   /// A lower button, for rows of two.
   final bool small;
 
+  /// Translucent violet with a violet label, for the dark clip grid.
+  final bool tinted;
+
   ///
   /// Draws the button, with the icon in front of the label when there is
   /// one.
   ///
   @override
   Widget build(BuildContext context) {
-    final background = light
+    final background = tinted
+        ? AppColors.violetTint
+        : light
         ? AppColors.white
         : dark
         ? AppColors.ink
         : AppColors.violet;
-    final foreground = light ? AppColors.ink : AppColors.white;
+    final foreground = tinted
+        ? AppColors.violet
+        : light
+        ? AppColors.ink
+        : AppColors.white;
     return SizedBox(
       height: small ? 52 : 64,
       width: double.infinity,
@@ -59,7 +69,10 @@ class PrimaryButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
-          disabledBackgroundColor: background.withValues(alpha: 0.35),
+          // A third as strong, so a translucent one fades too.
+          disabledBackgroundColor: background.withValues(
+            alpha: background.a * 0.35,
+          ),
           disabledForegroundColor: foreground.withValues(alpha: 0.7),
           shape: StadiumBorder(
             side: outlined
@@ -107,11 +120,16 @@ class CircleIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.tinted = false,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+
+  /// Translucent violet with a violet icon and no outline, for the dark
+  /// clip grid.
+  final bool tinted;
 
   ///
   /// Draws the outlined round button.
@@ -124,9 +142,11 @@ class CircleIconButton extends StatelessWidget {
       icon: Icon(icon, size: 20),
       style: IconButton.styleFrom(
         fixedSize: const Size(44, 44),
-        foregroundColor: AppColors.ink,
-        backgroundColor: AppColors.white,
-        side: const BorderSide(color: AppColors.border),
+        foregroundColor: tinted ? AppColors.violet : AppColors.ink,
+        backgroundColor: tinted ? AppColors.violetTint : AppColors.white,
+        side: tinted
+            ? BorderSide.none
+            : const BorderSide(color: AppColors.border),
         shape: const CircleBorder(),
       ),
     );

@@ -564,7 +564,7 @@ void main() {
     await tester.tap(find.text('Deselect all'));
     await tester.pump();
     expect(find.text('Select clips'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Cancel Selecting'));
     await tester.pumpAndSettle();
     expect(find.text('Year'), findsOneWidget);
     expect(find.text('Add clips'), findsOneWidget);
@@ -881,5 +881,32 @@ void main() {
     await settleWithFiles(tester);
     expect(t.controller.movieById('m')!.clipIds, ['b']);
     expect(t.controller.clipById('a'), isNull);
+  });
+
+  testWidgets('a tapped clip shows its date large above it', (tester) async {
+    await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b'],
+          ),
+        ],
+      ),
+      files: true,
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.bySemanticsLabel(RegExp('^1, (Video|Photo), Jan 1, 2026')),
+    );
+    await tester.pumpAndSettle();
+    final date = find.text('Jan 1, 2026');
+    expect(date, findsWidgets);
+    expect(tester.widget<Text>(date.first).style!.fontSize, 44);
   });
 }

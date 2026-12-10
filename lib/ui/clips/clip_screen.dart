@@ -8,6 +8,7 @@ import '../../domain/clip.dart';
 import '../../domain/local_date.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/buttons.dart';
+import '../common/formats.dart';
 import '../common/title_bar.dart';
 import '../library_scope.dart';
 import '../theme.dart';
@@ -128,6 +129,17 @@ class _ClipScreenState extends State<ClipScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
               children: [
+                // The clip's day, large, following the date as it's changed.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 14),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      formatDay(_date ?? clip.date, controller.localeName),
+                      style: AppText.bigNumber(44, AppColors.ink),
+                    ),
+                  ),
+                ),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: ColoredBox(

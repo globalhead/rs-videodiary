@@ -366,7 +366,7 @@ class _MovieScreenState extends State<MovieScreen> {
                 actions: selecting
                     ? [
                         _BarTextButton(
-                          label: t.cancel,
+                          label: t.cancelSelecting,
                           onPressed: () => setState(() => _selected = null),
                         ),
                       ]
@@ -382,6 +382,7 @@ class _MovieScreenState extends State<MovieScreen> {
                           icon: Icons.tune,
                           tooltip: t.movieSettings,
                           onPressed: () => showStyleSheet(context, movieId),
+                          tinted: true,
                         ),
                         PopupMenuButton<String>(
                           tooltip: t.moreActions,
@@ -465,7 +466,7 @@ class _MovieScreenState extends State<MovieScreen> {
                       child: PrimaryButton(
                         label: t.preview,
                         icon: Icons.play_arrow,
-                        light: true,
+                        tinted: true,
                         small: true,
                         onPressed: playable
                             ? () => _open(context, render: false)
@@ -477,7 +478,7 @@ class _MovieScreenState extends State<MovieScreen> {
                       child: PrimaryButton(
                         label: t.render,
                         icon: Icons.movie_creation_outlined,
-                        light: true,
+                        tinted: true,
                         outlined: true,
                         small: true,
                         onPressed: playable
@@ -513,7 +514,7 @@ class _BarTextButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   ///
-  /// Draws the label on a soft violet pill.
+  /// Draws the label on a translucent violet pill.
   ///
   @override
   Widget build(BuildContext context) {
@@ -521,7 +522,7 @@ class _BarTextButton extends StatelessWidget {
       onPressed: onPressed,
       style: TextButton.styleFrom(
         foregroundColor: AppColors.violet,
-        backgroundColor: AppColors.lavender,
+        backgroundColor: AppColors.violetTint,
         shape: const StadiumBorder(),
         minimumSize: const Size(0, 40),
         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -547,7 +548,7 @@ class _AddTile extends StatelessWidget {
   final VoidCallback onTap;
 
   ///
-  /// Draws a lavender tile with a plus and the label.
+  /// Draws a translucent violet tile with a plus and the label.
   ///
   @override
   Widget build(BuildContext context) {
@@ -556,7 +557,7 @@ class _AddTile extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: AppColors.lavender,
+        color: AppColors.violetTint,
         child: InkWell(
           onTap: onTap,
           child: Column(

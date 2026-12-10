@@ -55,6 +55,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
+  String get cancelSelecting => 'Cancel Selecting';
+
+  @override
   String get delete => 'Delete';
 
   @override
