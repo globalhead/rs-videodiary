@@ -351,19 +351,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get effectSwipeInRight => 'Nach rechts hereinwischen';
 
   @override
+  String get effectSpinIn => 'Hereindrehen';
+
+  @override
+  String get effectSwipeInFromAbove => 'Von oben hereinwischen';
+
+  @override
+  String get effectSwipeInFromBelow => 'Von unten hereinwischen';
+
+  @override
   String get effectWiggle => 'Wackeln';
-
-  @override
-  String get effectShakeLeftRight => 'Links-rechts schütteln';
-
-  @override
-  String get effectShakeUpDown => 'Hoch-runter schütteln';
-
-  @override
-  String get effectBounce => 'Hüpfen';
-
-  @override
-  String get effectBounceIntoCamera => 'Auf die Kamera zu hüpfen';
 
   @override
   String get volume => 'Lautstärke';

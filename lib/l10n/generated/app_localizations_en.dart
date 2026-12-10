@@ -350,19 +350,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectSwipeInRight => 'Swipe in right';
 
   @override
+  String get effectSpinIn => 'Spin in';
+
+  @override
+  String get effectSwipeInFromAbove => 'Swipe in from above';
+
+  @override
+  String get effectSwipeInFromBelow => 'Swipe in from below';
+
+  @override
   String get effectWiggle => 'Wiggle';
-
-  @override
-  String get effectShakeLeftRight => 'Shake left–right';
-
-  @override
-  String get effectShakeUpDown => 'Shake up–down';
-
-  @override
-  String get effectBounce => 'Bounce';
-
-  @override
-  String get effectBounceIntoCamera => 'Bounce into camera';
 
   @override
   String get volume => 'Volume';

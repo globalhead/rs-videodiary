@@ -676,7 +676,7 @@ void main() {
     // A photo can be given an effect.
     await showTool(tester, 'Effect');
     await tap('Effect');
-    await tap('Bounce');
+    await tap('Bounce intro');
     await done();
     await tester.drag(find.byType(FramingGestures), const Offset(0, -40));
     await tester.pump();
@@ -692,8 +692,8 @@ void main() {
     expect(edited.look.saturation, lessThan(0));
     expect(edited.look.vignette, greaterThan(0));
     expect(t.engine.calls.any((c) => c.contains(' vignette ')), isTrue);
-    expect(edited.look.effect, PhotoEffect.bounce);
-    expect(t.engine.calls.any((c) => c.contains('effect bounce')), isTrue);
+    expect(edited.look.effect, PhotoEffect.bounceIn);
+    expect(t.engine.calls.any((c) => c.contains('effect bounceIn')), isTrue);
     expect(edited.text.font, CaptionFont.inter);
     expect(edited.caption, 'Snow');
     expect(edited.fileName, isNot('p.mov'));
@@ -793,10 +793,10 @@ void main() {
     await tester.tap(find.text('Effect'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    // The intros come first, so Bounce may be further down the card.
-    await tester.ensureVisible(find.text('Bounce'));
+    // The card has many effects, so Bounce intro may be further down.
+    await tester.ensureVisible(find.text('Bounce intro'));
     await tester.pump();
-    await tester.tap(find.text('Bounce'));
+    await tester.tap(find.text('Bounce intro'));
     await tester.pump();
     await tester.tap(find.byTooltip('Done'));
     await tester.pump();
@@ -808,7 +808,7 @@ void main() {
     )!;
     expect(clip.source, ClipSource.photo);
     expect(clip.live, isTrue);
-    expect(clip.look.effect, PhotoEffect.bounce);
+    expect(clip.look.effect, PhotoEffect.bounceIn);
   });
 
   testWidgets('a new clip starts with the last cut clip\'s text style', (

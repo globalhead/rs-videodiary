@@ -26,11 +26,15 @@ void main() {
       PhotoEffect.shakeUpDownIn,
       PhotoEffect.bounceIntoCameraIn,
       PhotoEffect.expandIn,
+      PhotoEffect.spinIn,
       PhotoEffect.swipeInLeft,
       PhotoEffect.swipeInRight,
+      PhotoEffect.swipeInFromAbove,
+      PhotoEffect.swipeInFromBelow,
     ];
     for (final effect in intros) {
-      expect(effect.restsAfter, inInclusiveRange(0.3, 1.5));
+      // Quick: settled within three quarters of a second.
+      expect(effect.restsAfter, inInclusiveRange(0.15, 0.75));
       final early = effect.at(0.1);
       expect(
         early.dx != 0 || early.dy != 0 || early.scale != 1,
@@ -41,13 +45,22 @@ void main() {
         expect(effect.at(t), _near, reason: '${effect.name} at $t');
       }
     }
-    // The swipes start a whole frame away and arrive within half a second.
+    // The swipes start a whole frame away and arrive within a fifth of a
+    // second.
     expect(PhotoEffect.swipeInLeft.at(0).dx, 1);
     expect(PhotoEffect.swipeInRight.at(0).dx, -1);
-    expect(PhotoEffect.swipeInLeft.restsAfter, lessThan(0.5));
+    expect(PhotoEffect.swipeInFromAbove.at(0).dy, -1);
+    expect(PhotoEffect.swipeInFromBelow.at(0).dy, 1);
+    expect(PhotoEffect.swipeInLeft.restsAfter, lessThan(0.2));
     // Expand in starts as a dot in the middle and grows to the frame.
     expect(PhotoEffect.expandIn.at(0).scale, PhotoEffect.smallest);
-    expect(PhotoEffect.expandIn.at(0.3).scale, inExclusiveRange(0.5, 1));
+    expect(PhotoEffect.expandIn.at(0.15).scale, inExclusiveRange(0.5, 1));
+    // Spin in grows the same way while turning once around.
+    expect(
+      PhotoEffect.spinIn.at(0).turn,
+      closeTo(-2 * 3.141592653589793, 1e-9),
+    );
+    expect(PhotoEffect.spinIn.at(0.15).scale, inExclusiveRange(0.5, 1));
     // The bounces only go up from rest, and towards the camera.
     for (var t = 0.0; t < 2; t += 0.05) {
       expect(PhotoEffect.bounceIn.at(t).dy, lessThanOrEqualTo(0));
@@ -58,35 +71,16 @@ void main() {
     }
   });
 
-  test('each effect moves the way its name says', () {
+  test('wiggle rocks to and fro and keeps going', () {
     final wiggle = PhotoEffect.wiggle.at(1 / 16);
     expect(wiggle.turn, isNot(0));
     expect(wiggle.dx, 0);
     // Rocks four times a second: furthest after a 16th of a second.
     expect(wiggle.turn, closeTo(0.05, 1e-9));
-    final sideways = PhotoEffect.shakeLeftRight.at(1 / 24);
-    expect(sideways.dx, isNot(0));
-    expect(sideways.dy, 0);
-    final upDown = PhotoEffect.shakeUpDown.at(1 / 24);
-    expect(upDown.dy, isNot(0));
-    expect(upDown.dx, 0);
-    // Both shakes go to and fro six times a second: at the far side after
-    // a 24th of a second, back in the middle after a 12th.
-    expect(sideways.dx, closeTo(0.03, 1e-9));
-    expect(PhotoEffect.shakeUpDown.at(1 / 12).dy, closeTo(0, 1e-9));
-    // Bounce hops 3.2 times a second and bounce into camera springs 2.4
-    // times: highest and nearest after half a hop.
-    expect(PhotoEffect.bounce.at(1 / 6.4).dy, closeTo(-0.06, 1e-9));
-    expect(PhotoEffect.bounceIntoCamera.at(1 / 4.8).scale, closeTo(1.15, 1e-9));
-    // A bounce only ever goes up from where the photo rests.
-    for (var t = 0.0; t < 2; t += 0.05) {
-      expect(PhotoEffect.bounce.at(t).dy, lessThanOrEqualTo(0));
-      expect(PhotoEffect.bounceIntoCamera.at(t).scale, greaterThanOrEqualTo(1));
-    }
   });
 
   test('an effect makes the look not plain and survives saving', () {
-    const look = ClipLook(effect: PhotoEffect.bounce);
+    const look = ClipLook(effect: PhotoEffect.bounceIn);
     expect(look.isPlain, isFalse);
     expect(ClipLook.fromJson(look.toJson()), look);
     expect(ClipLook.fromJson(const {}).effect, PhotoEffect.none);

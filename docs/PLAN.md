@@ -69,13 +69,15 @@ login, the ads and the branding.
   the clip is shorter.
 - A still photo becomes a clip that shows the photo for the chosen length.
   It can be given an effect (default none). First the intros, which move
-  only for about the first second and then hold still: bounce intro,
-  shake left–right intro, shake up–down intro, camera bounce intro (each
-  dying away), expand in (grows from the middle to the whole frame),
-  and swipe in left and swipe in right (swept in fast from beyond the
-  right or left edge, in about a third of a second).
-  Then the ones that keep moving: wiggle, shake left–right, shake
-  up–down, bounce, or bounce into camera (a springy zoom in and out). The
+  only at the start and then hold still, all within about half a second:
+  bounce intro, shake left–right intro, shake up–down intro, camera
+  bounce intro (each dying away), expand in (grows from the middle to the
+  whole frame), spin in (grows while turning once), and swipe in left,
+  right, from above and from below (swept in from beyond an edge in under
+  a fifth of a second). Then wiggle, which keeps rocking. Clips saved
+  with the effects that were taken out (shake left–right, shake up–down,
+  bounce, bounce into camera) keep their video; editing one starts it
+  with no effect. The
   clip's thumbnail is taken once an intro has settled. Where the movement uncovers the photo's frame, dark grey shows.
   The effect is written into the clip's video, with the same sums as the
   editing screen's live preview. A photo clip's video has a frame every

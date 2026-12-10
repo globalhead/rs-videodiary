@@ -680,35 +680,29 @@ abstract class AppLocalizations {
   /// **'Swipe in right'**
   String get effectSwipeInRight;
 
+  /// A photo effect: grows from the middle while turning once, then stays still.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin in'**
+  String get effectSpinIn;
+
+  /// A photo effect: sweeps in fast from the top edge, then stays still.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe in from above'**
+  String get effectSwipeInFromAbove;
+
+  /// A photo effect: sweeps in fast from the bottom edge, then stays still.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe in from below'**
+  String get effectSwipeInFromBelow;
+
   /// No description provided for @effectWiggle.
   ///
   /// In en, this message translates to:
   /// **'Wiggle'**
   String get effectWiggle;
-
-  /// No description provided for @effectShakeLeftRight.
-  ///
-  /// In en, this message translates to:
-  /// **'Shake left–right'**
-  String get effectShakeLeftRight;
-
-  /// No description provided for @effectShakeUpDown.
-  ///
-  /// In en, this message translates to:
-  /// **'Shake up–down'**
-  String get effectShakeUpDown;
-
-  /// No description provided for @effectBounce.
-  ///
-  /// In en, this message translates to:
-  /// **'Bounce'**
-  String get effectBounce;
-
-  /// No description provided for @effectBounceIntoCamera.
-  ///
-  /// In en, this message translates to:
-  /// **'Bounce into camera'**
-  String get effectBounceIntoCamera;
 
   /// No description provided for @volume.
   ///

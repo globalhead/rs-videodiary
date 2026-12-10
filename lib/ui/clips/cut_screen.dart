@@ -1537,13 +1537,12 @@ class _LookControls extends StatelessWidget {
         PhotoEffect.shakeUpDownIn => t.effectShakeUpDownIn,
         PhotoEffect.bounceIntoCameraIn => t.effectBounceIntoCameraIn,
         PhotoEffect.expandIn => t.effectExpandIn,
+        PhotoEffect.spinIn => t.effectSpinIn,
         PhotoEffect.swipeInLeft => t.effectSwipeInLeft,
         PhotoEffect.swipeInRight => t.effectSwipeInRight,
+        PhotoEffect.swipeInFromAbove => t.effectSwipeInFromAbove,
+        PhotoEffect.swipeInFromBelow => t.effectSwipeInFromBelow,
         PhotoEffect.wiggle => t.effectWiggle,
-        PhotoEffect.shakeLeftRight => t.effectShakeLeftRight,
-        PhotoEffect.shakeUpDown => t.effectShakeUpDown,
-        PhotoEffect.bounce => t.effectBounce,
-        PhotoEffect.bounceIntoCamera => t.effectBounceIntoCamera,
       };
 }
 

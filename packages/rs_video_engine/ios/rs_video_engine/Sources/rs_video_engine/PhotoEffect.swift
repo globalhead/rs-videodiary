@@ -16,32 +16,31 @@ enum PhotoEffect: String {
   case shakeUpDownIn
   case bounceIntoCameraIn
   case expandIn
+  case spinIn
   case swipeInLeft
   case swipeInRight
+  case swipeInFromAbove
+  case swipeInFromBelow
   case wiggle
-  case shakeLeftRight
-  case shakeUpDown
-  case bounce
-  case bounceIntoCamera
 
   /// What shows where the moving photo uncovers its frame: dark grey,
   /// 0x2C2C2E.
   static let background = CIColor(
     red: 44.0 / 255, green: 44.0 / 255, blue: 46.0 / 255)
 
-  /// How small expandIn starts, as a share of the frame.
+  /// How small expandIn and spinIn start, as a share of the frame.
   static let smallest = 0.01
 
-  /// Seconds after which an intro is at rest for good; 0 for the effects
-  /// that start at rest instead.
+  /// Seconds after which an intro is at rest for good; 0 for the effect
+  /// that starts at rest instead.
   var restsAfter: Double {
     switch self {
-    case .bounceIn: return 3 / 3.2
-    case .shakeLeftRightIn, .shakeUpDownIn: return 1
-    case .bounceIntoCameraIn: return 3 / 2.4
-    case .expandIn: return 0.6
-    case .swipeInLeft, .swipeInRight: return 0.35
-    default: return 0
+    case .bounceIn: return 3 / 6.4
+    case .shakeLeftRightIn, .shakeUpDownIn: return 0.5
+    case .bounceIntoCameraIn: return 3 / 4.8
+    case .expandIn, .spinIn: return 0.3
+    case .swipeInLeft, .swipeInRight, .swipeInFromAbove, .swipeInFromBelow: return 0.175
+    case .wiggle: return 0
     }
   }
 
@@ -52,31 +51,30 @@ enum PhotoEffect: String {
   ///
   func motion(at t: Double) -> (dx: Double, dy: Double, turn: Double, scale: Double) {
     let fade = restsAfter == 0 ? 1.0 : 1 - min(1.0, t / restsAfter)
+    let ease = fade * fade * fade
     switch self {
     case .bounceIn:
-      return (0, -0.12 * fade * abs(sin(.pi * 3.2 * t)), 0, 1)
+      return (0, -0.12 * fade * abs(sin(.pi * 6.4 * t)), 0, 1)
     case .shakeLeftRightIn:
-      return (0.05 * fade * sin(2 * .pi * 6 * t), 0, 0, 1)
+      return (0.05 * fade * sin(2 * .pi * 12 * t), 0, 0, 1)
     case .shakeUpDownIn:
-      return (0, 0.05 * fade * sin(2 * .pi * 6 * t), 0, 1)
+      return (0, 0.05 * fade * sin(2 * .pi * 12 * t), 0, 1)
     case .bounceIntoCameraIn:
-      return (0, 0, 0, 1 + 0.25 * fade * abs(sin(.pi * 2.4 * t)))
-    case .swipeInLeft:
-      return (fade * fade * fade, 0, 0, 1)
-    case .swipeInRight:
-      return (-fade * fade * fade, 0, 0, 1)
+      return (0, 0, 0, 1 + 0.25 * fade * abs(sin(.pi * 4.8 * t)))
     case .expandIn:
-      return (0, 0, 0, max(Self.smallest, 1 - fade * fade * fade))
+      return (0, 0, 0, max(Self.smallest, 1 - ease))
+    case .spinIn:
+      return (0, 0, -2 * .pi * ease, max(Self.smallest, 1 - ease))
+    case .swipeInLeft:
+      return (ease, 0, 0, 1)
+    case .swipeInRight:
+      return (-ease, 0, 0, 1)
+    case .swipeInFromAbove:
+      return (0, -ease, 0, 1)
+    case .swipeInFromBelow:
+      return (0, ease, 0, 1)
     case .wiggle:
       return (0, 0, 0.05 * sin(2 * .pi * 4 * t), 1)
-    case .shakeLeftRight:
-      return (0.03 * sin(2 * .pi * 6 * t), 0, 0, 1)
-    case .shakeUpDown:
-      return (0, 0.03 * sin(2 * .pi * 6 * t), 0, 1)
-    case .bounce:
-      return (0, -0.06 * abs(sin(.pi * 3.2 * t)), 0, 1)
-    case .bounceIntoCamera:
-      return (0, 0, 0, 1 + 0.15 * abs(sin(.pi * 2.4 * t)))
     }
   }
 
