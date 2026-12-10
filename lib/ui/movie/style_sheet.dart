@@ -58,9 +58,7 @@ class _StyleSheet extends StatelessWidget {
     if (movie == null) return const SizedBox.shrink();
     final style = movie.style;
     final clips = controller.clipsOf(movie);
-    final qualities = availableQualities(clips);
     final sample = _sampleClip(clips, controller.today, t.sampleCaption);
-    void set(MovieStyle s) => controller.setStyle(movieId, s);
 
     return ListView(
       controller: scroll,
@@ -95,90 +93,11 @@ class _StyleSheet extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        _switch(t.showDates, style.showDates, (v) {
-          set(style.copyWith(showDates: v));
-        }),
-        _switch(t.showCaptions, style.showCaptions, (v) {
-          set(style.copyWith(showCaptions: v));
-        }),
-        const SizedBox(height: 12),
-        _heading(t.position),
-        ChoiceSegments<CaptionPosition>(
-          value: style.position,
-          options: {
-            CaptionPosition.top: t.positionTop,
-            CaptionPosition.middle: t.positionMiddle,
-            CaptionPosition.bottom: t.positionBottom,
-          },
-          onChanged: (v) => set(style.copyWith(position: v)),
-        ),
-        const SizedBox(height: 8),
-        ChoiceSegments<CaptionAlign>(
-          value: style.align,
-          options: {
-            CaptionAlign.left: t.alignLeft,
-            CaptionAlign.center: t.alignCenter,
-            CaptionAlign.right: t.alignRight,
-          },
-          onChanged: (v) => set(style.copyWith(align: v)),
-        ),
-        const SizedBox(height: 16),
-        _heading(t.size),
-        ChoiceSegments<CaptionSize>(
-          value: style.size,
-          options: {
-            CaptionSize.small: t.sizeSmall,
-            CaptionSize.medium: t.sizeMedium,
-            CaptionSize.large: t.sizeLarge,
-          },
-          onChanged: (v) => set(style.copyWith(size: v)),
-        ),
-        const SizedBox(height: 16),
-        _heading(t.orientation),
-        ChoiceSegments<MovieOrientation>(
-          value: style.orientation,
-          options: {
-            MovieOrientation.landscape: t.landscape,
-            MovieOrientation.portrait: t.portrait,
-          },
-          onChanged: (v) => set(style.copyWith(orientation: v)),
-        ),
-        const SizedBox(height: 16),
-        _heading(t.playbackSpeed),
-        _SpeedSlider(
-          style: style,
-          clips: clips,
-          onChanged: (v) => set(style.copyWith(speed: v)),
-        ),
-        const SizedBox(height: 16),
-        _heading(t.quality),
-        ChoiceSegments<MovieQuality>(
-          value: effectiveQuality(style, clips),
-          options: {
-            MovieQuality.hd720: '720p',
-            MovieQuality.hd1080: '1080p',
-            MovieQuality.uhd4K: '4K',
-          },
-          enabled: qualities.toSet(),
-          onChanged: (v) => set(style.copyWith(quality: v)),
-        ),
-        if (!qualities.contains(MovieQuality.uhd4K))
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(t.only4K, style: AppText.small),
-          ),
-        const SizedBox(height: 16),
-        _heading(t.font),
-        for (final font in CaptionFont.values)
-          _FontRow(
-            font: font,
-            sample: t.sampleCaption,
-            selected: font == style.font,
-            onTap: () => set(style.copyWith(font: font)),
-          ),
-        const SizedBox(height: 16),
-        _heading(t.cover),
-        _CoverRow(movie: movie, clips: clips),
+        for (final option in MovieOption.values) ...[
+          if (option != MovieOption.text) _heading(option.title(t)),
+          MovieOptionControls(movieId: movieId, option: option),
+          const SizedBox(height: 16),
+        ],
       ],
     );
   }
@@ -214,6 +133,216 @@ class _StyleSheet extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(text, style: AppText.title),
   );
+}
+
+/* *****************************************
+ *
+ * The movie's settings, each of which the movie settings sheet lists in
+ * turn and the preview opens one at a time from a row of tools.
+ *
+ */
+enum MovieOption {
+  text,
+  position,
+  size,
+  orientation,
+  speed,
+  quality,
+  font,
+  cover;
+
+  ///
+  /// The setting's full name, as a heading or a card's title.
+  ///
+  String title(AppLocalizations t) => switch (this) {
+    text => t.toolText,
+    position => t.position,
+    size => t.size,
+    orientation => t.orientation,
+    speed => t.playbackSpeed,
+    quality => t.quality,
+    font => t.font,
+    cover => t.cover,
+  };
+
+  ///
+  /// The setting's short name, under its tool.
+  ///
+  String label(AppLocalizations t) => switch (this) {
+    speed => t.speedShort,
+    quality => t.qualityShort,
+    _ => title(t),
+  };
+
+  ///
+  /// The setting's icon on its tool.
+  ///
+  IconData get icon => switch (this) {
+    text => Icons.short_text,
+    position => Icons.vertical_align_bottom,
+    size => Icons.format_size,
+    orientation => Icons.screen_rotation_alt,
+    speed => Icons.speed,
+    quality => Icons.high_quality_outlined,
+    font => Icons.font_download_outlined,
+    cover => Icons.image_outlined,
+  };
+
+  ///
+  /// Whether [style] has this setting other than a new movie's.
+  ///
+  bool changedIn(MovieStyle style) {
+    const fresh = MovieStyle();
+    return switch (this) {
+      text =>
+        style.showDates != fresh.showDates ||
+            style.showCaptions != fresh.showCaptions,
+      position =>
+        style.position != fresh.position || style.align != fresh.align,
+      size => style.size != fresh.size,
+      orientation => style.orientation != fresh.orientation,
+      speed => style.speed != fresh.speed,
+      quality => style.quality != fresh.quality,
+      font => style.font != fresh.font,
+      cover => false,
+    };
+  }
+}
+
+/* *****************************************
+ *
+ * The controls for one of the movie's settings. Every change is saved
+ * straight away.
+ *
+ */
+class MovieOptionControls extends StatelessWidget {
+  ///
+  /// Creates the controls for [option] of the movie with [movieId].
+  ///
+  const MovieOptionControls({
+    super.key,
+    required this.movieId,
+    required this.option,
+  });
+
+  final String movieId;
+  final MovieOption option;
+
+  ///
+  /// Draws the switches, choices, slider, fonts or cover.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final controller = LibraryScope.of(context);
+    final movie = controller.movieById(movieId);
+    if (movie == null) return const SizedBox.shrink();
+    final style = movie.style;
+    final clips = controller.clipsOf(movie);
+    void set(MovieStyle s) => controller.setStyle(movieId, s);
+    return switch (option) {
+      MovieOption.text => Column(
+        children: [
+          _switch(t.showDates, style.showDates, (v) {
+            set(style.copyWith(showDates: v));
+          }),
+          _switch(t.showCaptions, style.showCaptions, (v) {
+            set(style.copyWith(showCaptions: v));
+          }),
+        ],
+      ),
+      MovieOption.position => Column(
+        children: [
+          ChoiceSegments<CaptionPosition>(
+            value: style.position,
+            options: {
+              CaptionPosition.top: t.positionTop,
+              CaptionPosition.middle: t.positionMiddle,
+              CaptionPosition.bottom: t.positionBottom,
+            },
+            onChanged: (v) => set(style.copyWith(position: v)),
+          ),
+          const SizedBox(height: 8),
+          ChoiceSegments<CaptionAlign>(
+            value: style.align,
+            options: {
+              CaptionAlign.left: t.alignLeft,
+              CaptionAlign.center: t.alignCenter,
+              CaptionAlign.right: t.alignRight,
+            },
+            onChanged: (v) => set(style.copyWith(align: v)),
+          ),
+        ],
+      ),
+      MovieOption.size => ChoiceSegments<CaptionSize>(
+        value: style.size,
+        options: {
+          CaptionSize.small: t.sizeSmall,
+          CaptionSize.medium: t.sizeMedium,
+          CaptionSize.large: t.sizeLarge,
+        },
+        onChanged: (v) => set(style.copyWith(size: v)),
+      ),
+      MovieOption.orientation => ChoiceSegments<MovieOrientation>(
+        value: style.orientation,
+        options: {
+          MovieOrientation.landscape: t.landscape,
+          MovieOrientation.portrait: t.portrait,
+        },
+        onChanged: (v) => set(style.copyWith(orientation: v)),
+      ),
+      MovieOption.speed => _SpeedSlider(
+        style: style,
+        clips: clips,
+        onChanged: (v) => set(style.copyWith(speed: v)),
+      ),
+      MovieOption.quality => _qualityControls(t, style, clips, set),
+      MovieOption.font => Column(
+        children: [
+          for (final font in CaptionFont.values)
+            _FontRow(
+              font: font,
+              sample: t.sampleCaption,
+              selected: font == style.font,
+              onTap: () => set(style.copyWith(font: font)),
+            ),
+        ],
+      ),
+      MovieOption.cover => _CoverRow(movie: movie, clips: clips),
+    };
+  }
+
+  ///
+  /// The quality choices, greyed out above what the clips allow, and why.
+  ///
+  Widget _qualityControls(
+    AppLocalizations t,
+    MovieStyle style,
+    List<Clip> clips,
+    ValueChanged<MovieStyle> set,
+  ) {
+    final qualities = availableQualities(clips);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ChoiceSegments<MovieQuality>(
+          value: effectiveQuality(style, clips),
+          options: {
+            MovieQuality.hd720: '720p',
+            MovieQuality.hd1080: '1080p',
+            MovieQuality.uhd4K: '4K',
+          },
+          enabled: qualities.toSet(),
+          onChanged: (v) => set(style.copyWith(quality: v)),
+        ),
+        if (!qualities.contains(MovieQuality.uhd4K))
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(t.only4K, style: AppText.small),
+          ),
+      ],
+    );
+  }
 
   ///
   /// A row with a label and a switch.

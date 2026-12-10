@@ -55,6 +55,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cancel => 'Abbrechen';
 
   @override
+  String get speedShort => 'Tempo';
+
+  @override
+  String get qualityShort => 'Qualität';
+
+  @override
   String get renderHint => 'Speichert den Film auf deinem Gerät.';
 
   @override

@@ -185,6 +185,12 @@ login, the ads and the branding.
   music.
 - Clips follow each other with hard cuts, no transitions.
 - A preview plays the whole movie with dates and captions before rendering.
+  Under its controls, a row of tools (Text, Position, Size, Orientation,
+  Speed, Quality, Font, Cover) opens each movie setting in the same
+  sliding grey card as the cutting screen, with Cancel (puts the setting
+  back) and Done. Changes save at once and the preview follows them; a
+  tool whose setting differs from a new movie's is violet. The movie
+  settings sheet lists the same controls one after another.
 
 ## Dates and captions in a movie
 

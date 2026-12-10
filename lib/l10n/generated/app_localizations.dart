@@ -164,6 +164,18 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
+  /// Short name of the playback speed setting, under its tool button.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get speedShort;
+
+  /// Short name of the movie quality setting, under its tool button.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get qualityShort;
+
   /// Small hint under the Render button on the clip grid.
   ///
   /// In en, this message translates to:

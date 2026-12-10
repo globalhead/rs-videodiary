@@ -18,6 +18,7 @@ import 'package:rs_videodiary/domain/photo_effect.dart';
 import 'package:rs_videodiary/ui/clips/cut_screen.dart';
 import 'package:rs_videodiary/ui/clips/framing.dart';
 import 'package:rs_videodiary/ui/common/clip_tile.dart';
+import 'package:rs_videodiary/ui/common/tool_panel.dart';
 import 'package:rs_videodiary/ui/movie/movie_screen.dart';
 
 import '../fake_video_player.dart';
@@ -908,5 +909,69 @@ void main() {
     final date = find.text('Jan 1, 2026');
     expect(date, findsWidgets);
     expect(tester.widget<Text>(date.first).style!.fontSize, 44);
+  });
+
+  testWidgets('the preview opens each movie setting from its own tool', (
+    tester,
+  ) async {
+    FakeVideoPlayer.install();
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b'],
+          ),
+        ],
+      ),
+      files: true,
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final row = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+    );
+    // Size opens its card; a choice applies at once and Done keeps it.
+    await tester.tap(find.text('Size'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(ToolCard), findsOneWidget);
+    await tester.tap(find.text('Large'));
+    await tester.pump();
+    expect(t.controller.movieById('m')!.style.size, CaptionSize.large);
+    await tester.tap(find.byTooltip('Done'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(ToolCard), findsNothing);
+    expect(t.controller.movieById('m')!.style.size, CaptionSize.large);
+    // Orientation's change is put back by Cancel.
+    await tester.scrollUntilVisible(
+      find.text('Orientation'),
+      80,
+      scrollable: row,
+    );
+    await tester.tap(find.text('Orientation'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Portrait'));
+    await tester.pump();
+    expect(
+      t.controller.movieById('m')!.style.orientation,
+      MovieOrientation.portrait,
+    );
+    await tester.tap(find.byTooltip('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      t.controller.movieById('m')!.style.orientation,
+      MovieOrientation.landscape,
+    );
   });
 }

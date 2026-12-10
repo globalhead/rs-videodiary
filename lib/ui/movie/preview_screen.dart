@@ -6,10 +6,14 @@ import 'package:video_player/video_player.dart';
 
 import '../../domain/clip.dart';
 import '../../domain/movie.dart';
+import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../common/formats.dart';
+import '../common/tool_panel.dart';
 import '../library_scope.dart';
 import '../overlay/caption_layout.dart';
 import '../theme.dart';
+import 'style_sheet.dart';
 
 /* *****************************************
  *
@@ -20,6 +24,10 @@ import '../theme.dart';
  * The next clip is loaded while the current one plays, so the switch
  * between clips is quick. Small gaps can still show; the rendered movie
  * has none.
+ *
+ * Under the controls, a row of tools opens each of the movie's settings
+ * in a card, as on the cutting screen; the preview follows the changes
+ * as they're made.
  *
  */
 class PreviewScreen extends StatefulWidget {
@@ -49,7 +57,18 @@ class PreviewScreen extends StatefulWidget {
  */
 class _PreviewScreenState extends State<PreviewScreen> {
   late final List<Clip> _clips;
-  late final MovieStyle _style;
+
+  /// The settings as the preview opened, for when the movie is gone.
+  late final MovieStyle _opened;
+
+  /// The speed the playing clip was set to, so a change can be applied.
+  double _appliedSpeed = 1;
+
+  /// The setting whose card is open, and the settings and cover from
+  /// before it opened, which Cancel puts back.
+  MovieOption? _option;
+  MovieStyle? _before;
+  String? _beforeCover;
   final _players = <int, VideoPlayerController>{};
   int _index = 0;
   bool _playing = false;
@@ -65,9 +84,15 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final controller = LibraryScope.read(context);
     final movie = controller.movieById(widget.movieId)!;
     _clips = controller.clipsOf(movie, only: widget.only);
-    _style = movie.style;
+    _opened = movie.style;
     unawaited(_playFrom(0));
   }
+
+  ///
+  /// The movie's settings as they are now.
+  ///
+  MovieStyle get _style =>
+      LibraryScope.read(context).movieById(widget.movieId)?.style ?? _opened;
 
   ///
   /// Frees every player.
@@ -113,7 +138,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
     player.addListener(_onTick);
     await player.play();
     // Played at the movie's speed, as the render will be.
-    if (_style.speed != 1) await player.setPlaybackSpeed(_style.speed);
+    _appliedSpeed = _style.speed;
+    if (_appliedSpeed != 1) await player.setPlaybackSpeed(_appliedSpeed);
     if (i + 1 < _clips.length) unawaited(_prepare(i + 1));
   }
 
@@ -167,8 +193,41 @@ class _PreviewScreenState extends State<PreviewScreen> {
   }
 
   ///
-  /// Draws the frame with the current clip and its text, and the controls
-  /// below, all on black.
+  /// Opens [option]'s card, remembering the settings so Cancel can put
+  /// them back.
+  ///
+  void _openOption(MovieOption option) {
+    final movie = LibraryScope.read(context).movieById(widget.movieId);
+    if (movie == null) return;
+    setState(() {
+      _option = option;
+      _before = movie.style;
+      _beforeCover = movie.coverClipId;
+    });
+  }
+
+  ///
+  /// Closes the open card and puts back what it changed.
+  ///
+  Future<void> _cancelOption() async {
+    final controller = LibraryScope.read(context);
+    final movie = controller.movieById(widget.movieId);
+    final before = _before;
+    final cover = _beforeCover;
+    setState(() => _option = null);
+    if (movie == null || before == null) return;
+    if (movie.style != before) {
+      await controller.setStyle(widget.movieId, before);
+    }
+    if (cover != null && movie.coverClipId != cover) {
+      await controller.setCover(widget.movieId, cover);
+    }
+  }
+
+  ///
+  /// Draws the frame with the current clip and its text, the controls and
+  /// the row of settings below, all on black; or a setting's card in
+  /// place of the controls.
   ///
   @override
   Widget build(BuildContext context) {
@@ -176,98 +235,168 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final controller = LibraryScope.of(context);
     final player = _players[_index];
     final ready = player != null && player.value.isInitialized;
+    final style = _style;
+    // A speed changed in its card applies to the clip playing now; the
+    // next clips start at it.
+    if (ready && style.speed != _appliedSpeed) {
+      _appliedSpeed = style.speed;
+      unawaited(player.setPlaybackSpeed(style.speed));
+    }
     return Scaffold(
       backgroundColor: AppColors.screen,
       body: SafeArea(
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: IconButton(
-                  icon: const Icon(Icons.close, color: AppColors.white),
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  onPressed: () => Navigator.of(context).pop(),
+        child: LayoutBuilder(
+          builder: (context, box) => Column(
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: IconButton(
+                    icon: const Icon(Icons.close, color: AppColors.white),
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
                 ),
               ),
-            ),
-            Expanded(
-              child: Center(
-                child: _clips.isEmpty
-                    ? Text(
-                        t.previewEmpty,
-                        style: AppText.body.copyWith(color: AppColors.white),
-                      )
-                    : AspectRatio(
-                        aspectRatio: _style.orientation.aspect,
-                        child: ClipRect(
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              if (ready)
-                                Center(
-                                  child: AspectRatio(
-                                    aspectRatio: player.value.aspectRatio,
-                                    child: VideoPlayer(player),
+              Expanded(
+                child: Center(
+                  child: _clips.isEmpty
+                      ? Text(
+                          t.previewEmpty,
+                          style: AppText.body.copyWith(color: AppColors.white),
+                        )
+                      : AspectRatio(
+                          aspectRatio: style.orientation.aspect,
+                          child: ClipRect(
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (ready)
+                                  Center(
+                                    child: AspectRatio(
+                                      aspectRatio: player.value.aspectRatio,
+                                      child: VideoPlayer(player),
+                                    ),
                                   ),
+                                CaptionOverlay(
+                                  clip: _clips[_index],
+                                  style: style,
+                                  localeName: controller.localeName,
                                 ),
-                              CaptionOverlay(
-                                clip: _clips[_index],
-                                style: _style,
-                                localeName: controller.localeName,
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-              ),
-            ),
-            if (_clips.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: Column(
-                  children: [
-                    LinearProgressIndicator(
-                      value: (_index + 1) / _clips.length,
-                      color: AppColors.violet,
-                      backgroundColor: AppColors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Text(
-                          t.previewPosition(_index + 1, _clips.length),
-                          style: AppText.smallStrong.copyWith(
-                            color: AppColors.white,
-                          ),
-                        ),
-                        const Spacer(),
-                        IconButton.filled(
-                          iconSize: 32,
-                          style: IconButton.styleFrom(
-                            backgroundColor: AppColors.violet,
-                            foregroundColor: AppColors.white,
-                            fixedSize: const Size(64, 64),
-                          ),
-                          tooltip: _playing ? t.pause : t.play,
-                          icon: Icon(
-                            _finished
-                                ? Icons.replay
-                                : _playing
-                                ? Icons.pause
-                                : Icons.play_arrow,
-                          ),
-                          onPressed: _toggle,
-                        ),
-                      ],
-                    ),
-                  ],
                 ),
               ),
+              if (_clips.isNotEmpty)
+                ToolSwitcher(
+                  child: switch (_option) {
+                    final option? => ToolCard(
+                      key: ValueKey(option),
+                      title: option.title(t),
+                      maxHeight: box.maxHeight * 0.55,
+                      onCancel: _cancelOption,
+                      onDone: () => setState(() => _option = null),
+                      child: MovieOptionControls(
+                        movieId: widget.movieId,
+                        option: option,
+                      ),
+                    ),
+                    null => Column(
+                      key: const ValueKey('controls'),
+                      children: [_controls(t), _optionRow(t, style)],
+                    ),
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  ///
+  /// How far along the preview is, which clip is playing, and play.
+  ///
+  Widget _controls(AppLocalizations t) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+    child: Column(
+      children: [
+        LinearProgressIndicator(
+          value: (_index + 1) / _clips.length,
+          color: AppColors.violet,
+          backgroundColor: AppColors.white.withValues(alpha: 0.2),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Text(
+              t.previewPosition(_index + 1, _clips.length),
+              style: AppText.smallStrong.copyWith(color: AppColors.white),
+            ),
+            const Spacer(),
+            IconButton.filled(
+              iconSize: 32,
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.violet,
+                foregroundColor: AppColors.white,
+                fixedSize: const Size(64, 64),
+              ),
+              tooltip: _playing ? t.pause : t.play,
+              icon: Icon(
+                _finished
+                    ? Icons.replay
+                    : _playing
+                    ? Icons.pause
+                    : Icons.play_arrow,
+              ),
+              onPressed: _toggle,
+            ),
           ],
         ),
+      ],
+    ),
+  );
+
+  ///
+  /// The row of the movie's settings; each opens its card. One that's
+  /// changed from a new movie's is violet.
+  ///
+  Widget _optionRow(AppLocalizations t, MovieStyle style) {
+    final controller = LibraryScope.read(context);
+    final movie = controller.movieById(widget.movieId);
+    final clips = movie == null ? <Clip>[] : controller.clipsOf(movie);
+    return SizedBox(
+      height: 92,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        children: [
+          for (final option in MovieOption.values)
+            ToolTab(
+              label: option.label(t),
+              icon: option.icon,
+              value: switch (option) {
+                MovieOption.speed => formatSpeed(
+                  style.speed,
+                  controller.localeName,
+                ),
+                MovieOption.quality => switch (effectiveQuality(style, clips)) {
+                  MovieQuality.hd720 => '720p',
+                  MovieQuality.hd1080 => '1080p',
+                  MovieQuality.uhd4K => '4K',
+                },
+                _ => null,
+              },
+              changed: option.changedIn(style),
+              onDark: true,
+              onTap: () => _openOption(option),
+            ),
+        ],
       ),
     );
   }
