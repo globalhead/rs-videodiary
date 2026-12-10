@@ -908,6 +908,24 @@ abstract class AppLocalizations {
   /// **'Deselect all'**
   String get deselectAll;
 
+  /// Tooltip of the delete button in select mode on the clip grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected clips'**
+  String get deleteSelected;
+
+  /// No description provided for @deleteSelectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this clip?} other{Delete {count} clips?}}'**
+  String deleteSelectedTitle(int count);
+
+  /// No description provided for @deleteSelectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{It\'s deleted from this movie. The original in Photos stays.} other{They\'re deleted from this movie. The originals in Photos stay.}}'**
+  String deleteSelectedBody(int count);
+
   /// No description provided for @render.
   ///
   /// In en, this message translates to:

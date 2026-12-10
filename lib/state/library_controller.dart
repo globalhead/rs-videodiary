@@ -500,6 +500,27 @@ class LibraryController extends ChangeNotifier {
   }
 
   ///
+  /// Deletes the clips with [ids] and their files at once, and takes them
+  /// out of every movie. The originals in Photos are not touched.
+  ///
+  Future<void> deleteClips(Set<String> ids) async {
+    final gone = _data.clips.where((c) => ids.contains(c.id)).toList();
+    if (gone.isEmpty) return;
+    await _update(
+      LibraryData(
+        clips: _data.clips.where((c) => !ids.contains(c.id)).toList(),
+        movies: [
+          for (final m in _data.movies)
+            m.copyWith(
+              clipIds: m.clipIds.where((c) => !ids.contains(c)).toList(),
+            ),
+        ],
+      ),
+    );
+    await _deleteFiles(gone);
+  }
+
+  ///
   /// Puts a copy of the clip, with its own files, date and caption, at
   /// the end of the movie [movieId]. Returns the copy.
   ///

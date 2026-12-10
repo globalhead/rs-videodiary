@@ -477,6 +477,31 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deselectAll => 'Keine auswählen';
 
   @override
+  String get deleteSelected => 'Ausgewählte Clips löschen';
+
+  @override
+  String deleteSelectedTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Clips löschen?',
+      one: 'Diesen Clip löschen?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteSelectedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sie werden aus diesem Film gelöscht. Die Originale in Fotos bleiben.',
+      one: 'Er wird aus diesem Film gelöscht. Das Original in Fotos bleibt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get render => 'Erstellen';
 
   @override

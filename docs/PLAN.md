@@ -170,6 +170,8 @@ login, the ads and the branding.
 - Select mode, like selecting photos in Photos: tap Select, then tap clips
   or swipe across them to tick them; Preview and Render then use only the
   ticked clips, in the movie's order.
+  Delete, on the left above the clips, deletes the ticked clips after
+  asking (greyed out until one is ticked); Select all is on the right.
 - A movie is landscape 16:9 or portrait 9:16, chosen in its settings
   (landscape to start with). The cutting screen, the settings preview,
   the preview and the render all use that shape; a portrait 1080p movie

@@ -974,4 +974,54 @@ void main() {
       MovieOrientation.landscape,
     );
   });
+
+  testWidgets('selected clips can be deleted after asking', (tester) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b', 'c'],
+          ),
+        ],
+      ),
+      files: true,
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    // Greyed out until a clip is chosen.
+    final delete = find.byTooltip('Delete selected clips');
+    Finder button() =>
+        find.descendant(of: delete, matching: find.byType(TextButton));
+    expect(tester.widget<TextButton>(button()).onPressed, isNull);
+    await tester.tap(find.bySemanticsLabel(RegExp('^1, ')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.bySemanticsLabel(RegExp('^3, ')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('2 clips selected'), findsOneWidget);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete 2 clips?'), findsOneWidget);
+    // Cancel keeps them.
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(t.controller.movieById('m')!.clipIds, ['a', 'b', 'c']);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete').last);
+    await settleWithFiles(tester);
+    expect(t.controller.movieById('m')!.clipIds, ['b']);
+    expect(t.controller.clipById('a'), isNull);
+    expect(t.controller.clipById('c'), isNull);
+    // Select mode ends.
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel Selecting'), findsNothing);
+    expect(find.text('Select'), findsOneWidget);
+  });
 }

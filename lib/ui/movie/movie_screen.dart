@@ -296,6 +296,37 @@ class _MovieScreenState extends State<MovieScreen> {
   }
 
   ///
+  /// Asks whether to delete the chosen clips and, on yes, deletes them
+  /// and leaves select mode. The originals in Photos are not touched.
+  ///
+  Future<void> _deleteSelected(BuildContext context, Set<String> ids) async {
+    final t = AppLocalizations.of(context);
+    final controller = LibraryScope.read(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.deleteSelectedTitle(ids.length)),
+        content: Text(t.deleteSelectedBody(ids.length)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: Text(t.delete),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    // Select mode ends at once; the files go in the background.
+    if (mounted) setState(() => _selected = null);
+    await controller.deleteClips(ids);
+  }
+
+  ///
   /// Opens the preview or the render of the movie, or only of the chosen
   /// clips in select mode. A render first asks for the quality, starting
   /// from the movie's; the answer is for this render only.
@@ -420,14 +451,23 @@ class _MovieScreenState extends State<MovieScreen> {
                   clips: clips,
                   selected: selected,
                   onSelect: (ids) => setState(() => _selected = ids),
-                  // No line above the clips, except Select all in select
-                  // mode or a note for an empty movie.
+                  // No line above the clips, except Delete and Select all
+                  // in select mode or a note for an empty movie.
                   header: selecting
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
                             children: [
+                              // Greyed out until a clip is chosen.
+                              _BarTextButton(
+                                label: t.delete,
+                                icon: Icons.delete_outline,
+                                tooltip: t.deleteSelected,
+                                onPressed: selected.isEmpty
+                                    ? null
+                                    : () => _deleteSelected(context, selected),
+                              ),
+                              const Spacer(),
                               _BarTextButton(
                                 label: allChosen ? t.deselectAll : t.selectAll,
                                 onPressed: () => setState(
@@ -518,9 +558,21 @@ class _BarTextButton extends StatelessWidget {
   ///
   /// Creates the button.
   ///
-  const _BarTextButton({required this.label, required this.onPressed});
+  const _BarTextButton({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.tooltip,
+  });
 
   final String label;
+
+  /// Shown before the label when given.
+  final IconData? icon;
+
+  /// Said by screen readers and shown on a long press, when the label
+  /// alone isn't enough.
+  final String? tooltip;
 
   /// Null greys the button out.
   final VoidCallback? onPressed;
@@ -530,19 +582,24 @@ class _BarTextButton extends StatelessWidget {
   ///
   @override
   Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        foregroundColor: AppColors.white,
-        disabledForegroundColor: AppColors.white.withValues(alpha: 0.4),
-        backgroundColor: AppColors.violetTint,
-        shape: const StadiumBorder(),
-        minimumSize: const Size(0, 40),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        textStyle: AppText.smallStrong,
-      ),
-      child: Text(label),
+    final style = TextButton.styleFrom(
+      foregroundColor: AppColors.white,
+      disabledForegroundColor: AppColors.white.withValues(alpha: 0.4),
+      backgroundColor: AppColors.violetTint,
+      shape: const StadiumBorder(),
+      minimumSize: const Size(0, 40),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      textStyle: AppText.smallStrong,
     );
+    final button = icon == null
+        ? TextButton(onPressed: onPressed, style: style, child: Text(label))
+        : TextButton.icon(
+            onPressed: onPressed,
+            style: style,
+            icon: Icon(icon, size: 18),
+            label: Text(label),
+          );
+    return tooltip == null ? button : Tooltip(message: tooltip, child: button);
   }
 }
 
