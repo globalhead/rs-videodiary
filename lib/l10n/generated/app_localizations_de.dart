@@ -477,10 +477,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deselectAll => 'Keine auswählen';
 
   @override
-  String get selectHint =>
-      'Tippe auf Clips oder wisch darüber, um auszuwählen, was in Vorschau und Film kommt.';
-
-  @override
   String get render => 'Erstellen';
 
   @override

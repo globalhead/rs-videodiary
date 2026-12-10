@@ -908,12 +908,6 @@ abstract class AppLocalizations {
   /// **'Deselect all'**
   String get deselectAll;
 
-  /// No description provided for @selectHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap clips, or swipe across them, to choose what to preview and render.'**
-  String get selectHint;
-
   /// No description provided for @render.
   ///
   /// In en, this message translates to:

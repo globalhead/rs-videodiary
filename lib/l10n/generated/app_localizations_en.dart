@@ -475,10 +475,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deselectAll => 'Deselect all';
 
   @override
-  String get selectHint =>
-      'Tap clips, or swipe across them, to choose what to preview and render.';
-
-  @override
   String get render => 'Render';
 
   @override

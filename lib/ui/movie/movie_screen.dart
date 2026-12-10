@@ -420,17 +420,14 @@ class _MovieScreenState extends State<MovieScreen> {
                   clips: clips,
                   selected: selected,
                   onSelect: (ids) => setState(() => _selected = ids),
-                  // No line above the clips, except to explain select mode
-                  // or an empty movie.
+                  // No line above the clips, except Select all in select
+                  // mode or a note for an empty movie.
                   header: selecting
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                           child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
                             children: [
-                              Expanded(
-                                child: Text(t.selectHint, style: _headerText),
-                              ),
-                              const SizedBox(width: 8),
                               _BarTextButton(
                                 label: allChosen ? t.deselectAll : t.selectAll,
                                 onPressed: () => setState(

@@ -172,7 +172,6 @@
   "@selectedCount": {"placeholders": {"count": {"type": "int"}}},
   "selectAll": "Select all",
   "deselectAll": "Deselect all",
-  "selectHint": "Tap clips, or swipe across them, to choose what to preview and render.",
   "preview": "Preview",
   "render": "Render",
   "movieSettings": "Movie settings",

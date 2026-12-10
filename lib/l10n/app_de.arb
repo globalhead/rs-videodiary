@@ -142,7 +142,6 @@
   "selectedCount": "{count, plural, =1{1 Clip ausgewählt} other{{count} Clips ausgewählt}}",
   "selectAll": "Alle auswählen",
   "deselectAll": "Keine auswählen",
-  "selectHint": "Tippe auf Clips oder wisch darüber, um auszuwählen, was in Vorschau und Film kommt.",
   "preview": "Vorschau",
   "render": "Erstellen",
   "movieSettings": "Film-Einstellungen",
