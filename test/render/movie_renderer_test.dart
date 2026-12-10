@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:rs_video_engine/rs_video_engine.dart';
 import 'package:rs_videodiary/domain/clip.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
@@ -162,6 +163,7 @@ void main() {
         style: const MovieStyle(
           orientation: MovieOrientation.portrait,
           speed: 2,
+          beat: MovieBeat.two,
         ),
       );
       await renderer.render(
@@ -174,8 +176,19 @@ void main() {
       expect(job.height, 1920);
       expect(job.speed, 2);
       expect(job.toMap()['speed'], 2);
+      // The beat goes along as the sound to hit and how often.
+      expect(job.toMap()['beatAsset'], MovieBeat.sound);
+      expect(job.toMap()['beatEvery'], 2);
       expect(job.clips[0].overlayRect!.right, lessThanOrEqualTo(1080));
     });
+  });
+
+  test('without a beat, the job asks for none', () {
+    const job = RenderJob(clips: [], width: 1, height: 1, outputPath: 'x');
+    expect(job.toMap().containsKey('beatAsset'), isFalse);
+    const style = MovieStyle(beat: MovieBeat.half);
+    expect(MovieStyle.fromJson(style.toJson()), style);
+    expect(MovieStyle.fromJson(const {}).beat, MovieBeat.none);
   });
 
   test('file names keep letters, digits, spaces and dashes', () {

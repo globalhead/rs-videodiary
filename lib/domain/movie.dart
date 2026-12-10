@@ -19,6 +19,31 @@ enum CaptionAlign { left, center, right }
 
 /* *****************************************
  *
+ * A drum beat laid under the whole movie, one hit every [seconds], or
+ * none. It suits a movie whose clips are all that long, or a multiple.
+ *
+ */
+enum MovieBeat {
+  none(0),
+  half(0.5),
+  one(1),
+  two(2),
+  three(3);
+
+  ///
+  /// Creates the entry.
+  ///
+  const MovieBeat(this.seconds);
+
+  /// The time between hits in the finished movie; 0 for none.
+  final double seconds;
+
+  /// The drum hit, made by tool/make_beat_sound.py.
+  static const String sound = 'assets/sounds/beat.wav';
+}
+
+/* *****************************************
+ *
  * A grey pill behind the date, which sets it apart from a busy picture:
  * none, or one of three strengths. [alpha] is how much of the pill's grey
  * covers the picture.
@@ -118,6 +143,7 @@ class MovieStyle {
     this.align = CaptionAlign.left,
     this.speed = 1,
     this.datePill = DatePill.none,
+    this.beat = MovieBeat.none,
   });
 
   /// The fastest a movie can be played: three times its normal speed.
@@ -146,6 +172,7 @@ class MovieStyle {
       align: pick(CaptionAlign.values, json['align'], d.align),
       speed: (json['speed'] as num? ?? d.speed).toDouble().clamp(1, maxSpeed),
       datePill: pick(DatePill.values, json['datePill'], d.datePill),
+      beat: pick(MovieBeat.values, json['beat'], d.beat),
     );
   }
 
@@ -163,6 +190,9 @@ class MovieStyle {
 
   /// The grey pill behind the date, or none.
   final DatePill datePill;
+
+  /// The drum beat under the movie, or none.
+  final MovieBeat beat;
 
   ///
   /// The size of the rendered frame in pixels: the quality's size, turned
@@ -187,6 +217,7 @@ class MovieStyle {
     CaptionAlign? align,
     double? speed,
     DatePill? datePill,
+    MovieBeat? beat,
   }) => MovieStyle(
     showDates: showDates ?? this.showDates,
     showCaptions: showCaptions ?? this.showCaptions,
@@ -198,6 +229,7 @@ class MovieStyle {
     align: align ?? this.align,
     speed: speed ?? this.speed,
     datePill: datePill ?? this.datePill,
+    beat: beat ?? this.beat,
   );
 
   ///
@@ -214,6 +246,7 @@ class MovieStyle {
     'align': align.name,
     'speed': speed,
     'datePill': datePill.name,
+    'beat': beat.name,
   };
 
   ///
@@ -231,7 +264,8 @@ class MovieStyle {
       other.orientation == orientation &&
       other.align == align &&
       other.speed == speed &&
-      other.datePill == datePill;
+      other.datePill == datePill &&
+      other.beat == beat;
 
   @override
   int get hashCode => Object.hash(
@@ -245,6 +279,7 @@ class MovieStyle {
     align,
     speed,
     datePill,
+    beat,
   );
 }
 

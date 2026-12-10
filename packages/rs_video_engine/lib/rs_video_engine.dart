@@ -254,6 +254,8 @@ class RenderJob {
     required this.height,
     required this.outputPath,
     this.speed = 1,
+    this.beatAsset,
+    this.beatEvery = 0,
   });
 
   final List<RenderClip> clips;
@@ -265,6 +267,11 @@ class RenderJob {
   /// sped up too, keeping its pitch.
   final double speed;
 
+  /// The app's sound asset hit every [beatEvery] seconds of the finished
+  /// movie, from its start, over the clips' own sound; null for none.
+  final String? beatAsset;
+  final double beatEvery;
+
   ///
   /// The job as the iPhone side reads it.
   ///
@@ -274,6 +281,10 @@ class RenderJob {
     'height': height,
     'outputPath': outputPath,
     'speed': speed,
+    if (beatAsset != null && beatEvery > 0) ...{
+      'beatAsset': beatAsset,
+      'beatEvery': beatEvery,
+    },
   };
 }
 

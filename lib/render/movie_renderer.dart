@@ -73,6 +73,8 @@ class MovieRenderer {
         height: size.height,
         outputPath: output,
         speed: movie.style.speed,
+        beatAsset: movie.style.beat == MovieBeat.none ? null : MovieBeat.sound,
+        beatEvery: movie.style.beat.seconds,
       ),
     );
     return output;

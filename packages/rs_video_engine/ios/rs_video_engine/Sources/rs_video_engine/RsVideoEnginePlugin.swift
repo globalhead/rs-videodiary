@@ -149,8 +149,14 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           URL(fileURLWithPath: args.string("path")), album: args["album"] as? String)
       }
     case "render":
+      // The beat is one of the app's sound assets, found here on the main
+      // thread.
+      let beat = (args["beatAsset"] as? String).flatMap {
+        Bundle.main.path(forResource: registrar.lookupKey(forAsset: $0), ofType: nil)
+      }
+      let job = RenderJob(args, beat: beat.map { URL(fileURLWithPath: $0) })
       reply.run {
-        try await self.renderer.render(RenderJob(args))
+        try await self.renderer.render(job)
         return nil
       }
     case "renderProgress":

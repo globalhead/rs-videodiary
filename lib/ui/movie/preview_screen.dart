@@ -64,6 +64,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
   /// The speed the playing clip was set to, so a change can be applied.
   double _appliedSpeed = 1;
 
+  /// Hits the movie's drum beat while playing, and the beat it hits.
+  Timer? _beatTimer;
+  MovieBeat _beating = MovieBeat.none;
+
   /// The setting whose card is open, and the settings and cover from
   /// before it opened, which Cancel puts back.
   MovieOption? _option;
@@ -99,6 +103,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
   ///
   @override
   void dispose() {
+    _beatTimer?.cancel();
     for (final p in _players.values) {
       unawaited(p.dispose());
     }
@@ -134,6 +139,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
       _playing = true;
       _finished = false;
     });
+    // The beat counts from the movie's start.
+    if (i == 0) _startBeat();
     await player.seekTo(Duration.zero);
     player.addListener(_onTick);
     await player.play();
@@ -158,6 +165,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
     if (_index + 1 < _clips.length) {
       unawaited(_playFrom(_index + 1));
     } else {
+      _stopBeat();
       setState(() {
         _playing = false;
         _finished = true;
@@ -185,11 +193,39 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final player = _players[_index];
     if (player == null) return;
     if (_playing) {
+      _stopBeat();
       await player.pause();
     } else {
       await player.play();
     }
     setState(() => _playing = !_playing);
+    if (_playing) _startBeat();
+  }
+
+  ///
+  /// Starts hitting the movie's beat from now, at its time apart, or
+  /// stops it when the movie has none. A system sound, so it's quiet
+  /// when the phone is on silent; the rendered movie always has it.
+  ///
+  void _startBeat() {
+    _stopBeat();
+    final beat = _style.beat;
+    _beating = beat;
+    if (beat == MovieBeat.none || !_playing) return;
+    final engine = LibraryScope.read(context).engine;
+    unawaited(engine.playSound(MovieBeat.sound));
+    _beatTimer = Timer.periodic(
+      Duration(milliseconds: (beat.seconds * 1000).round()),
+      (_) => unawaited(engine.playSound(MovieBeat.sound)),
+    );
+  }
+
+  ///
+  /// Stops hitting the beat.
+  ///
+  void _stopBeat() {
+    _beatTimer?.cancel();
+    _beatTimer = null;
   }
 
   ///
@@ -241,6 +277,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
     if (ready && style.speed != _appliedSpeed) {
       _appliedSpeed = style.speed;
       unawaited(player.setPlaybackSpeed(style.speed));
+    }
+    // A beat chosen in its card starts hitting at once.
+    if (style.beat != _beating) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startBeat();
+      });
     }
     return Scaffold(
       backgroundColor: AppColors.screen,
@@ -385,6 +427,11 @@ class _PreviewScreenState extends State<PreviewScreen> {
                   style.speed,
                   controller.localeName,
                 ),
+                MovieOption.beat => switch (style.beat) {
+                  MovieBeat.none => null,
+                  MovieBeat.half => '½ s',
+                  final b => '${b.seconds.round()} s',
+                },
                 MovieOption.quality => switch (effectiveQuality(style, clips)) {
                   MovieQuality.hd720 => '720p',
                   MovieQuality.hd1080 => '1080p',

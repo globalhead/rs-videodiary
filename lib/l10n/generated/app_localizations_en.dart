@@ -654,6 +654,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackSpeed => 'Playback speed';
 
   @override
+  String get beat => 'Beat';
+
+  @override
+  String get beatOff => 'Off';
+
+  @override
+  String get beatHint =>
+      'A drum hit every this many seconds. Works best when every clip is that long, or a multiple of it.';
+
+  @override
+  String beatMisfits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips don\'t fit the beat.',
+      one: '1 clip doesn\'t fit the beat.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String movieLengthNormal(String length) {
     return 'At normal speed the movie is $length long.';
   }

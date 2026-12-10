@@ -1190,6 +1190,30 @@ abstract class AppLocalizations {
   /// **'Playback speed'**
   String get playbackSpeed;
 
+  /// A drum beat laid under the whole movie, one hit every chosen number of seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat'**
+  String get beat;
+
+  /// No description provided for @beatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get beatOff;
+
+  /// No description provided for @beatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A drum hit every this many seconds. Works best when every clip is that long, or a multiple of it.'**
+  String get beatHint;
+
+  /// No description provided for @beatMisfits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip doesn\'t fit the beat.} other{{count} clips don\'t fit the beat.}}'**
+  String beatMisfits(int count);
+
   /// No description provided for @movieLengthNormal.
   ///
   /// In en, this message translates to:

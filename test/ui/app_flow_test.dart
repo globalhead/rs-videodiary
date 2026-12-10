@@ -972,7 +972,25 @@ void main() {
     expect(
       t.controller.movieById('m')!.style.orientation,
       MovieOrientation.landscape,
+    ); // A beat starts hitting in the preview as soon as it's chosen.
+    await tester.scrollUntilVisible(find.text('Beat'), 80, scrollable: row);
+    await tester.tap(find.text('Beat'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    t.engine.calls.clear();
+    await tester.tap(find.text('1 s'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 2100));
+    expect(
+      t.engine.calls.where((c) => c == 'playSound ${MovieBeat.sound}').length,
+      3,
     );
+    await tester.tap(find.byTooltip('Done'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    // Leaving the preview stops it.
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump(const Duration(milliseconds: 500));
   });
 
   testWidgets('selected clips can be deleted after asking', (tester) async {

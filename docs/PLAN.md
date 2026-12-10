@@ -192,9 +192,16 @@ login, the ads and the branding.
   picture (movie settings, Text): none, light, medium or strong (35%,
   55% or 80% cover). It's part of the shared caption layout, so the
   preview and the rendered movie match. Greyed out while dates are off.
+- Beat (movie settings): off, or a drum hit every ½, 1, 2 or 3 seconds of
+  the finished movie, from its start, over the clips' own sound. It suits
+  movies whose clips are all as long as the beat or a multiple; the
+  setting says how many clips don't fit. The hit is made by
+  tool/make_beat_sound.py. The render lays it into a sound track of its
+  own after speeding up, so it keeps its time; the preview plays it as a
+  system sound (quiet when the phone is on silent).
 - A preview plays the whole movie with dates and captions before rendering.
   Under its controls, a row of tools (Text, Position, Size, Orientation,
-  Speed, Quality, Font, Cover) opens each movie setting in the same
+  Speed, Beat, Quality, Font, Cover) opens each movie setting in the same
   sliding grey card as the cutting screen, with Cancel (puts the setting
   back) and Done. Changes save at once and the preview follows them; a
   tool whose setting differs from a new movie's is violet. The movie

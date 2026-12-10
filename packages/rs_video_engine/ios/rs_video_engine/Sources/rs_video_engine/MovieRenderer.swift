@@ -45,14 +45,22 @@ struct RenderJob {
   /// How fast the movie plays: 1 is normal, 2 twice as fast.
   let speed: Double
 
+  /// The drum hit laid every [beatEvery] seconds of the finished movie,
+  /// or nil for no beat.
+  let beat: URL?
+  let beatEvery: Double
+
   ///
-  /// Reads the job from the call's arguments.
+  /// Reads the job from the call's arguments, with the beat's sound file
+  /// at [beat] when the job asks for one.
   ///
-  init(_ args: [String: Any]) {
+  init(_ args: [String: Any], beat: URL? = nil) {
     clips = (args["clips"] as? [[String: Any]] ?? []).map(RenderClip.init)
     size = CGSize(width: args.int("width"), height: args.int("height"))
     output = URL(fileURLWithPath: args.string("outputPath"))
     speed = max(1, (args["speed"] as? NSNumber)?.doubleValue ?? 1)
+    beatEvery = (args["beatEvery"] as? NSNumber)?.doubleValue ?? 0
+    self.beat = beatEvery > 0 ? beat : nil
   }
 }
 
@@ -166,6 +174,10 @@ final class MovieRenderer: @unchecked Sendable {
       cursor = played(cursor)
     }
 
+    if let beat = job.beat {
+      try await addBeat(beat, every: job.beatEvery, to: composition, length: cursor)
+    }
+
     let instruction = AVMutableVideoCompositionInstruction()
     instruction.timeRange = CMTimeRange(start: .zero, duration: cursor)
     instruction.backgroundColor = UIColor.black.cgColor
@@ -214,6 +226,37 @@ final class MovieRenderer: @unchecked Sendable {
     lock.lock()
     session = nil
     lock.unlock()
+  }
+
+  ///
+  /// Lays the drum hit at [url] into a sound track of its own, every
+  /// [every] seconds from the start until [length]. Added after the
+  /// movie is sped up, so the beat keeps its own time. A hit is cut short
+  /// where the next one or the movie's end comes first.
+  ///
+  private func addBeat(
+    _ url: URL, every: Double, to composition: AVMutableComposition, length: CMTime
+  ) async throws {
+    guard every > 0,
+      let hit = try await AVURLAsset(url: url).loadTracks(withMediaType: .audio).first,
+      let track = composition.addMutableTrack(
+        withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+    else { return }
+    let hitRange = try await hit.load(.timeRange)
+    let step = CMTime(seconds: every, preferredTimescale: 600)
+    var at = CMTime.zero
+    while at < length {
+      // Silence up to this hit, so each lands at its own time.
+      let end = track.timeRange.end
+      if at > end {
+        track.insertEmptyTimeRange(CMTimeRange(start: end, end: at))
+      }
+      let room = CMTimeMinimum(step, CMTimeSubtract(length, at))
+      let piece = CMTimeRange(
+        start: hitRange.start, duration: CMTimeMinimum(hitRange.duration, room))
+      try track.insertTimeRange(piece, of: hit, at: at)
+      at = CMTimeAdd(at, step)
+    }
   }
 
   ///

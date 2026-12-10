@@ -147,6 +147,7 @@ enum MovieOption {
   size,
   orientation,
   speed,
+  beat,
   quality,
   font,
   cover;
@@ -160,6 +161,7 @@ enum MovieOption {
     size => t.size,
     orientation => t.orientation,
     speed => t.playbackSpeed,
+    beat => t.beat,
     quality => t.quality,
     font => t.font,
     cover => t.cover,
@@ -183,6 +185,7 @@ enum MovieOption {
     size => Icons.format_size,
     orientation => Icons.screen_rotation_alt,
     speed => Icons.speed,
+    beat => Icons.graphic_eq,
     quality => Icons.high_quality_outlined,
     font => Icons.font_download_outlined,
     cover => Icons.image_outlined,
@@ -203,6 +206,7 @@ enum MovieOption {
       size => style.size != fresh.size,
       orientation => style.orientation != fresh.orientation,
       speed => style.speed != fresh.speed,
+      beat => style.beat != fresh.beat,
       quality => style.quality != fresh.quality,
       font => style.font != fresh.font,
       cover => false,
@@ -313,6 +317,7 @@ class MovieOptionControls extends StatelessWidget {
         clips: clips,
         onChanged: (v) => set(style.copyWith(speed: v)),
       ),
+      MovieOption.beat => _beatControls(t, style, clips, set),
       MovieOption.quality => _qualityControls(t, style, clips, set),
       MovieOption.font => Column(
         children: [
@@ -327,6 +332,51 @@ class MovieOptionControls extends StatelessWidget {
       ),
       MovieOption.cover => _CoverRow(movie: movie, clips: clips),
     };
+  }
+
+  ///
+  /// The beat choices, and how many clips don't fit the chosen beat: a
+  /// clip fits when it plays for the beat's length or a multiple of it.
+  ///
+  Widget _beatControls(
+    AppLocalizations t,
+    MovieStyle style,
+    List<Clip> clips,
+    ValueChanged<MovieStyle> set,
+  ) {
+    final every = style.beat.seconds;
+    final misfits = every == 0
+        ? 0
+        : clips.where((c) {
+            final played = c.duration.inMilliseconds / 1000 / style.speed;
+            final hits = played / every;
+            return hits < 0.95 || (hits - hits.round()).abs() > 0.05;
+          }).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ChoiceSegments<MovieBeat>(
+          value: style.beat,
+          options: {
+            MovieBeat.none: t.beatOff,
+            MovieBeat.half: '½ s',
+            MovieBeat.one: '1 s',
+            MovieBeat.two: '2 s',
+            MovieBeat.three: '3 s',
+          },
+          onChanged: (v) => set(style.copyWith(beat: v)),
+        ),
+        const SizedBox(height: 8),
+        Text(t.beatHint, style: AppText.small),
+        if (misfits > 0) ...[
+          const SizedBox(height: 4),
+          Text(
+            t.beatMisfits(misfits),
+            style: AppText.small.copyWith(color: AppColors.violet),
+          ),
+        ],
+      ],
+    );
   }
 
   ///
