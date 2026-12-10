@@ -24,6 +24,8 @@ enum PhotoEffect {
   shakeUpDownIn,
   bounceIntoCameraIn,
   expandIn,
+  swipeInLeft,
+  swipeInRight,
   wiggle,
   shakeLeftRight,
   shakeUpDown,
@@ -50,6 +52,7 @@ enum PhotoEffect {
     shakeLeftRightIn || shakeUpDownIn => 1,
     bounceIntoCameraIn => 3 / 2.4,
     expandIn => 0.6,
+    swipeInLeft || swipeInRight => 0.35,
     _ => 0,
   };
 
@@ -59,7 +62,9 @@ enum PhotoEffect {
   PhotoMotion at(double seconds) {
     final t = seconds;
     // The intros fade out their movement and then stay at rest.
-    final fade = restsAfter == 0 ? 1.0 : 1 - math.min(1.0, t / restsAfter);
+    final double fade = restsAfter == 0
+        ? 1.0
+        : 1 - math.min(1.0, t / restsAfter);
     switch (this) {
       case none:
         return still;
@@ -94,6 +99,13 @@ enum PhotoEffect {
           turn: 0,
           scale: 1 + 0.25 * fade * math.sin(math.pi * 2.4 * t).abs(),
         );
+      case swipeInLeft:
+        // Swept in fast from beyond the right edge, moving left, slowing
+        // as it lands.
+        return (dx: fade * fade * fade, dy: 0, turn: 0, scale: 1);
+      case swipeInRight:
+        // The same from beyond the left edge, moving right.
+        return (dx: -fade * fade * fade, dy: 0, turn: 0, scale: 1);
       case expandIn:
         // Grows from the middle to the whole frame, slowing as it arrives.
         return (

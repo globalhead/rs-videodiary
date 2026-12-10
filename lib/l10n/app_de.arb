@@ -98,6 +98,8 @@
   "effectShakeUpDownIn": "Hoch-runter-Schüttel-Intro",
   "effectBounceIntoCameraIn": "Kamera-Hüpf-Intro",
   "effectExpandIn": "Aus der Mitte aufziehen",
+  "effectSwipeInLeft": "Nach links hereinwischen",
+  "effectSwipeInRight": "Nach rechts hereinwischen",
   "effectWiggle": "Wackeln",
   "effectShakeLeftRight": "Links-rechts schütteln",
   "effectShakeUpDown": "Hoch-runter schütteln",

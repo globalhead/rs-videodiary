@@ -339,6 +339,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get effectExpandIn => 'Aus der Mitte aufziehen';
 
   @override
+  String get effectSwipeInLeft => 'Nach links hereinwischen';
+
+  @override
+  String get effectSwipeInRight => 'Nach rechts hereinwischen';
+
+  @override
   String get effectWiggle => 'Wackeln';
 
   @override

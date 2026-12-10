@@ -26,9 +26,11 @@ void main() {
       PhotoEffect.shakeUpDownIn,
       PhotoEffect.bounceIntoCameraIn,
       PhotoEffect.expandIn,
+      PhotoEffect.swipeInLeft,
+      PhotoEffect.swipeInRight,
     ];
     for (final effect in intros) {
-      expect(effect.restsAfter, inInclusiveRange(0.5, 1.5));
+      expect(effect.restsAfter, inInclusiveRange(0.3, 1.5));
       final early = effect.at(0.1);
       expect(
         early.dx != 0 || early.dy != 0 || early.scale != 1,
@@ -39,6 +41,10 @@ void main() {
         expect(effect.at(t), _near, reason: '${effect.name} at $t');
       }
     }
+    // The swipes start a whole frame away and arrive within half a second.
+    expect(PhotoEffect.swipeInLeft.at(0).dx, 1);
+    expect(PhotoEffect.swipeInRight.at(0).dx, -1);
+    expect(PhotoEffect.swipeInLeft.restsAfter, lessThan(0.5));
     // Expand in starts as a dot in the middle and grows to the frame.
     expect(PhotoEffect.expandIn.at(0).scale, PhotoEffect.smallest);
     expect(PhotoEffect.expandIn.at(0.3).scale, inExclusiveRange(0.5, 1));

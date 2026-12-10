@@ -338,6 +338,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectExpandIn => 'Expand in';
 
   @override
+  String get effectSwipeInLeft => 'Swipe in left';
+
+  @override
+  String get effectSwipeInRight => 'Swipe in right';
+
+  @override
   String get effectWiggle => 'Wiggle';
 
   @override

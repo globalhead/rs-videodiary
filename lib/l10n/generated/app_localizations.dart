@@ -656,6 +656,18 @@ abstract class AppLocalizations {
   /// **'Expand in'**
   String get effectExpandIn;
 
+  /// A photo effect: sweeps in fast from the right edge, moving left, then stays still.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe in left'**
+  String get effectSwipeInLeft;
+
+  /// A photo effect: sweeps in fast from the left edge, moving right, then stays still.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe in right'**
+  String get effectSwipeInRight;
+
   /// No description provided for @effectWiggle.
   ///
   /// In en, this message translates to:

@@ -16,6 +16,8 @@ enum PhotoEffect: String {
   case shakeUpDownIn
   case bounceIntoCameraIn
   case expandIn
+  case swipeInLeft
+  case swipeInRight
   case wiggle
   case shakeLeftRight
   case shakeUpDown
@@ -38,6 +40,7 @@ enum PhotoEffect: String {
     case .shakeLeftRightIn, .shakeUpDownIn: return 1
     case .bounceIntoCameraIn: return 3 / 2.4
     case .expandIn: return 0.6
+    case .swipeInLeft, .swipeInRight: return 0.35
     default: return 0
     }
   }
@@ -58,6 +61,10 @@ enum PhotoEffect: String {
       return (0, 0.05 * fade * sin(2 * .pi * 6 * t), 0, 1)
     case .bounceIntoCameraIn:
       return (0, 0, 0, 1 + 0.25 * fade * abs(sin(.pi * 2.4 * t)))
+    case .swipeInLeft:
+      return (fade * fade * fade, 0, 0, 1)
+    case .swipeInRight:
+      return (-fade * fade * fade, 0, 0, 1)
     case .expandIn:
       return (0, 0, 0, max(Self.smallest, 1 - fade * fade * fade))
     case .wiggle:

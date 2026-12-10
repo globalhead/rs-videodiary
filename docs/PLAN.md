@@ -71,7 +71,9 @@ login, the ads and the branding.
   It can be given an effect (default none). First the intros, which move
   only for about the first second and then hold still: bounce intro,
   shake left–right intro, shake up–down intro, camera bounce intro (each
-  dying away), and expand in (grows from the middle to the whole frame).
+  dying away), expand in (grows from the middle to the whole frame),
+  and swipe in left and swipe in right (swept in fast from beyond the
+  right or left edge, in about a third of a second).
   Then the ones that keep moving: wiggle, shake left–right, shake
   up–down, bounce, or bounce into camera (a springy zoom in and out). The
   clip's thumbnail is taken once an intro has settled. Where the movement uncovers the photo's frame, dark grey shows.
