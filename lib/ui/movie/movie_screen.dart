@@ -460,7 +460,10 @@ class _MovieScreenState extends State<MovieScreen> {
               SafeArea(
                 top: false,
                 minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                // Top-aligned, so the hint under Render doesn't push the
+                // buttons out of line.
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: PrimaryButton(
@@ -475,15 +478,27 @@ class _MovieScreenState extends State<MovieScreen> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: PrimaryButton(
-                        label: t.render,
-                        icon: Icons.movie_creation_outlined,
-                        tinted: true,
-                        outlined: true,
-                        small: true,
-                        onPressed: playable
-                            ? () => _open(context, render: true)
-                            : null,
+                      child: Column(
+                        children: [
+                          PrimaryButton(
+                            label: t.render,
+                            icon: Icons.movie_creation_outlined,
+                            tinted: true,
+                            outlined: true,
+                            small: true,
+                            onPressed: playable
+                                ? () => _open(context, render: true)
+                                : null,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            t.renderHint,
+                            textAlign: TextAlign.center,
+                            style: AppText.small.copyWith(
+                              color: AppColors.mutedOnDark,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

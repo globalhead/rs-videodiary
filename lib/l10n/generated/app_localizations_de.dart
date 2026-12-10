@@ -55,6 +55,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cancel => 'Abbrechen';
 
   @override
+  String get renderHint => 'Speichert den Film auf deinem Gerät.';
+
+  @override
   String get cancelSelecting => 'Auswahl beenden';
 
   @override

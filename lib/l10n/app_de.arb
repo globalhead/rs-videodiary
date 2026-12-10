@@ -14,6 +14,7 @@
   "create": "Anlegen",
   "save": "Sichern",
   "cancel": "Abbrechen",
+  "renderHint": "Speichert den Film auf deinem Gerät.",
   "cancelSelecting": "Auswahl beenden",
   "delete": "Löschen",
   "done": "Fertig",

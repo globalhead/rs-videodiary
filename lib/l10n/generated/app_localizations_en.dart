@@ -55,6 +55,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
+  String get renderHint => 'Saves the movie to your device.';
+
+  @override
   String get cancelSelecting => 'Cancel Selecting';
 
   @override

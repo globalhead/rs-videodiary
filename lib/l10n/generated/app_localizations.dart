@@ -164,6 +164,12 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
+  /// Small hint under the Render button on the clip grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves the movie to your device.'**
+  String get renderHint;
+
   /// Leaves select mode in the movie's clip grid without doing anything to the chosen clips.
   ///
   /// In en, this message translates to:
