@@ -521,7 +521,8 @@ class _BarTextButton extends StatelessWidget {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.violet,
+        foregroundColor: AppColors.white,
+        disabledForegroundColor: AppColors.white.withValues(alpha: 0.4),
         backgroundColor: AppColors.violetTint,
         shape: const StadiumBorder(),
         minimumSize: const Size(0, 40),
@@ -563,7 +564,7 @@ class _AddTile extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.add, color: AppColors.violet, size: 32),
+              const Icon(Icons.add, color: AppColors.white, size: 32),
               const SizedBox(height: 4),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -573,7 +574,7 @@ class _AddTile extends StatelessWidget {
                   maxLines: 2,
                   style: AppText.label.copyWith(
                     fontSize: 11,
-                    color: AppColors.violet,
+                    color: AppColors.white,
                   ),
                 ),
               ),

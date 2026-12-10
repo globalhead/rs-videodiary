@@ -14,7 +14,7 @@ abstract final class AppColors {
   static const lavender = Color(0xFFF4F1FF);
   static const lavenderBorder = Color(0xFFDCD3FF);
 
-  /// Translucent violet, behind violet labels on the dark clip grid, so
+  /// Translucent violet, behind white labels on the dark clip grid, so
   /// its buttons don't glare.
   static const violetTint = Color(0x386C4BFF);
   static const line = Color(0xFFEDEAF2);

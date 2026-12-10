@@ -40,7 +40,7 @@ class PrimaryButton extends StatelessWidget {
   /// A lower button, for rows of two.
   final bool small;
 
-  /// Translucent violet with a violet label, for the dark clip grid.
+  /// Translucent violet with a white label, for the dark clip grid.
   final bool tinted;
 
   ///
@@ -57,7 +57,7 @@ class PrimaryButton extends StatelessWidget {
         ? AppColors.ink
         : AppColors.violet;
     final foreground = tinted
-        ? AppColors.violet
+        ? AppColors.white
         : light
         ? AppColors.ink
         : AppColors.white;
@@ -127,7 +127,7 @@ class CircleIconButton extends StatelessWidget {
   final String tooltip;
   final VoidCallback? onPressed;
 
-  /// Translucent violet with a violet icon and no outline, for the dark
+  /// Translucent violet with a white icon and no outline, for the dark
   /// clip grid.
   final bool tinted;
 
@@ -142,7 +142,7 @@ class CircleIconButton extends StatelessWidget {
       icon: Icon(icon, size: 20),
       style: IconButton.styleFrom(
         fixedSize: const Size(44, 44),
-        foregroundColor: tinted ? AppColors.violet : AppColors.ink,
+        foregroundColor: tinted ? AppColors.white : AppColors.ink,
         backgroundColor: tinted ? AppColors.violetTint : AppColors.white,
         side: tinted
             ? BorderSide.none
