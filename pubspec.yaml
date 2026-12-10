@@ -32,6 +32,15 @@ flutter:
   assets:
     - assets/sounds/cut.wav
     - assets/sounds/beat.wav
+    # A photo clip's sounds (lib/domain/photo_sound.dart).
+    - assets/sounds/photo_whoosh.wav
+    - assets/sounds/photo_pop.wav
+    - assets/sounds/photo_boing.wav
+    - assets/sounds/photo_ding.wav
+    - assets/sounds/photo_click.wav
+    - assets/sounds/photo_chime.wav
+    - assets/sounds/photo_thump.wav
+    - assets/sounds/photo_sparkle.wav
   # The live preview of a clip's light and colour (lib/domain/tone.dart).
   shaders:
     - shaders/look.frag

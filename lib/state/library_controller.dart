@@ -436,6 +436,7 @@ class LibraryController extends ChangeNotifier {
   ) {
     final width = look.sideways ? cut.height : cut.width;
     final height = look.sideways ? cut.width : cut.height;
+    final sound = look.sound.playedWith(look.effect);
     return engine.adjustClip(
       source: source,
       dest: folders.clipPath('$stem.mov'),
@@ -451,6 +452,8 @@ class LibraryController extends ChangeNotifier {
       volume: look.volume,
       crop: height == 0 ? null : look.cropFor(width / height, frame: frame),
       effect: look.effect == PhotoEffect.none ? null : look.effect.name,
+      soundAsset: sound?.asset,
+      soundAt: sound?.startsAt(look.effect) ?? 0,
     );
   }
 

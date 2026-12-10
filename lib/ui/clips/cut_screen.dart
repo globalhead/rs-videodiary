@@ -14,6 +14,7 @@ import '../../domain/local_date.dart';
 import '../../domain/movie.dart';
 import '../../domain/movie_rules.dart';
 import '../../domain/photo_effect.dart';
+import '../../domain/photo_sound.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/library_controller.dart';
 import '../common/buttons.dart';
@@ -246,7 +247,12 @@ class _CutScreenState extends State<CutScreen> {
       _info = null;
       _aspect = null;
       if (keepFields) {
-        if (!_asPhoto) _look = _look.copyWith(effect: PhotoEffect.none);
+        if (!_asPhoto) {
+          _look = _look.copyWith(
+            effect: PhotoEffect.none,
+            sound: PhotoSound.none,
+          );
+        }
         return;
       }
       _asPhoto = false;
@@ -837,6 +843,13 @@ class _CutScreenState extends State<CutScreen> {
             changed: _look.effect != PhotoEffect.none,
             enabled: _isPhoto,
           ),
+          tab(
+            _Tool.sound,
+            t.photoSound,
+            icon: Icons.music_note_outlined,
+            changed: _look.sound != PhotoSound.none,
+            enabled: _isPhoto,
+          ),
         ],
       ),
     );
@@ -919,6 +932,7 @@ class _CutScreenState extends State<CutScreen> {
           _Tool.picture => t.picture,
           _Tool.volume => t.volume,
           _Tool.effect => t.photoEffect,
+          _Tool.sound => t.photoSound,
           _ => _toneLabel(t, tool),
         },
         _LookControls(
@@ -927,6 +941,8 @@ class _CutScreenState extends State<CutScreen> {
           hasSound: hasSound,
           isPhoto: _isPhoto,
           onChanged: _setLook,
+          onHear: (asset) =>
+              unawaited(LibraryScope.read(context).engine.playSound(asset)),
         ),
       ),
     };
@@ -1181,6 +1197,7 @@ enum _Tool {
   vignette,
   volume,
   effect,
+  sound,
 }
 
 /// The tools that each change one light or colour setting with a slider,
@@ -1384,22 +1401,28 @@ class _LookControls extends StatelessWidget {
     required this.hasSound,
     required this.isPhoto,
     required this.onChanged,
+    required this.onHear,
   });
 
   /// Which tool's controls to show: picture, a light or colour setting,
-  /// volume or effect.
+  /// volume, effect or sound.
   final _Tool part;
   final ClipLook look;
   final bool hasSound;
 
-  /// Whether the clip is a photo, which can be given an effect.
+  /// Whether the clip is a photo, which can be given an effect and a
+  /// sound.
   final bool isPhoto;
   final ValueChanged<ClipLook> onChanged;
+
+  /// Plays the sound asset given, so a chosen sound is heard.
+  final ValueChanged<String> onHear;
 
   ///
   /// Draws [part]'s controls: the rotate and flip buttons with the choice
   /// between the whole picture and filling the frame (and its enlarge
-  /// slider), or a light, colour or volume slider, or the effects.
+  /// slider), or a light, colour or volume slider, or the effects or
+  /// sounds.
   ///
   @override
   Widget build(BuildContext context) {
@@ -1409,6 +1432,7 @@ class _LookControls extends StatelessWidget {
       children: switch (part) {
         _Tool.volume => [_volume(t)],
         _Tool.effect => _effects(t),
+        _Tool.sound => _sounds(t),
         _Tool.picture => _frame(t),
         _ => [_tone(t)],
       },
@@ -1525,6 +1549,51 @@ class _LookControls extends StatelessWidget {
       ],
     ),
   ];
+
+  ///
+  /// The sound chips; choosing one plays it. A video shows them greyed
+  /// out.
+  ///
+  List<Widget> _sounds(AppLocalizations t) => [
+    Text(isPhoto ? t.soundHint : t.soundsForPhotos, style: AppText.small),
+    const SizedBox(height: 8),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final sound in PhotoSound.values)
+          ChoiceChip(
+            label: Text(_soundName(t, sound)),
+            selected: look.sound == sound,
+            onSelected: isPhoto
+                ? (_) {
+                    onChanged(look.copyWith(sound: sound));
+                    if (sound.playedWith(look.effect) case final played?) {
+                      onHear(played.asset);
+                    }
+                  }
+                : null,
+          ),
+      ],
+    ),
+  ];
+
+  ///
+  /// The name shown for [sound].
+  ///
+  static String _soundName(AppLocalizations t, PhotoSound sound) =>
+      switch (sound) {
+        PhotoSound.none => t.effectNone,
+        PhotoSound.matchEffect => t.soundMatchEffect,
+        PhotoSound.whoosh => t.soundWhoosh,
+        PhotoSound.pop => t.soundPop,
+        PhotoSound.boing => t.soundBoing,
+        PhotoSound.ding => t.soundDing,
+        PhotoSound.click => t.soundClick,
+        PhotoSound.chime => t.soundChime,
+        PhotoSound.thump => t.soundThump,
+        PhotoSound.sparkle => t.soundSparkle,
+      };
 
   ///
   /// The name shown for [effect].

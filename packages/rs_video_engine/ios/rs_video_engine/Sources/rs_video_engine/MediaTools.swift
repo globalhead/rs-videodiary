@@ -158,17 +158,25 @@ enum MediaTools {
   /// only that part of the turned and mirrored picture is kept, given in
   /// shares of its width and height from its top left corner. With
   /// [effect], the picture moves over dark grey as the clip plays. Writes
-  /// a thumbnail to [thumbnail] and returns the new clip's details.
+  /// a thumbnail to [thumbnail] and returns the new clip's details. With
+  /// [sound], that sound file is laid in [soundAt] seconds from the start.
   ///
   static func adjust(
     source: URL, dest: URL, thumbnail: URL,
     quarterTurns: Int, flipped: Bool, tone: Tone, volume: Float,
-    crop: CGRect? = nil, effect: PhotoEffect? = nil
+    crop: CGRect? = nil, effect: PhotoEffect? = nil,
+    sound: URL? = nil, soundAt: Double = 0
   ) async throws -> [String: Any] {
-    let asset = AVURLAsset(url: source)
-    guard let video = try await asset.loadTracks(withMediaType: .video).first else {
+    let original = AVURLAsset(url: source)
+    guard let video = try await original.loadTracks(withMediaType: .video).first else {
       throw EngineError.noVideoTrack
     }
+    let asset: AVAsset =
+      if let sound {
+        try await withSound(original, sound: sound, at: soundAt)
+      } else {
+        original
+      }
     let size = try await uprightSize(video)
     let turns = ((quarterTurns % 4) + 4) % 4
     let turned =
@@ -228,6 +236,38 @@ enum MediaTools {
     let rest = min(effect?.restsAfter ?? 0, max(0, duration - frameDuration.seconds))
     try await writeThumbnail(of: dest, to: thumbnail, at: rest)
     return try await inspect(dest)
+  }
+
+  ///
+  /// [asset] with the sound file at [sound] laid over it [seconds] from
+  /// the start, cut off where the asset ends. The asset's own picture and
+  /// sound are kept as they are.
+  ///
+  static func withSound(_ asset: AVAsset, sound: URL, at seconds: Double)
+    async throws -> AVAsset
+  {
+    let mixed = AVMutableComposition()
+    let length = try await asset.load(.duration)
+    let whole = CMTimeRange(start: .zero, duration: length)
+    for track in try await asset.load(.tracks) {
+      guard
+        let copy = mixed.addMutableTrack(
+          withMediaType: track.mediaType, preferredTrackID: kCMPersistentTrackID_Invalid)
+      else { continue }
+      try copy.insertTimeRange(whole, of: track, at: .zero)
+      copy.preferredTransform = try await track.load(.preferredTransform)
+    }
+    let effect = AVURLAsset(url: sound)
+    let start = CMTime(seconds: max(0, seconds), preferredTimescale: 600)
+    if let audio = try await effect.loadTracks(withMediaType: .audio).first,
+      start < length,
+      let lane = mixed.addMutableTrack(
+        withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+    {
+      let fits = CMTimeMinimum(try await effect.load(.duration), length - start)
+      try lane.insertTimeRange(CMTimeRange(start: .zero, duration: fits), of: audio, at: start)
+    }
+    return mixed
   }
 
   ///

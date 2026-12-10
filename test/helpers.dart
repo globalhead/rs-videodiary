@@ -223,11 +223,14 @@ class FakeVideoEngine implements VideoEngine {
     required double volume,
     ({double left, double top, double width, double height})? crop,
     String? effect,
+    String? soundAsset,
+    double soundAt = 0,
   }) async {
     calls.add(
       'adjustClip $quarterTurns $flipped $colourShift $volume'
       '${_tone(brilliance, contrast, saturation, vibrance, vignette)}'
       '${effect == null ? '' : ' effect $effect'}'
+      '${soundAsset == null ? '' : ' sound $soundAsset at $soundAt'}'
       '${crop == null ? '' : ' crop ${crop.left.toStringAsFixed(3)} '
                 '${crop.top.toStringAsFixed(3)} '
                 '${crop.width.toStringAsFixed(3)} '
