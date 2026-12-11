@@ -74,6 +74,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
   MovieStyle? _before;
   String? _beforeCover;
   final _players = <int, VideoPlayerController>{};
+
+  /// How long a newly loaded clip plays silently before it's shown, so its
+  /// player is running when its turn comes.
+  static const _warmUp = Duration(milliseconds: 300);
   int _index = 0;
   bool _playing = false;
   bool _finished = false;
@@ -122,6 +126,15 @@ class _PreviewScreenState extends State<PreviewScreen> {
     );
     _players[i] = player;
     await player.initialize();
+    // A freshly loaded player on the iPhone skips the first moments it
+    // plays, which is where a photo's intro is. Playing it briefly,
+    // silently, first means it later starts from its very first frame.
+    await player.setVolume(0);
+    await player.play();
+    await Future<void>.delayed(_warmUp);
+    if (_players[i] != player) return player;
+    await player.pause();
+    await player.seekTo(Duration.zero);
     await player.setVolume(_clips[i].sound ? 1 : 0);
     return player;
   }
