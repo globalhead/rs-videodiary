@@ -173,6 +173,12 @@ final class MovieRenderer: @unchecked Sendable {
         CMTimeRange(start: .zero, duration: cursor), toDuration: played(cursor))
       cursor = played(cursor)
     }
+    // Where the picture really ends. Squeezing can round it a tick away
+    // from the sum above; a beat running past the picture, or the picture
+    // past the instruction, makes the export fail.
+    if videoTrack.timeRange.duration > .zero {
+      cursor = videoTrack.timeRange.end
+    }
 
     if let beat = job.beat {
       try await addBeat(beat, every: job.beatEvery, to: composition, length: cursor)
@@ -252,6 +258,8 @@ final class MovieRenderer: @unchecked Sendable {
         track.insertEmptyTimeRange(CMTimeRange(start: end, end: at))
       }
       let room = CMTimeMinimum(step, CMTimeSubtract(length, at))
+      // A sliver at the very end isn't heard, and is left out.
+      if room.seconds < 0.02 { break }
       let piece = CMTimeRange(
         start: hitRange.start, duration: CMTimeMinimum(hitRange.duration, room))
       try track.insertTimeRange(piece, of: hit, at: at)
