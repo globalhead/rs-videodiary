@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:rs_video_engine/rs_video_engine.dart';
 import 'package:rs_videodiary/data/folders.dart';
 import 'package:rs_videodiary/data/library_store.dart';
@@ -50,6 +51,10 @@ class FakeVideoEngine implements VideoEngine {
 
   /// When set, rendering throws [RenderCancelled].
   bool cancelRenders = false;
+
+  /// When set, rendering fails with this message, as the iPhone's
+  /// exporter would.
+  String? failRenders;
 
   final List<String> calls = [];
   final List<String> saved = [];
@@ -289,6 +294,9 @@ class FakeVideoEngine implements VideoEngine {
   Future<void> render(RenderJob job) async {
     lastJob = job;
     if (cancelRenders) throw const RenderCancelled();
+    if (failRenders case final message?) {
+      throw PlatformException(code: 'failed', message: message);
+    }
     await File(job.outputPath).writeAsString('movie');
   }
 

@@ -535,6 +535,44 @@ void main() {
     expect(t.controller.movieById('m')!.style.quality, MovieQuality.hd1080);
   });
 
+  testWidgets('a failed render says why, in small print', (tester) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b'],
+          ),
+        ],
+      ),
+      files: true,
+    );
+    t.engine.failRenders = 'exportFailed("Operation Stopped")';
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Render'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Render').last);
+    await tester.pump();
+    for (
+      var i = 0;
+      i < 10 &&
+          find.text('exportFailed("Operation Stopped")').evaluate().isEmpty;
+      i++
+    ) {
+      await settleWithFiles(tester);
+    }
+    expect(
+      find.text("The movie couldn't be rendered. Please try again."),
+      findsOneWidget,
+    );
+    expect(find.text('exportFailed("Operation Stopped")'), findsOneWidget);
+  });
+
   testWidgets('swiping across tiles selects them all', (tester) async {
     await pump(
       tester,

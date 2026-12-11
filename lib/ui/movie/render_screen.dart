@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:rs_video_engine/rs_video_engine.dart';
 
 import '../../domain/movie.dart';
@@ -62,6 +63,10 @@ enum _Stage { rendering, saved, notSaved, failed }
 class _RenderScreenState extends State<RenderScreen> {
   _Stage _stage = _Stage.rendering;
   double _progress = 0;
+
+  /// What went wrong when the render failed, in the engine's words, shown
+  /// small under the message so a screenshot says why.
+  String? _failure;
   String? _output;
   Timer? _poll;
 
@@ -117,9 +122,15 @@ class _RenderScreenState extends State<RenderScreen> {
     } on RenderCancelled {
       _poll?.cancel();
       if (mounted) Navigator.of(context).pop();
-    } on Object {
+    } on Object catch (error) {
       _poll?.cancel();
-      if (mounted) setState(() => _stage = _Stage.failed);
+      if (!mounted) return;
+      setState(() {
+        _stage = _Stage.failed;
+        _failure = error is PlatformException
+            ? (error.message ?? error.code)
+            : '$error';
+      });
     }
   }
 
@@ -200,6 +211,14 @@ class _RenderScreenState extends State<RenderScreen> {
                   speedNote,
                   textAlign: TextAlign.center,
                   style: AppText.body.copyWith(color: AppColors.violet),
+                ),
+              ],
+              if (_stage == _Stage.failed && _failure != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  _failure!,
+                  textAlign: TextAlign.center,
+                  style: AppText.small,
                 ),
               ],
               if (rendering) ...[

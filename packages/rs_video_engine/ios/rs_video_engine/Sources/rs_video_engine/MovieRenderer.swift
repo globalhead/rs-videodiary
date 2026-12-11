@@ -181,7 +181,9 @@ final class MovieRenderer: @unchecked Sendable {
     }
 
     if let beat = job.beat {
-      try await addBeat(beat, every: job.beatEvery, to: composition, length: cursor)
+      try await addBeat(
+        beat, every: job.beatEvery, to: composition, length: cursor,
+        file: job.output.deletingLastPathComponent().appendingPathComponent("beat.caf"))
     }
 
     let instruction = AVMutableVideoCompositionInstruction()
@@ -236,34 +238,64 @@ final class MovieRenderer: @unchecked Sendable {
 
   ///
   /// Lays the drum hit at [url] into a sound track of its own, every
-  /// [every] seconds from the start until [length]. Added after the
-  /// movie is sped up, so the beat keeps its own time. A hit is cut short
-  /// where the next one or the movie's end comes first.
+  /// [every] seconds from the start, for [length]. Added after the movie
+  /// is sped up, so the beat keeps its own time. The hits are first
+  /// written into one continuous sound file beside the movie, so the
+  /// track is a single piece: many short pieces with gaps between them
+  /// can make the export fail.
   ///
   private func addBeat(
-    _ url: URL, every: Double, to composition: AVMutableComposition, length: CMTime
+    _ url: URL, every: Double, to composition: AVMutableComposition, length: CMTime,
+    file: URL
   ) async throws {
-    guard every > 0,
-      let hit = try await AVURLAsset(url: url).loadTracks(withMediaType: .audio).first,
+    guard every > 0, length.seconds > 0 else { return }
+    try Self.writeBeat(url, every: every, seconds: length.seconds, to: file)
+    let beat = AVURLAsset(url: file)
+    guard let sound = try await beat.loadTracks(withMediaType: .audio).first,
       let track = composition.addMutableTrack(
         withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
     else { return }
-    let hitRange = try await hit.load(.timeRange)
-    let step = CMTime(seconds: every, preferredTimescale: 600)
-    var at = CMTime.zero
-    while at < length {
-      // Silence up to this hit, so each lands at its own time.
-      let end = track.timeRange.end
-      if at > end {
-        track.insertEmptyTimeRange(CMTimeRange(start: end, end: at))
-      }
-      let room = CMTimeMinimum(step, CMTimeSubtract(length, at))
-      // A sliver at the very end isn't heard, and is left out.
-      if room.seconds < 0.02 { break }
-      let piece = CMTimeRange(
-        start: hitRange.start, duration: CMTimeMinimum(hitRange.duration, room))
-      try track.insertTimeRange(piece, of: hit, at: at)
-      at = CMTimeAdd(at, step)
+    let range = try await sound.load(.timeRange)
+    try track.insertTimeRange(
+      CMTimeRange(start: range.start, duration: CMTimeMinimum(range.duration, length)),
+      of: sound, at: .zero)
+  }
+
+  ///
+  /// Writes [seconds] of the drum hit at [hit] repeated every [every]
+  /// seconds, with silence between, to [dest] as a CAF file. Written one
+  /// beat at a time, so a long movie needs no more memory than a short
+  /// one.
+  ///
+  static func writeBeat(_ hit: URL, every: Double, seconds: Double, to dest: URL) throws {
+    let source = try AVAudioFile(forReading: hit)
+    let format = source.processingFormat
+    let hitFrames = AVAudioFrameCount(source.length)
+    let stepFrames = AVAudioFrameCount((every * format.sampleRate).rounded())
+    let total = AVAudioFrameCount((seconds * format.sampleRate).rounded())
+    guard stepFrames > 0, total > 0,
+      let one = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: hitFrames),
+      let step = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: stepFrames)
+    else { throw EngineError.unreadable(hit.lastPathComponent) }
+    try source.read(into: one)
+    guard let from = one.floatChannelData, let into = step.floatChannelData else {
+      throw EngineError.unreadable(hit.lastPathComponent)
+    }
+    // One beat: the hit, cut short if the beat is shorter, then silence.
+    let kept = Int(min(one.frameLength, stepFrames))
+    for channel in 0..<Int(format.channelCount) {
+      into[channel].update(repeating: 0, count: Int(stepFrames))
+      into[channel].update(from: from[channel], count: kept)
+    }
+    try? FileManager.default.removeItem(at: dest)
+    let out = try AVAudioFile(
+      forWriting: dest, settings: format.settings,
+      commonFormat: format.commonFormat, interleaved: format.isInterleaved)
+    var written: AVAudioFrameCount = 0
+    while written < total {
+      step.frameLength = min(stepFrames, total - written)
+      try out.write(from: step)
+      written += step.frameLength
     }
   }
 
