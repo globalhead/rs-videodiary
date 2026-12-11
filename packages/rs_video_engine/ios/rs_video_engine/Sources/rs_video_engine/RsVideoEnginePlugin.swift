@@ -138,7 +138,11 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
     case "playSound":
       let key = registrar.lookupKey(forAsset: args.string("asset"))
       if let path = Bundle.main.path(forResource: key, ofType: nil) {
-        SoundPlayer.play(path)
+        if args["asMedia"] as? Bool == true {
+          SoundPlayer.playAsMedia(path)
+        } else {
+          SoundPlayer.play(path)
+        }
       }
       result(nil)
     case "diskSpace":

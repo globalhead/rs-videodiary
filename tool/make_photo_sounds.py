@@ -111,7 +111,7 @@ def sparkle():
 
 def write(name, mix):
     """Saves [mix] as a mono 16-bit WAV, faded in over 2 ms so it doesn't
-    click, its loudest point at 85 % of full scale."""
+    click, its loudest point just under full scale."""
     mix = [v * min(1.0, i / (0.002 * RATE)) for i, v in enumerate(mix)]
     peak = max(abs(v) for v in mix)
     with wave.open(f'assets/sounds/photo_{name}.wav', 'wb') as out:
@@ -119,7 +119,7 @@ def write(name, mix):
         out.setsampwidth(2)
         out.setframerate(RATE)
         out.writeframes(b''.join(
-            struct.pack('<h', int(v / peak * 0.85 * 32767)) for v in mix))
+            struct.pack('<h', int(v / peak * 0.98 * 32767)) for v in mix))
 
 
 def main():

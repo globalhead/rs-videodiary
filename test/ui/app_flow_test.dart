@@ -683,7 +683,10 @@ void main() {
     await showTool(tester, 'Sound');
     await tap('Sound');
     await tap('Match effect');
-    expect(t.engine.calls, contains('playSound assets/sounds/photo_boing.wav'));
+    expect(
+      t.engine.calls,
+      contains('playSound assets/sounds/photo_boing.wav as media'),
+    );
     await done();
     await tester.drag(find.byType(FramingGestures), const Offset(0, -40));
     await tester.pump();

@@ -941,8 +941,9 @@ class _CutScreenState extends State<CutScreen> {
           hasSound: hasSound,
           isPhoto: _isPhoto,
           onChanged: _setLook,
-          onHear: (asset) =>
-              unawaited(LibraryScope.read(context).engine.playSound(asset)),
+          onHear: (asset) => unawaited(
+            LibraryScope.read(context).engine.playSound(asset, asMedia: true),
+          ),
         ),
       ),
     };

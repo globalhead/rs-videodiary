@@ -88,7 +88,7 @@ login, the ads and the branding.
   effect (swipes whoosh, bounces boing, expand in pops, spin in sparkles,
   shakes thump, wiggle clicks, no effect dings). Whoosh, boing and sparkle
   start with the movement; the others when the photo comes to rest.
-  Choosing a sound plays it. The sounds are made by
+  Choosing a sound plays it at the media volume, as loud as a video. The sounds are made by
   tool/make_photo_sounds.py and laid into the clip's video as its sound
   track, so they play wherever the clip does.
 - Cutting screen: a strip of frames with a window of the chosen length that's

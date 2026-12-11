@@ -458,8 +458,11 @@ abstract class VideoEngine {
   ///
   /// Plays the short sound bundled with the app as [asset] (its name in
   /// pubspec.yaml), as a system sound: quiet when the phone is on silent.
+  /// With [asMedia], it plays like a video's sound instead, at the media
+  /// volume, which is usually much louder than the ringer volume system
+  /// sounds follow.
   ///
-  Future<void> playSound(String asset);
+  Future<void> playSound(String asset, {bool asMedia = false});
 
   ///
   /// The size of the phone's storage and how much of it is free, in
@@ -749,8 +752,11 @@ class MethodChannelVideoEngine implements VideoEngine {
   /// Asks the Swift side to play the sound.
   ///
   @override
-  Future<void> playSound(String asset) =>
-      _channel.invokeMethod<void>('playSound', {'asset': asset});
+  Future<void> playSound(String asset, {bool asMedia = false}) =>
+      _channel.invokeMethod<void>('playSound', {
+        'asset': asset,
+        if (asMedia) 'asMedia': true,
+      });
 
   ///
   /// Asks the Swift side for the storage's size and free space.

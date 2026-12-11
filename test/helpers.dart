@@ -275,7 +275,8 @@ class FakeVideoEngine implements VideoEngine {
   /// Remembers which sound was played.
   ///
   @override
-  Future<void> playSound(String asset) async => calls.add('playSound $asset');
+  Future<void> playSound(String asset, {bool asMedia = false}) async =>
+      calls.add('playSound $asset${asMedia ? ' as media' : ''}');
 
   @override
   Future<({int total, int free})> diskSpace() async =>
