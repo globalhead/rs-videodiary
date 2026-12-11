@@ -551,7 +551,7 @@ void main() {
       ),
       files: true,
     );
-    t.engine.failRenders = 'exportFailed("Operation Stopped")';
+    t.engine.failRenders = 'AVFoundationErrorDomain -11800';
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Render'));
@@ -561,7 +561,10 @@ void main() {
     for (
       var i = 0;
       i < 10 &&
-          find.text('exportFailed("Operation Stopped")').evaluate().isEmpty;
+          find
+              .text('Error code: AVFoundationErrorDomain -11800')
+              .evaluate()
+              .isEmpty;
       i++
     ) {
       await settleWithFiles(tester);
@@ -570,7 +573,10 @@ void main() {
       find.text("The movie couldn't be rendered. Please try again."),
       findsOneWidget,
     );
-    expect(find.text('exportFailed("Operation Stopped")'), findsOneWidget);
+    expect(
+      find.text('Error code: AVFoundationErrorDomain -11800'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('swiping across tiles selects them all', (tester) async {

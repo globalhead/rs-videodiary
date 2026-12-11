@@ -275,6 +275,8 @@
   "renderDone": "Saved to your camera roll",
   "renderNotSaved": "Rendered, but not saved. Allow adding to Photos in Settings, or share it.",
   "renderFailed": "The movie couldn't be rendered. Please try again.",
+  "renderErrorCode": "Error code: {code}",
+  "@renderErrorCode": {"description": "Shown small under a failed render, so a screenshot says what went wrong.", "placeholders": {"code": {"type": "String"}}},
   "share": "Share",
   "stop": "Stop"
 }

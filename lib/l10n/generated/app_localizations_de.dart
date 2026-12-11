@@ -772,6 +772,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Film ließ sich nicht erstellen. Bitte versuch es noch mal.';
 
   @override
+  String renderErrorCode(String code) {
+    return 'Fehlercode: $code';
+  }
+
+  @override
   String get share => 'Teilen';
 
   @override

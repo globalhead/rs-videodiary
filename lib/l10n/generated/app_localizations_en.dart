@@ -770,6 +770,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The movie couldn\'t be rendered. Please try again.';
 
   @override
+  String renderErrorCode(String code) {
+    return 'Error code: $code';
+  }
+
+  @override
   String get share => 'Share';
 
   @override

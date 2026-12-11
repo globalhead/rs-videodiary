@@ -215,8 +215,8 @@ class _RenderScreenState extends State<RenderScreen> {
               ],
               if (_stage == _Stage.failed && _failure != null) ...[
                 const SizedBox(height: 16),
-                Text(
-                  _failure!,
+                SelectableText(
+                  t.renderErrorCode(_failure!),
                   textAlign: TextAlign.center,
                   style: AppText.small,
                 ),

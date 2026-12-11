@@ -414,8 +414,23 @@ enum MediaTools {
       throw EngineError.cancelled
     default:
       try? FileManager.default.removeItem(at: dest)
-      throw EngineError.exportFailed(session.error?.localizedDescription ?? "unknown")
+      throw EngineError.exportFailed(session.error.map(errorCode) ?? "unknown")
     }
+  }
+
+  ///
+  /// [error] as a short code to quote: its domain and number, its
+  /// description, and the same for the error underneath it, which often
+  /// says more, e.g. "AVFoundationErrorDomain -11800 (The operation could
+  /// not be completed) < NSOSStatusErrorDomain -16976".
+  ///
+  static func errorCode(_ error: Error) -> String {
+    let outer = error as NSError
+    var code = "\(outer.domain) \(outer.code) (\(outer.localizedDescription))"
+    if let inner = outer.userInfo[NSUnderlyingErrorKey] as? NSError {
+      code += " < \(inner.domain) \(inner.code)"
+    }
+    return code
   }
 
   ///

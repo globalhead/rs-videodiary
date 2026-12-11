@@ -213,6 +213,17 @@ final class Reply: @unchecked Sendable {
   /// Runs [work] off the main thread and sends its value, or the error it
   /// threw: "cancelled" for a stopped render, "failed" for anything else.
   ///
+  ///
+  /// [error] in words to quote: the engine's own errors as they are, and
+  /// the system's with their domain and number.
+  ///
+  static func describe(_ error: Error) -> String {
+    switch error {
+    case let engine as EngineError: return "\(engine)"
+    default: return MediaTools.errorCode(error)
+    }
+  }
+
   func run(_ work: @escaping () async throws -> Any?) {
     Task.detached {
       do {
@@ -221,7 +232,7 @@ final class Reply: @unchecked Sendable {
         self.send(FlutterError(code: "cancelled", message: nil, details: nil))
       } catch {
         self.send(
-          FlutterError(code: "failed", message: "\(error)", details: nil))
+          FlutterError(code: "failed", message: Self.describe(error), details: nil))
       }
     }
   }

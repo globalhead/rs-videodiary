@@ -1382,6 +1382,12 @@ abstract class AppLocalizations {
   /// **'The movie couldn\'t be rendered. Please try again.'**
   String get renderFailed;
 
+  /// Shown small under a failed render, so a screenshot says what went wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Error code: {code}'**
+  String renderErrorCode(String code);
+
   /// No description provided for @share.
   ///
   /// In en, this message translates to:

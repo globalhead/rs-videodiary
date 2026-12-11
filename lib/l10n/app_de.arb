@@ -225,6 +225,7 @@
   "renderDone": "In Fotos gesichert",
   "renderNotSaved": "Gerendert, aber nicht gesichert. Erlaube in den Einstellungen das Hinzufügen zu Fotos, oder teile den Film.",
   "renderFailed": "Der Film ließ sich nicht erstellen. Bitte versuch es noch mal.",
+  "renderErrorCode": "Fehlercode: {code}",
   "share": "Teilen",
   "stop": "Stopp"
 }
