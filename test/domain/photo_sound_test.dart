@@ -26,15 +26,6 @@ void main() {
     expect(PhotoSound.chime.playedWith(PhotoEffect.spinIn), PhotoSound.chime);
   });
 
-  test('a movement sound starts at once, an arrival sound at rest', () {
-    expect(PhotoSound.whoosh.startsAt(PhotoEffect.swipeInLeft), 0);
-    expect(
-      PhotoSound.ding.startsAt(PhotoEffect.bounceIn),
-      PhotoEffect.bounceIn.restsAfter,
-    );
-    expect(PhotoSound.ding.startsAt(PhotoEffect.none), 0);
-  });
-
   test('every sound has its asset', () {
     for (final sound in PhotoSound.values) {
       if (sound == PhotoSound.none || sound == PhotoSound.matchEffect) {

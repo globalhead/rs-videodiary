@@ -86,8 +86,8 @@ login, the ads and the branding.
   stretch of silence in the movie: whoosh, pop, boing, ding, click, chime,
   thump or sparkle, or Match effect, which picks the one that suits the
   effect (swipes whoosh, bounces boing, expand in pops, spin in sparkles,
-  shakes thump, wiggle clicks, no effect dings). Whoosh, boing and sparkle
-  start with the movement; the others when the photo comes to rest.
+  shakes thump, wiggle clicks, no effect dings). Every sound starts at the
+  very beginning of the photo clip.
   Choosing a sound plays it at the media volume, as loud as a video. The sounds are made by
   tool/make_photo_sounds.py and laid into the clip's video as its sound
   track, so they play wherever the clip does.

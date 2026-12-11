@@ -453,7 +453,6 @@ class LibraryController extends ChangeNotifier {
       crop: height == 0 ? null : look.cropFor(width / height, frame: frame),
       effect: look.effect == PhotoEffect.none ? null : look.effect.name,
       soundAsset: sound?.asset,
-      soundAt: sound?.startsAt(look.effect) ?? 0,
     );
   }
 
