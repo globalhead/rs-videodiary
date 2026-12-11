@@ -42,7 +42,7 @@ login, the ads and the branding.
   refused, it stays off and points to Settings.
 - Sound effects (app settings, on by default): a short two-note chime when
   a clip has been cut (not when an edit is saved or a clip is skipped).
-  It plays as a system sound, so it's quiet when the phone is on silent.
+  It plays at the media volume, as loud as a video.
   The chime is made from sine waves by tool/make_cut_sound.py.
 - Saving a cut clip, or the changes to one, taps the iPhone's success
   haptic (not when a clip is skipped). It follows the phone's own haptics

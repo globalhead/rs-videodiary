@@ -757,7 +757,9 @@ void main() {
     expect(t.controller.movieById('m')!.clipIds, hasLength(1));
     // The one clip cut played the cut sound once; skipping plays nothing.
     expect(
-      t.engine.calls.where((c) => c == 'playSound assets/sounds/cut.wav'),
+      t.engine.calls.where(
+        (c) => c == 'playSound assets/sounds/cut.wav as media',
+      ),
       hasLength(1),
     );
     // And tapped the success haptic once.

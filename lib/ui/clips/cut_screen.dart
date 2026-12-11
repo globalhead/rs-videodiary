@@ -579,7 +579,9 @@ class _CutScreenState extends State<CutScreen> {
     unawaited(HapticFeedback.successNotification());
     if (editing == null) {
       if (controller.settings.soundEffects) {
-        unawaited(controller.engine.playSound(AppSettings.cutSound));
+        unawaited(
+          controller.engine.playSound(AppSettings.cutSound, asMedia: true),
+        );
       }
       if (controller.settings.lastText != _text) {
         unawaited(
