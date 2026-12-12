@@ -358,11 +358,8 @@ class MovieOptionControls extends StatelessWidget {
         ChoiceSegments<MovieBeat>(
           value: style.beat,
           options: {
-            MovieBeat.none: t.beatOff,
-            MovieBeat.half: '½ s',
-            MovieBeat.one: '1 s',
-            MovieBeat.two: '2 s',
-            MovieBeat.three: '3 s',
+            for (final beat in MovieBeat.values)
+              beat: beat == MovieBeat.none ? t.beatOff : beat.short,
           },
           onChanged: (v) => set(style.copyWith(beat: v)),
         ),

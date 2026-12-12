@@ -226,10 +226,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
     _beating = beat;
     if (beat == MovieBeat.none || !_playing) return;
     final engine = LibraryScope.read(context).engine;
-    unawaited(engine.playSound(MovieBeat.sound));
+    unawaited(engine.playSound(MovieBeat.sound, asMedia: true));
     _beatTimer = Timer.periodic(
       Duration(milliseconds: (beat.seconds * 1000).round()),
-      (_) => unawaited(engine.playSound(MovieBeat.sound)),
+      (_) => unawaited(engine.playSound(MovieBeat.sound, asMedia: true)),
     );
   }
 
@@ -448,11 +448,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
                   style.speed,
                   controller.localeName,
                 ),
-                MovieOption.beat => switch (style.beat) {
-                  MovieBeat.none => null,
-                  MovieBeat.half => '½ s',
-                  final b => '${b.seconds.round()} s',
-                },
+                MovieOption.beat =>
+                  style.beat == MovieBeat.none ? null : style.beat.short,
                 MovieOption.quality => switch (effectiveQuality(style, clips)) {
                   MovieQuality.hd720 => '720p',
                   MovieQuality.hd1080 => '1080p',

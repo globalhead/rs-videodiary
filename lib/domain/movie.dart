@@ -27,6 +27,7 @@ enum MovieBeat {
   none(0),
   half(0.5),
   one(1),
+  oneAndHalf(1.5),
   two(2),
   three(3);
 
@@ -37,6 +38,14 @@ enum MovieBeat {
 
   /// The time between hits in the finished movie; 0 for none.
   final double seconds;
+
+  /// The time between hits written short, such as "1½ s"; empty for none.
+  String get short => switch (this) {
+    none => '',
+    half => '½ s',
+    oneAndHalf => '1½ s',
+    _ => '${seconds.round()} s',
+  };
 
   /// The drum hit, made by tool/make_beat_sound.py.
   static const String sound = 'assets/sounds/beat.wav';

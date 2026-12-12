@@ -1041,11 +1041,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     t.engine.calls.clear();
-    await tester.tap(find.text('1 s'));
+    // At the media volume, as loud as the photo sounds; every 1½ s, so
+    // three hits in just over 3 s.
+    await tester.tap(find.text('1½ s'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 2100));
+    await tester.pump(const Duration(milliseconds: 3100));
     expect(
-      t.engine.calls.where((c) => c == 'playSound ${MovieBeat.sound}').length,
+      t.engine.calls
+          .where((c) => c == 'playSound ${MovieBeat.sound} as media')
+          .length,
       3,
     );
     await tester.tap(find.byTooltip('Done'));

@@ -201,7 +201,7 @@ login, the ads and the branding.
   picture (movie settings, Text): none, light, medium or strong (35%,
   55% or 80% cover). It's part of the shared caption layout, so the
   preview and the rendered movie match. Greyed out while dates are off.
-- Beat (movie settings): off, or a drum hit every ½, 1, 2 or 3 seconds of
+- Beat (movie settings): off, or a drum hit every ½, 1, 1½, 2 or 3 seconds of
   the finished movie, from its start, over the clips' own sound. It suits
   movies whose clips are all as long as the beat or a multiple; the
   setting says how many clips don't fit. The hit is made by

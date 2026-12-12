@@ -37,7 +37,12 @@ class ChoiceSegments<T> extends StatelessWidget {
         for (final e in options.entries)
           ButtonSegment<T>(
             value: e.key,
-            label: Text(e.value),
+            // On one line, shrunk a little when many choices share the
+            // row, rather than broken over two.
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(e.value, maxLines: 1, softWrap: false),
+            ),
             enabled: enabled?.contains(e.key) ?? true,
           ),
       ],
@@ -49,6 +54,9 @@ class ChoiceSegments<T> extends StatelessWidget {
         foregroundColor: AppColors.ink,
         side: const BorderSide(color: AppColors.lavenderBorder),
         textStyle: AppText.smallStrong,
+        padding: options.length > 5
+            ? const EdgeInsets.symmetric(horizontal: 4)
+            : null,
       ),
     ),
   );
