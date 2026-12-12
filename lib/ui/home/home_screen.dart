@@ -15,8 +15,8 @@ import '../theme.dart';
 
 /* *****************************************
  *
- * The first screen: the movies, newest first, and a button to start a
- * new one.
+ * The first screen: the movies, newest first until the user drags them
+ * into another order, and a button to start a new one.
  *
  */
 class HomeScreen extends StatelessWidget {
@@ -77,11 +77,25 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                   )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                // Touching and holding a movie lifts it, to drag it to
+                // another place in the list.
+                : ReorderableListView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
                     itemCount: movies.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 16),
-                    itemBuilder: (context, i) => _MovieCard(movie: movies[i]),
+                    proxyDecorator: (child, _, _) => Material(
+                      color: Colors.transparent,
+                      elevation: 8,
+                      shadowColor: AppColors.ink.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(18),
+                      child: child,
+                    ),
+                    onReorderItem: (from, to) =>
+                        LibraryScope.read(context).moveMovie(from, to),
+                    itemBuilder: (context, i) => Padding(
+                      key: ValueKey(movies[i].id),
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: _MovieCard(movie: movies[i]),
+                    ),
                   ),
           ),
           SafeArea(

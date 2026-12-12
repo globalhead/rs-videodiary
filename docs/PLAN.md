@@ -208,7 +208,12 @@ login, the ads and the branding.
   tool/make_beat_sound.py. The render lays it into a sound track of its
   own after speeding up, so it keeps its time; the preview plays it as a
   system sound (quiet when the phone is on silent).
+- The home screen lists the movies newest first. Touching and holding a
+  movie lifts it, to drag it to another place; the order is kept, and
+  moving a movie doesn't count as working on it.
 - A preview plays the whole movie with dates and captions before rendering.
+  The movie's frame has rounded corners, black where a clip doesn't fill
+  it, on a dark grey screen.
   Under its controls, a row of tools (Text, Position, Size, Orientation,
   Speed, Beat, Quality, Font, Cover) opens each movie setting in the same
   sliding grey card as the cutting screen, with Cancel (puts the setting

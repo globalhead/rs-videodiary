@@ -255,6 +255,23 @@ void main() {
       expect(t.controller.moviesNewestFirst.first.id, second.id);
     });
 
+    test('movies are moved by dragging, without counting as work', () async {
+      final b = await t.controller.createMovie('B');
+      final c = await t.controller.createMovie('C');
+      List<String> names() =>
+          t.controller.moviesNewestFirst.map((m) => m.name).toList();
+      final before = t.controller.movieById(c.id)!.changedAt;
+      expect(names().take(2), ['C', 'B']);
+      // C from the top to the bottom, then the bottom one to the top.
+      await t.controller.moveMovie(0, 2);
+      expect(names().first, 'B');
+      expect(names().last, 'C');
+      await t.controller.moveMovie(2, 0);
+      expect(names().take(2), ['C', 'B']);
+      expect(t.controller.movieById(c.id)!.changedAt, before);
+      expect(b.id, isNot(c.id));
+    });
+
     test('clips are moved by dragging', () async {
       await t.controller.moveClipInMovie('m', 2, 0);
       expect(t.controller.movieById('m')!.clipIds, ['c', 'a', 'b']);

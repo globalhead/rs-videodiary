@@ -75,7 +75,25 @@ class LibraryController extends ChangeNotifier {
     await store.save(_data);
   }
 
+  ///
+  /// The movies in the order the home screen shows them: newest first,
+  /// unless the user has dragged them into another order.
+  ///
   List<Movie> get moviesNewestFirst => _data.movies.reversed.toList();
+
+  ///
+  /// Moves the movie at [from] to [to], both positions on the home screen
+  /// ([moviesNewestFirst]). Doesn't count as working on the movie.
+  ///
+  Future<void> moveMovie(int from, int to) async {
+    if (from == to) return;
+    final shown = moviesNewestFirst;
+    final movie = shown.removeAt(from);
+    shown.insert(to.clamp(0, shown.length), movie);
+    await _update(
+      LibraryData(clips: _data.clips, movies: shown.reversed.toList()),
+    );
+  }
 
   ///
   /// The movies, the one last worked on first.

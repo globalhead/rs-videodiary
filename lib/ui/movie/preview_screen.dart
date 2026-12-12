@@ -298,7 +298,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       });
     }
     return Scaffold(
-      backgroundColor: AppColors.screen,
+      backgroundColor: AppColors.gridBackground,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => Column(
@@ -322,25 +322,33 @@ class _PreviewScreenState extends State<PreviewScreen> {
                           t.previewEmpty,
                           style: AppText.body.copyWith(color: AppColors.white),
                         )
-                      : AspectRatio(
-                          aspectRatio: style.orientation.aspect,
-                          child: ClipRect(
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                if (ready)
-                                  Center(
-                                    child: AspectRatio(
-                                      aspectRatio: player.value.aspectRatio,
-                                      child: VideoPlayer(player),
+                      // The movie's frame with rounded corners, black where
+                      // a clip doesn't fill it, as in the rendered movie;
+                      // kept off the screen's edges so the corners show.
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: AspectRatio(
+                            aspectRatio: style.orientation.aspect,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  const ColoredBox(color: Colors.black),
+                                  if (ready)
+                                    Center(
+                                      child: AspectRatio(
+                                        aspectRatio: player.value.aspectRatio,
+                                        child: VideoPlayer(player),
+                                      ),
                                     ),
+                                  CaptionOverlay(
+                                    clip: _clips[_index],
+                                    style: style,
+                                    localeName: controller.localeName,
                                   ),
-                                CaptionOverlay(
-                                  clip: _clips[_index],
-                                  style: style,
-                                  localeName: controller.localeName,
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
