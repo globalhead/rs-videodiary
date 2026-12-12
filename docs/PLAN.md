@@ -82,15 +82,6 @@ login, the ads and the branding.
   The effect is written into the clip's video, with the same sums as the
   editing screen's live preview. A photo clip's video has a frame every
   1/30 s, so the movement starts on the very first frame.
-- A photo can also be given a short sound (default none), so it isn't a
-  stretch of silence in the movie: whoosh, pop, boing, ding, click, chime,
-  thump or sparkle, or Match effect, which picks the one that suits the
-  effect (swipes whoosh, bounces boing, expand in pops, spin in sparkles,
-  shakes thump, wiggle clicks, no effect dings). Every sound starts at the
-  very beginning of the photo clip.
-  Choosing a sound plays it at the media volume, as loud as a video. The sounds are made by
-  tool/make_photo_sounds.py and laid into the clip's video as its sound
-  track, so they play wherever the clip does.
 - Cutting screen: a strip of frames with a window of the chosen length that's
   fixed in the middle; the video slides under it by as far as the finger
   goes, from wherever the finger lands, and a tap moves nothing. A long
@@ -153,10 +144,10 @@ login, the ads and the branding.
   picture fills the top, a video's frame strip sits under it, then a row
   of tools (Length, which shows the seconds, Text, Text style, Picture,
   Brightness, Contrast, Saturation, Brilliance, Vibrance, Vignette,
-  Volume, Effect, Sound) above Skip and Save. Tapping a tool opens
+  Volume, Effect) above Skip and Save. Tapping a tool opens
   its controls in a light grey card that slides up from the bottom, with Cancel (puts back what the
   tool changed) and Done. A tool that has changed something is violet;
-  Volume without sound, and Effect and Sound for a video, are greyed out. While the
+  Volume without sound and Effect for a video are greyed out. While the
   keyboard is up the frame strip steps aside.
 - Tapping a clip opens it. Touching and holding a clip and dragging it
   moves it. Holding opens a menu like Photos' as soon as the hold is felt,

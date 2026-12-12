@@ -419,9 +419,7 @@ abstract class VideoEngine {
   /// the turned and mirrored picture is kept, in shares of its width and
   /// height from its top left corner. With [effect] (wiggle,
   /// shakeLeftRight, shakeUpDown, bounce or bounceIntoCamera), the picture
-  /// moves over a dark grey background. With [soundAsset], one of the
-  /// app's sound assets, that sound is laid in [soundAt] seconds from the
-  /// start. Writes a thumbnail to [thumbnail].
+  /// moves over a dark grey background. Writes a thumbnail to [thumbnail].
   ///
   Future<MediaInfo> adjustClip({
     required String source,
@@ -438,8 +436,6 @@ abstract class VideoEngine {
     required double volume,
     ({double left, double top, double width, double height})? crop,
     String? effect,
-    String? soundAsset,
-    double soundAt = 0,
   });
 
   ///
@@ -705,8 +701,6 @@ class MethodChannelVideoEngine implements VideoEngine {
     required double volume,
     ({double left, double top, double width, double height})? crop,
     String? effect,
-    String? soundAsset,
-    double soundAt = 0,
   }) async => MediaInfo.fromMap(
     (await _channel.invokeMapMethod<Object?, Object?>('adjustClip', {
       'source': source,
@@ -723,7 +717,6 @@ class MethodChannelVideoEngine implements VideoEngine {
       'volume': volume,
       if (crop != null) 'crop': [crop.left, crop.top, crop.width, crop.height],
       'effect': ?effect,
-      if (soundAsset != null) ...{'soundAsset': soundAsset, 'soundAt': soundAt},
     }))!,
   );
 

@@ -362,43 +362,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectWiggle => 'Wiggle';
 
   @override
-  String get photoSound => 'Sound';
-
-  @override
-  String get soundsForPhotos => 'Sounds are for photos.';
-
-  @override
-  String get soundHint =>
-      'Tap a sound to hear it. It plays in the movie as the photo comes in.';
-
-  @override
-  String get soundMatchEffect => 'Match effect';
-
-  @override
-  String get soundWhoosh => 'Whoosh';
-
-  @override
-  String get soundPop => 'Pop';
-
-  @override
-  String get soundBoing => 'Boing';
-
-  @override
-  String get soundDing => 'Ding';
-
-  @override
-  String get soundClick => 'Click';
-
-  @override
-  String get soundChime => 'Chime';
-
-  @override
-  String get soundThump => 'Thump';
-
-  @override
-  String get soundSparkle => 'Sparkle';
-
-  @override
   String get volume => 'Volume';
 
   @override

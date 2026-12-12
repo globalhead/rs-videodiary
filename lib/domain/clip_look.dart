@@ -3,7 +3,6 @@ import 'package:meta/meta.dart';
 import 'caption_font.dart';
 import 'movie.dart';
 import 'photo_effect.dart';
-import 'photo_sound.dart';
 
 /// The part of a picture that shows, in shares of its width and height
 /// (0 to 1) measured from its top left corner.
@@ -13,8 +12,8 @@ typedef CropBox = ({double left, double top, double width, double height});
  *
  * How a clip's picture and sound are changed from what was cut: turned in
  * quarter turns, mirrored, its light and colour changed, darkened at the
- * edges, enlarged to fill the movie's frame and moved within it, made
- * quieter, and a photo given a short sound. The
+ * edges, enlarged to fill the movie's frame and moved within it, and
+ * made quieter. The
  * changes are written into the clip's file when it's saved; the clip also
  * keeps an unchanged copy, so they can be changed again later.
  *
@@ -39,7 +38,6 @@ class ClipLook {
     this.panX = 0,
     this.panY = 0,
     this.effect = PhotoEffect.none,
-    this.sound = PhotoSound.none,
   });
 
   /// The most a filled picture can be enlarged.
@@ -68,9 +66,6 @@ class ClipLook {
     effect:
         PhotoEffect.values.where((e) => e.name == json['effect']).firstOrNull ??
         PhotoEffect.none,
-    sound:
-        PhotoSound.values.where((e) => e.name == json['sound']).firstOrNull ??
-        PhotoSound.none,
   );
 
   /// Clockwise quarter turns, 0 to 3.
@@ -121,9 +116,6 @@ class ClipLook {
   /// How a photo clip moves; videos keep [PhotoEffect.none].
   final PhotoEffect effect;
 
-  /// The short sound a photo clip makes; videos keep [PhotoSound.none].
-  final PhotoSound sound;
-
   /// How much [brightness] lifts or lowers every colour, as a share of
   /// full white. Used the same way by the screen's preview and the
   /// iPhone's encoder, so both look alike.
@@ -146,8 +138,7 @@ class ClipLook {
       vignette == 0 &&
       volume == 1 &&
       !fill &&
-      effect == PhotoEffect.none &&
-      sound == PhotoSound.none;
+      effect == PhotoEffect.none;
 
   /// Whether the picture is on its side, so its width and height swap.
   bool get sideways => quarterTurns.isOdd;
@@ -190,7 +181,6 @@ class ClipLook {
     double? panX,
     double? panY,
     PhotoEffect? effect,
-    PhotoSound? sound,
   }) => ClipLook(
     quarterTurns: (quarterTurns ?? this.quarterTurns) % 4,
     flipped: flipped ?? this.flipped,
@@ -206,7 +196,6 @@ class ClipLook {
     panX: (panX ?? this.panX).clamp(-1, 1),
     panY: (panY ?? this.panY).clamp(-1, 1),
     effect: effect ?? this.effect,
-    sound: sound ?? this.sound,
   );
 
   ///
@@ -227,7 +216,6 @@ class ClipLook {
     'panX': panX,
     'panY': panY,
     'effect': effect.name,
-    'sound': sound.name,
   };
 
   ///
@@ -249,8 +237,7 @@ class ClipLook {
       other.zoom == zoom &&
       other.panX == panX &&
       other.panY == panY &&
-      other.effect == effect &&
-      other.sound == sound;
+      other.effect == effect;
 
   @override
   int get hashCode => Object.hash(
@@ -268,7 +255,6 @@ class ClipLook {
     panX,
     panY,
     effect,
-    sound,
   );
 }
 

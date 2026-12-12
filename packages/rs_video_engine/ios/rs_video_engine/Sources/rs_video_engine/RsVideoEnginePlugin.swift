@@ -101,11 +101,6 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           thumbnail: URL(fileURLWithPath: args.string("thumbnail")))
       }
     case "adjustClip":
-      // A photo's sound is one of the app's sound assets, found here on
-      // the main thread.
-      let sound = (args["soundAsset"] as? String).flatMap {
-        Bundle.main.path(forResource: registrar.lookupKey(forAsset: $0), ofType: nil)
-      }
       reply.run {
         try await MediaTools.adjust(
           source: URL(fileURLWithPath: args.string("source")),
@@ -124,9 +119,7 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           crop: (args["crop"] as? [Double]).flatMap { box in
             box.count == 4 ? CGRect(x: box[0], y: box[1], width: box[2], height: box[3]) : nil
           },
-          effect: PhotoEffect(rawValue: args["effect"] as? String ?? ""),
-          sound: sound.map { URL(fileURLWithPath: $0) },
-          soundAt: (args["soundAt"] as? NSNumber)?.doubleValue ?? 0)
+          effect: PhotoEffect(rawValue: args["effect"] as? String ?? ""))
       }
     case "stillFrame":
       reply.run {

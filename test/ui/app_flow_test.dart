@@ -15,7 +15,6 @@ import 'package:rs_videodiary/domain/clip_look.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
 import 'package:rs_videodiary/domain/photo_effect.dart';
-import 'package:rs_videodiary/domain/photo_sound.dart';
 import 'package:rs_videodiary/ui/clips/cut_screen.dart';
 import 'package:rs_videodiary/ui/clips/framing.dart';
 import 'package:rs_videodiary/ui/common/clip_tile.dart';
@@ -723,15 +722,6 @@ void main() {
     await tap('Effect');
     await tap('Bounce intro');
     await done();
-    // And a sound, heard as it's chosen: Match effect gives a bounce a boing.
-    await showTool(tester, 'Sound');
-    await tap('Sound');
-    await tap('Match effect');
-    expect(
-      t.engine.calls,
-      contains('playSound assets/sounds/photo_boing.wav as media'),
-    );
-    await done();
     await tester.drag(find.byType(FramingGestures), const Offset(0, -40));
     await tester.pump();
     final haptics = recordHaptics(tester);
@@ -748,13 +738,6 @@ void main() {
     expect(t.engine.calls.any((c) => c.contains(' vignette ')), isTrue);
     expect(edited.look.effect, PhotoEffect.bounceIn);
     expect(t.engine.calls.any((c) => c.contains('effect bounceIn')), isTrue);
-    expect(edited.look.sound, PhotoSound.matchEffect);
-    expect(
-      t.engine.calls.any(
-        (c) => c.contains('sound assets/sounds/photo_boing.wav at 0.0'),
-      ),
-      isTrue,
-    );
     expect(edited.text.font, CaptionFont.inter);
     expect(edited.caption, 'Snow');
     expect(edited.fileName, isNot('p.mov'));
