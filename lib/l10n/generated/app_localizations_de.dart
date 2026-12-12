@@ -699,6 +699,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get beatOff => 'Aus';
 
   @override
+  String get beatKick => 'Bassdrum';
+
+  @override
+  String get beatSnare => 'Snare';
+
+  @override
+  String get beatClap => 'Klatschen';
+
+  @override
+  String get beatHiHat => 'Hi-Hat';
+
+  @override
+  String get beatRimshot => 'Rimshot';
+
+  @override
+  String get beatWoodBlock => 'Holzblock';
+
+  @override
+  String get beatCowbell => 'Kuhglocke';
+
+  @override
+  String get beatConga => 'Conga';
+
+  @override
   String get beatHint =>
       'Ein Beat passt am besten zu Filmen, in denen alle Clips gleich lang sind. In der Vorschau kann der Beat leicht danebenliegen, im fertigen Film sitzt er genau.';
 

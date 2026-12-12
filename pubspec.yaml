@@ -31,7 +31,15 @@ flutter:
   # Sound effects; tool/make_cut_sound.py makes cut.wav.
   assets:
     - assets/sounds/cut.wav
-    - assets/sounds/beat.wav
+    # A movie beat's hits (BeatSound in lib/domain/movie.dart).
+    - assets/sounds/beat_kick.wav
+    - assets/sounds/beat_snare.wav
+    - assets/sounds/beat_clap.wav
+    - assets/sounds/beat_hiHat.wav
+    - assets/sounds/beat_rimshot.wav
+    - assets/sounds/beat_woodBlock.wav
+    - assets/sounds/beat_cowbell.wav
+    - assets/sounds/beat_conga.wav
     # A photo clip's sounds (lib/domain/photo_sound.dart).
     - assets/sounds/photo_whoosh.wav
     - assets/sounds/photo_pop.wav

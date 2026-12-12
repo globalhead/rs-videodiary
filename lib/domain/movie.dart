@@ -46,9 +46,26 @@ enum MovieBeat {
     oneAndHalf => '1½ s',
     _ => '${seconds.round()} s',
   };
+}
 
-  /// The drum hit, made by tool/make_beat_sound.py.
-  static const String sound = 'assets/sounds/beat.wav';
+/* *****************************************
+ *
+ * The percussion hit a movie's beat is made of. The sounds are made by
+ * tool/make_beat_sounds.py.
+ *
+ */
+enum BeatSound {
+  kick,
+  snare,
+  clap,
+  hiHat,
+  rimshot,
+  woodBlock,
+  cowbell,
+  conga;
+
+  /// The app asset holding the hit.
+  String get asset => 'assets/sounds/beat_$name.wav';
 }
 
 /* *****************************************
@@ -153,6 +170,7 @@ class MovieStyle {
     this.speed = 1,
     this.datePill = DatePill.none,
     this.beat = MovieBeat.none,
+    this.beatSound = BeatSound.kick,
   });
 
   /// The fastest a movie can be played: three times its normal speed.
@@ -182,6 +200,7 @@ class MovieStyle {
       speed: (json['speed'] as num? ?? d.speed).toDouble().clamp(1, maxSpeed),
       datePill: pick(DatePill.values, json['datePill'], d.datePill),
       beat: pick(MovieBeat.values, json['beat'], d.beat),
+      beatSound: pick(BeatSound.values, json['beatSound'], d.beatSound),
     );
   }
 
@@ -202,6 +221,9 @@ class MovieStyle {
 
   /// The drum beat under the movie, or none.
   final MovieBeat beat;
+
+  /// The percussion hit the beat is made of.
+  final BeatSound beatSound;
 
   ///
   /// The size of the rendered frame in pixels: the quality's size, turned
@@ -227,6 +249,7 @@ class MovieStyle {
     double? speed,
     DatePill? datePill,
     MovieBeat? beat,
+    BeatSound? beatSound,
   }) => MovieStyle(
     showDates: showDates ?? this.showDates,
     showCaptions: showCaptions ?? this.showCaptions,
@@ -239,6 +262,7 @@ class MovieStyle {
     speed: speed ?? this.speed,
     datePill: datePill ?? this.datePill,
     beat: beat ?? this.beat,
+    beatSound: beatSound ?? this.beatSound,
   );
 
   ///
@@ -256,6 +280,7 @@ class MovieStyle {
     'speed': speed,
     'datePill': datePill.name,
     'beat': beat.name,
+    'beatSound': beatSound.name,
   };
 
   ///
@@ -274,7 +299,8 @@ class MovieStyle {
       other.align == align &&
       other.speed == speed &&
       other.datePill == datePill &&
-      other.beat == beat;
+      other.beat == beat &&
+      other.beatSound == beatSound;
 
   @override
   int get hashCode => Object.hash(
@@ -289,6 +315,7 @@ class MovieStyle {
     speed,
     datePill,
     beat,
+    beatSound,
   );
 }
 

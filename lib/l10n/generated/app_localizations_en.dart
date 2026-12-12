@@ -697,6 +697,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get beatOff => 'Off';
 
   @override
+  String get beatKick => 'Kick drum';
+
+  @override
+  String get beatSnare => 'Snare';
+
+  @override
+  String get beatClap => 'Clap';
+
+  @override
+  String get beatHiHat => 'Hi-hat';
+
+  @override
+  String get beatRimshot => 'Rimshot';
+
+  @override
+  String get beatWoodBlock => 'Wood block';
+
+  @override
+  String get beatCowbell => 'Cowbell';
+
+  @override
+  String get beatConga => 'Conga';
+
+  @override
   String get beatHint =>
       'A beat works best with movies where all clips have the same length. The beat may be off slightly in the preview, but will be accurate after rendering the movie.';
 

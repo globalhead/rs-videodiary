@@ -73,7 +73,9 @@ class MovieRenderer {
         height: size.height,
         outputPath: output,
         speed: movie.style.speed,
-        beatAsset: movie.style.beat == MovieBeat.none ? null : MovieBeat.sound,
+        beatAsset: movie.style.beat == MovieBeat.none
+            ? null
+            : movie.style.beatSound.asset,
         beatEvery: movie.style.beat.seconds,
       ),
     );

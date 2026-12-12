@@ -1048,10 +1048,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 3100));
     expect(
       t.engine.calls
-          .where((c) => c == 'playSound ${MovieBeat.sound} as media')
+          .where((c) => c == 'playSound ${BeatSound.kick.asset} as media')
           .length,
       3,
     );
+    // Another sound is heard as it's chosen, and on the next hits.
+    t.engine.calls.clear();
+    await tester.ensureVisible(find.text('Clap'));
+    await tester.pump();
+    await tester.tap(find.text('Clap'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1600));
+    expect(
+      t.engine.calls
+          .where((c) => c == 'playSound ${BeatSound.clap.asset} as media')
+          .length,
+      2,
+    );
+    expect(t.controller.movieById('m')!.style.beatSound, BeatSound.clap);
     await tester.tap(find.byTooltip('Done'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

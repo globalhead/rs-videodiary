@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide Clip;
 
 import '../../domain/caption_font.dart';
@@ -206,7 +208,7 @@ enum MovieOption {
       size => style.size != fresh.size,
       orientation => style.orientation != fresh.orientation,
       speed => style.speed != fresh.speed,
-      beat => style.beat != fresh.beat,
+      beat => style.beat != fresh.beat || style.beatSound != fresh.beatSound,
       quality => style.quality != fresh.quality,
       font => style.font != fresh.font,
       cover => false,
@@ -317,7 +319,7 @@ class MovieOptionControls extends StatelessWidget {
         clips: clips,
         onChanged: (v) => set(style.copyWith(speed: v)),
       ),
-      MovieOption.beat => _beatControls(t, style, clips, set),
+      MovieOption.beat => _beatControls(context, t, style, clips, set),
       MovieOption.quality => _qualityControls(t, style, clips, set),
       MovieOption.font => Column(
         children: [
@@ -339,6 +341,7 @@ class MovieOptionControls extends StatelessWidget {
   /// clip fits when it plays for the beat's length or a multiple of it.
   ///
   Widget _beatControls(
+    BuildContext context,
     AppLocalizations t,
     MovieStyle style,
     List<Clip> clips,
@@ -363,6 +366,29 @@ class MovieOptionControls extends StatelessWidget {
           },
           onChanged: (v) => set(style.copyWith(beat: v)),
         ),
+        const SizedBox(height: 12),
+        // The hit the beat is made of; choosing one plays it. Greyed out
+        // while the beat is off.
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final sound in BeatSound.values)
+              ChoiceChip(
+                label: Text(_beatSoundName(t, sound)),
+                selected: style.beatSound == sound,
+                onSelected: every == 0
+                    ? null
+                    : (_) {
+                        set(style.copyWith(beatSound: sound));
+                        unawaited(
+                          LibraryScope.read(context).engine
+                              .playSound(sound.asset, asMedia: true),
+                        );
+                      },
+              ),
+          ],
+        ),
         const SizedBox(height: 8),
         Text(t.beatHint, style: AppText.small),
         if (misfits > 0) ...[
@@ -375,6 +401,21 @@ class MovieOptionControls extends StatelessWidget {
       ],
     );
   }
+
+  ///
+  /// The name shown for the beat's [sound].
+  ///
+  static String _beatSoundName(AppLocalizations t, BeatSound sound) =>
+      switch (sound) {
+        BeatSound.kick => t.beatKick,
+        BeatSound.snare => t.beatSnare,
+        BeatSound.clap => t.beatClap,
+        BeatSound.hiHat => t.beatHiHat,
+        BeatSound.rimshot => t.beatRimshot,
+        BeatSound.woodBlock => t.beatWoodBlock,
+        BeatSound.cowbell => t.beatCowbell,
+        BeatSound.conga => t.beatConga,
+      };
 
   ///
   /// The quality choices, greyed out above what the clips allow, and why.

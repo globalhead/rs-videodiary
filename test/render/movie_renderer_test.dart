@@ -164,6 +164,7 @@ void main() {
           orientation: MovieOrientation.portrait,
           speed: 2,
           beat: MovieBeat.two,
+          beatSound: BeatSound.cowbell,
         ),
       );
       await renderer.render(
@@ -177,7 +178,7 @@ void main() {
       expect(job.speed, 2);
       expect(job.toMap()['speed'], 2);
       // The beat goes along as the sound to hit and how often.
-      expect(job.toMap()['beatAsset'], MovieBeat.sound);
+      expect(job.toMap()['beatAsset'], 'assets/sounds/beat_cowbell.wav');
       expect(job.toMap()['beatEvery'], 2);
       expect(job.clips[0].overlayRect!.right, lessThanOrEqualTo(1080));
     });
@@ -186,9 +187,17 @@ void main() {
   test('without a beat, the job asks for none', () {
     const job = RenderJob(clips: [], width: 1, height: 1, outputPath: 'x');
     expect(job.toMap().containsKey('beatAsset'), isFalse);
-    const style = MovieStyle(beat: MovieBeat.half);
+    const style = MovieStyle(beat: MovieBeat.half, beatSound: BeatSound.clap);
     expect(MovieStyle.fromJson(style.toJson()), style);
     expect(MovieStyle.fromJson(const {}).beat, MovieBeat.none);
+    // Movies saved before there was a choice keep the kick drum.
+    expect(
+      MovieStyle.fromJson(const {'beat': 'one'}).beatSound,
+      BeatSound.kick,
+    );
+    for (final sound in BeatSound.values) {
+      expect(File(sound.asset).existsSync(), isTrue, reason: sound.asset);
+    }
   });
 
   test('file names keep letters, digits, spaces and dashes', () {

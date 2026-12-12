@@ -204,10 +204,13 @@ login, the ads and the branding.
 - Beat (movie settings): off, or a drum hit every ½, 1, 1½, 2 or 3 seconds of
   the finished movie, from its start, over the clips' own sound. It suits
   movies whose clips are all as long as the beat or a multiple; the
-  setting says how many clips don't fit. The hit is made by
-  tool/make_beat_sound.py. The render lays it into a sound track of its
-  own after speeding up, so it keeps its time; the preview plays it as a
-  system sound (quiet when the phone is on silent).
+  setting says how many clips don't fit. The hit is one of eight sounds:
+  kick drum (the default, and what movies saved before had), snare, clap,
+  hi-hat, rimshot, wood block, cowbell or conga, greyed out while the beat
+  is off; choosing one plays it. They're made by
+  tool/make_beat_sounds.py. The render writes the beat into one sound
+  file and lays it in after speeding up, so it keeps its time; the
+  preview plays each hit at the media volume.
 - The home screen lists the movies newest first. Touching and holding a
   movie lifts it, to drag it to another place; the order is kept, and
   moving a movie doesn't count as working on it.

@@ -226,10 +226,14 @@ class _PreviewScreenState extends State<PreviewScreen> {
     _beating = beat;
     if (beat == MovieBeat.none || !_playing) return;
     final engine = LibraryScope.read(context).engine;
-    unawaited(engine.playSound(MovieBeat.sound, asMedia: true));
+    // The sound is looked up on every hit, so one chosen while the beat
+    // plays is heard on the next hit.
+    void hit() =>
+        unawaited(engine.playSound(_style.beatSound.asset, asMedia: true));
+    hit();
     _beatTimer = Timer.periodic(
       Duration(milliseconds: (beat.seconds * 1000).round()),
-      (_) => unawaited(engine.playSound(MovieBeat.sound, asMedia: true)),
+      (_) => hit(),
     );
   }
 
