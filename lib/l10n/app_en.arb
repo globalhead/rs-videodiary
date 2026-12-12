@@ -249,7 +249,7 @@
   "beat": "Beat",
   "@beat": {"description": "A drum beat laid under the whole movie, one hit every chosen number of seconds."},
   "beatOff": "Off",
-  "beatHint": "A drum hit every this many seconds. Works best when every clip is that long, or a multiple of it.",
+  "beatHint": "A beat works best with movies where all clips have the same length. The beat may be off slightly in the preview, but will be accurate after rendering the movie.",
   "beatMisfits": "{count, plural, =1{1 clip doesn't fit the beat.} other{{count} clips don't fit the beat.}}",
   "@beatMisfits": {"placeholders": {"count": {"type": "int"}}},
   "movieLengthNormal": "At normal speed the movie is {length} long.",

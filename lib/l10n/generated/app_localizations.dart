@@ -1277,7 +1277,7 @@ abstract class AppLocalizations {
   /// No description provided for @beatHint.
   ///
   /// In en, this message translates to:
-  /// **'A drum hit every this many seconds. Works best when every clip is that long, or a multiple of it.'**
+  /// **'A beat works best with movies where all clips have the same length. The beat may be off slightly in the preview, but will be accurate after rendering the movie.'**
   String get beatHint;
 
   /// No description provided for @beatMisfits.

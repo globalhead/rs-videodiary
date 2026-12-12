@@ -698,7 +698,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get beatHint =>
-      'A drum hit every this many seconds. Works best when every clip is that long, or a multiple of it.';
+      'A beat works best with movies where all clips have the same length. The beat may be off slightly in the preview, but will be accurate after rendering the movie.';
 
   @override
   String beatMisfits(int count) {

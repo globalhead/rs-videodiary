@@ -700,7 +700,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get beatHint =>
-      'Ein Trommelschlag alle so viele Sekunden. Passt am besten, wenn jeder Clip so lang ist oder ein Vielfaches davon.';
+      'Ein Beat passt am besten zu Filmen, in denen alle Clips gleich lang sind. In der Vorschau kann der Beat leicht danebenliegen, im fertigen Film sitzt er genau.';
 
   @override
   String beatMisfits(int count) {
