@@ -153,12 +153,16 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           URL(fileURLWithPath: args.string("path")), album: args["album"] as? String)
       }
     case "render":
-      // The beat is one of the app's sound assets, found here on the main
-      // thread.
-      let beat = (args["beatAsset"] as? String).flatMap {
-        Bundle.main.path(forResource: registrar.lookupKey(forAsset: $0), ofType: nil)
+      // The beat's sounds are app sound assets, found here on the main
+      // thread. One that can't be found is left out.
+      let beat: [BeatHit] = (args["beatHits"] as? [[String: Any]] ?? []).compactMap { hit in
+        guard let asset = hit["asset"] as? String,
+          let path = Bundle.main.path(
+            forResource: registrar.lookupKey(forAsset: asset), ofType: nil)
+        else { return nil }
+        return (url: URL(fileURLWithPath: path), at: (hit["at"] as? NSNumber)?.doubleValue ?? 0)
       }
-      let job = RenderJob(args, beat: beat.map { URL(fileURLWithPath: $0) })
+      let job = RenderJob(args, beat: beat)
       reply.run {
         try await self.renderer.render(job)
         return nil

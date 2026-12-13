@@ -45,24 +45,28 @@ struct RenderJob {
   /// How fast the movie plays: 1 is normal, 2 twice as fast.
   let speed: Double
 
-  /// The drum hit laid every [beatEvery] seconds of the finished movie,
-  /// or nil for no beat.
-  let beat: URL?
+  /// The sounds in each beat of [beatEvery] seconds of the finished
+  /// movie; none for no beat.
+  let beat: [BeatHit]
   let beatEvery: Double
 
   ///
-  /// Reads the job from the call's arguments, with the beat's sound file
-  /// at [beat] when the job asks for one.
+  /// Reads the job from the call's arguments, with the beat's sound files
+  /// already found as [beat].
   ///
-  init(_ args: [String: Any], beat: URL? = nil) {
+  init(_ args: [String: Any], beat: [BeatHit] = []) {
     clips = (args["clips"] as? [[String: Any]] ?? []).map(RenderClip.init)
     size = CGSize(width: args.int("width"), height: args.int("height"))
     output = URL(fileURLWithPath: args.string("outputPath"))
     speed = max(1, (args["speed"] as? NSNumber)?.doubleValue ?? 1)
     beatEvery = (args["beatEvery"] as? NSNumber)?.doubleValue ?? 0
-    self.beat = beatEvery > 0 ? beat : nil
+    self.beat = beatEvery > 0 ? beat : []
   }
 }
+
+/// One sound in a beat: its file, and the seconds after the beat's start
+/// it plays.
+typealias BeatHit = (url: URL, at: Double)
 
 /* *****************************************
  *
@@ -180,9 +184,9 @@ final class MovieRenderer: @unchecked Sendable {
       cursor = videoTrack.timeRange.end
     }
 
-    if let beat = job.beat {
+    if !job.beat.isEmpty {
       try await addBeat(
-        beat, every: job.beatEvery, to: composition, length: cursor,
+        job.beat, every: job.beatEvery, to: composition, length: cursor,
         file: job.output.deletingLastPathComponent().appendingPathComponent("beat.caf"))
     }
 
@@ -237,19 +241,20 @@ final class MovieRenderer: @unchecked Sendable {
   }
 
   ///
-  /// Lays the drum hit at [url] into a sound track of its own, every
-  /// [every] seconds from the start, for [length]. Added after the movie
-  /// is sped up, so the beat keeps its own time. The hits are first
+  /// Lays the beat into a sound track of its own: [hits] (each a sound
+  /// file and the seconds after the beat's start it plays) in every beat
+  /// of [every] seconds from the start, for [length]. Added after the
+  /// movie is sped up, so the beat keeps its own time. The beat is first
   /// written into one continuous sound file beside the movie, so the
   /// track is a single piece: many short pieces with gaps between them
   /// can make the export fail.
   ///
   private func addBeat(
-    _ url: URL, every: Double, to composition: AVMutableComposition, length: CMTime,
+    _ hits: [BeatHit], every: Double, to composition: AVMutableComposition, length: CMTime,
     file: URL
   ) async throws {
-    guard every > 0, length.seconds > 0 else { return }
-    try Self.writeBeat(url, every: every, seconds: length.seconds, to: file)
+    guard every > 0, length.seconds > 0, !hits.isEmpty else { return }
+    try Self.writeBeat(hits, every: every, seconds: length.seconds, to: file)
     let beat = AVURLAsset(url: file)
     guard let sound = try await beat.loadTracks(withMediaType: .audio).first,
       let track = composition.addMutableTrack(
@@ -262,30 +267,51 @@ final class MovieRenderer: @unchecked Sendable {
   }
 
   ///
-  /// Writes [seconds] of the drum hit at [hit] repeated every [every]
-  /// seconds, with silence between, to [dest] as a CAF file. Written one
-  /// beat at a time, so a long movie needs no more memory than a short
-  /// one.
+  /// Writes [seconds] of the beat to [dest] as a CAF file: one beat of
+  /// [every] seconds with each of [hits] mixed in at its time (cut off
+  /// where the beat ends), repeated. Written one beat at a time, so a long
+  /// movie needs no more memory than a short one. The sound files must
+  /// share one format, as the app's do.
   ///
-  static func writeBeat(_ hit: URL, every: Double, seconds: Double, to dest: URL) throws {
-    let source = try AVAudioFile(forReading: hit)
-    let format = source.processingFormat
-    let hitFrames = AVAudioFrameCount(source.length)
-    let stepFrames = AVAudioFrameCount((every * format.sampleRate).rounded())
-    let total = AVAudioFrameCount((seconds * format.sampleRate).rounded())
+  static func writeBeat(_ hits: [BeatHit], every: Double, seconds: Double, to dest: URL)
+    throws
+  {
+    let sources = try hits.map { (file: try AVAudioFile(forReading: $0.url), at: $0.at) }
+    guard let format = sources.first?.file.processingFormat else { return }
+    let rate = format.sampleRate
+    let stepFrames = AVAudioFrameCount((every * rate).rounded())
+    let total = AVAudioFrameCount((seconds * rate).rounded())
     guard stepFrames > 0, total > 0,
-      let one = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: hitFrames),
-      let step = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: stepFrames)
-    else { throw EngineError.unreadable(hit.lastPathComponent) }
-    try source.read(into: one)
-    guard let from = one.floatChannelData, let into = step.floatChannelData else {
-      throw EngineError.unreadable(hit.lastPathComponent)
-    }
-    // One beat: the hit, cut short if the beat is shorter, then silence.
-    let kept = Int(min(one.frameLength, stepFrames))
-    for channel in 0..<Int(format.channelCount) {
+      let step = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: stepFrames),
+      let into = step.floatChannelData
+    else { throw EngineError.unreadable("beat") }
+    let channels = Int(format.channelCount)
+    for channel in 0..<channels {
       into[channel].update(repeating: 0, count: Int(stepFrames))
-      into[channel].update(from: from[channel], count: kept)
+    }
+    // One beat: every hit added in at its time, so hits that overlap
+    // sound together.
+    for source in sources {
+      let frames = AVAudioFrameCount(source.file.length)
+      guard source.file.processingFormat == format,
+        let one = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)
+      else { throw EngineError.unreadable(source.file.url.lastPathComponent) }
+      try source.file.read(into: one)
+      guard let from = one.floatChannelData else { continue }
+      let start = Int((source.at * rate).rounded())
+      let count = min(Int(one.frameLength), Int(stepFrames) - start)
+      guard start >= 0, count > 0 else { continue }
+      for channel in 0..<channels {
+        for i in 0..<count {
+          into[channel][start + i] += from[channel][i]
+        }
+      }
+    }
+    // Kept within full scale, so loud overlaps don't wrap around.
+    for channel in 0..<channels {
+      for i in 0..<Int(stepFrames) {
+        into[channel][i] = max(-1, min(1, into[channel][i]))
+      }
     }
     try? FileManager.default.removeItem(at: dest)
     let out = try AVAudioFile(

@@ -164,7 +164,7 @@ void main() {
           orientation: MovieOrientation.portrait,
           speed: 2,
           beat: MovieBeat.two,
-          beatSound: BeatSound.cowbell,
+          beatSound: BeatSound.techno,
         ),
       );
       await renderer.render(
@@ -177,8 +177,12 @@ void main() {
       expect(job.height, 1920);
       expect(job.speed, 2);
       expect(job.toMap()['speed'], 2);
-      // The beat goes along as the sound to hit and how often.
-      expect(job.toMap()['beatAsset'], 'assets/sounds/beat_cowbell.wav');
+      // The beat goes along as its sounds, when each plays in a beat, and
+      // how long a beat is: techno has a hi-hat halfway through.
+      expect(job.toMap()['beatHits'], [
+        {'asset': 'assets/sounds/beat_technoKick.wav', 'at': 0},
+        {'asset': 'assets/sounds/beat_technoHat.wav', 'at': 1},
+      ]);
       expect(job.toMap()['beatEvery'], 2);
       expect(job.clips[0].overlayRect!.right, lessThanOrEqualTo(1080));
     });
@@ -186,18 +190,23 @@ void main() {
 
   test('without a beat, the job asks for none', () {
     const job = RenderJob(clips: [], width: 1, height: 1, outputPath: 'x');
-    expect(job.toMap().containsKey('beatAsset'), isFalse);
-    const style = MovieStyle(beat: MovieBeat.half, beatSound: BeatSound.clap);
+    expect(job.toMap().containsKey('beatHits'), isFalse);
+    const style = MovieStyle(beat: MovieBeat.half, beatSound: BeatSound.techno);
     expect(MovieStyle.fromJson(style.toJson()), style);
     expect(MovieStyle.fromJson(const {}).beat, MovieBeat.none);
-    // Movies saved before there was a choice keep the kick drum.
+    // Movies saved with a sound that's gone get the heartbeat.
     expect(
-      MovieStyle.fromJson(const {'beat': 'one'}).beatSound,
-      BeatSound.kick,
+      MovieStyle.fromJson(const {'beat': 'one', 'beatSound': 'cowbell'})
+          .beatSound,
+      BeatSound.heartbeat,
     );
-    for (final sound in BeatSound.values) {
-      expect(File(sound.asset).existsSync(), isTrue, reason: sound.asset);
+    for (final asset in BeatSound.assets) {
+      expect(File(asset).existsSync(), isTrue, reason: asset);
     }
+    // A heartbeat's dub follows the lub closely, and stays inside a short
+    // beat.
+    expect(BeatSound.heartbeat.hitsIn(3)[1].at, 0.24);
+    expect(BeatSound.heartbeat.hitsIn(0.5)[1].at, 0.2);
   });
 
   test('file names keep letters, digits, spaces and dashes', () {

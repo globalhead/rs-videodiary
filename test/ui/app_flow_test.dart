@@ -310,6 +310,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(find.text('Choose'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(find.text('Choose a cover'), findsOneWidget);
@@ -1024,31 +1026,27 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     t.engine.calls.clear();
-    // At the media volume, as loud as the photo sounds; every 1½ s, so
-    // three hits in just over 3 s.
+    int played(String name) => t.engine.calls
+        .where((c) => c == 'playSound assets/sounds/beat_$name.wav as media')
+        .length;
+    // At the media volume; a heartbeat every 1½ s, so in just over 3 s
+    // three lubs, each but the last followed by its dub.
     await tester.tap(find.text('1½ s'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 3100));
-    expect(
-      t.engine.calls
-          .where((c) => c == 'playSound ${BeatSound.kick.asset} as media')
-          .length,
-      3,
-    );
-    // Another sound is heard as it's chosen, and on the next hits.
+    expect(played('heartLub'), 3);
+    expect(played('heartDub'), 2);
+    // Techno is heard as it's chosen, and from the next beat: a kick now
+    // and its hi-hat ¾ s later, then the next beat's kick.
     t.engine.calls.clear();
-    await tester.ensureVisible(find.text('Clap'));
+    await tester.ensureVisible(find.text('Techno'));
     await tester.pump();
-    await tester.tap(find.text('Clap'));
+    await tester.tap(find.text('Techno'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1600));
-    expect(
-      t.engine.calls
-          .where((c) => c == 'playSound ${BeatSound.clap.asset} as media')
-          .length,
-      2,
-    );
-    expect(t.controller.movieById('m')!.style.beatSound, BeatSound.clap);
+    expect(played('technoKick'), 2);
+    expect(played('technoHat'), 1);
+    expect(t.controller.movieById('m')!.style.beatSound, BeatSound.techno);
     await tester.tap(find.byTooltip('Done'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

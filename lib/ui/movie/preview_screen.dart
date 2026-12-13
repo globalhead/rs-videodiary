@@ -13,6 +13,7 @@ import '../common/tool_panel.dart';
 import '../library_scope.dart';
 import '../overlay/caption_layout.dart';
 import '../theme.dart';
+import 'beat_playback.dart';
 import 'style_sheet.dart';
 
 /* *****************************************
@@ -66,6 +67,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
 
   /// Hits the movie's drum beat while playing, and the beat it hits.
   Timer? _beatTimer;
+
+  /// The later hits of the beat playing now, waiting for their time.
+  List<Timer> _beatHits = const [];
   MovieBeat _beating = MovieBeat.none;
 
   /// The setting whose card is open, and the settings and cover from
@@ -216,9 +220,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
   }
 
   ///
-  /// Starts hitting the movie's beat from now, at its time apart, or
-  /// stops it when the movie has none. A system sound, so it's quiet
-  /// when the phone is on silent; the rendered movie always has it.
+  /// Starts playing the movie's beat from now, one beat after another, or
+  /// stops it when the movie has none.
   ///
   void _startBeat() {
     _stopBeat();
@@ -226,14 +229,14 @@ class _PreviewScreenState extends State<PreviewScreen> {
     _beating = beat;
     if (beat == MovieBeat.none || !_playing) return;
     final engine = LibraryScope.read(context).engine;
-    // The sound is looked up on every hit, so one chosen while the beat
-    // plays is heard on the next hit.
-    void hit() =>
-        unawaited(engine.playSound(_style.beatSound.asset, asMedia: true));
-    hit();
+    // The sound is looked up on every beat, so one chosen while the beat
+    // plays is heard from the next beat.
+    void play() =>
+        _beatHits = playBeatOnce(engine, _style.beatSound, beat.seconds);
+    play();
     _beatTimer = Timer.periodic(
       Duration(milliseconds: (beat.seconds * 1000).round()),
-      (_) => hit(),
+      (_) => play(),
     );
   }
 
@@ -243,6 +246,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
   void _stopBeat() {
     _beatTimer?.cancel();
     _beatTimer = null;
+    for (final hit in _beatHits) {
+      hit.cancel();
+    }
+    _beatHits = const [];
   }
 
   ///

@@ -14,6 +14,7 @@ import '../common/formats.dart';
 import '../library_scope.dart';
 import '../overlay/caption_layout.dart';
 import '../theme.dart';
+import 'beat_playback.dart';
 
 ///
 /// Opens the movie's settings as a tall sheet. Every change is saved
@@ -367,8 +368,8 @@ class MovieOptionControls extends StatelessWidget {
           onChanged: (v) => set(style.copyWith(beat: v)),
         ),
         const SizedBox(height: 12),
-        // The hit the beat is made of; choosing one plays it. Greyed out
-        // while the beat is off.
+        // What the beat sounds like; choosing one plays a beat of it.
+        // Greyed out while the beat is off.
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -381,9 +382,10 @@ class MovieOptionControls extends StatelessWidget {
                     ? null
                     : (_) {
                         set(style.copyWith(beatSound: sound));
-                        unawaited(
-                          LibraryScope.read(context).engine
-                              .playSound(sound.asset, asMedia: true),
+                        playBeatOnce(
+                          LibraryScope.read(context).engine,
+                          sound,
+                          every,
                         );
                       },
               ),
@@ -407,14 +409,8 @@ class MovieOptionControls extends StatelessWidget {
   ///
   static String _beatSoundName(AppLocalizations t, BeatSound sound) =>
       switch (sound) {
-        BeatSound.kick => t.beatKick,
-        BeatSound.snare => t.beatSnare,
-        BeatSound.clap => t.beatClap,
-        BeatSound.hiHat => t.beatHiHat,
-        BeatSound.rimshot => t.beatRimshot,
-        BeatSound.woodBlock => t.beatWoodBlock,
-        BeatSound.cowbell => t.beatCowbell,
-        BeatSound.conga => t.beatConga,
+        BeatSound.heartbeat => t.beatHeartbeat,
+        BeatSound.techno => t.beatTechno,
       };
 
   ///

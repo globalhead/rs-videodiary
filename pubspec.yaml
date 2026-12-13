@@ -32,14 +32,10 @@ flutter:
   assets:
     - assets/sounds/cut.wav
     # A movie beat's hits (BeatSound in lib/domain/movie.dart).
-    - assets/sounds/beat_kick.wav
-    - assets/sounds/beat_snare.wav
-    - assets/sounds/beat_clap.wav
-    - assets/sounds/beat_hiHat.wav
-    - assets/sounds/beat_rimshot.wav
-    - assets/sounds/beat_woodBlock.wav
-    - assets/sounds/beat_cowbell.wav
-    - assets/sounds/beat_conga.wav
+    - assets/sounds/beat_heartLub.wav
+    - assets/sounds/beat_heartDub.wav
+    - assets/sounds/beat_technoKick.wav
+    - assets/sounds/beat_technoHat.wav
   # The live preview of a clip's light and colour (lib/domain/tone.dart).
   shaders:
     - shaders/look.frag

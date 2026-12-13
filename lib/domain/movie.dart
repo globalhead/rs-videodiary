@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:meta/meta.dart';
 
 import 'caption_font.dart';
@@ -19,8 +21,7 @@ enum CaptionAlign { left, center, right }
 
 /* *****************************************
  *
- * A drum beat laid under the whole movie, one hit every [seconds], or
- * none. It suits a movie whose clips are all that long, or a multiple.
+ * A beat laid under the whole movie, one every [seconds], or none. It suits a movie whose clips are all that long, or a multiple.
  *
  */
 enum MovieBeat {
@@ -48,24 +49,42 @@ enum MovieBeat {
   };
 }
 
+/// One sound in a beat: the app's sound [asset], [at] seconds after the
+/// beat starts.
+typedef BeatHit = ({String asset, double at});
+
 /* *****************************************
  *
- * The percussion hit a movie's beat is made of. The sounds are made by
- * tool/make_beat_sounds.py.
+ * What a movie's beat sounds like: the sounds played in each beat, and
+ * when. The sounds are made by tool/make_beat_sounds.py. The preview and
+ * the render both lay out the hits from [hitsIn], so they sound alike.
  *
  */
 enum BeatSound {
-  kick,
-  snare,
-  clap,
-  hiHat,
-  rimshot,
-  woodBlock,
-  cowbell,
-  conga;
+  heartbeat,
+  techno;
 
-  /// The app asset holding the hit.
-  String get asset => 'assets/sounds/beat_$name.wav';
+  static const _lub = 'assets/sounds/beat_heartLub.wav';
+  static const _dub = 'assets/sounds/beat_heartDub.wav';
+  static const _kick = 'assets/sounds/beat_technoKick.wav';
+  static const _hat = 'assets/sounds/beat_technoHat.wav';
+
+  /// Every sound file the beats use.
+  static const assets = [_lub, _dub, _kick, _hat];
+
+  ///
+  /// The hits in one beat lasting [every] seconds. A heartbeat is a lub on
+  /// the beat and a softer dub just after it, as close as a real heart's
+  /// whatever the beat's length. Techno is a kick on the beat and an open
+  /// hi-hat halfway to the next.
+  ///
+  List<BeatHit> hitsIn(double every) => switch (this) {
+    heartbeat => [
+      (asset: _lub, at: 0),
+      (asset: _dub, at: math.min(0.24, every * 0.4)),
+    ],
+    techno => [(asset: _kick, at: 0), (asset: _hat, at: every / 2)],
+  };
 }
 
 /* *****************************************
@@ -170,7 +189,7 @@ class MovieStyle {
     this.speed = 1,
     this.datePill = DatePill.none,
     this.beat = MovieBeat.none,
-    this.beatSound = BeatSound.kick,
+    this.beatSound = BeatSound.heartbeat,
   });
 
   /// The fastest a movie can be played: three times its normal speed.

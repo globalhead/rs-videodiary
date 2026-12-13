@@ -1202,53 +1202,17 @@ abstract class AppLocalizations {
   /// **'Off'**
   String get beatOff;
 
-  /// One of the percussion sounds a movie's beat can use.
+  /// A movie beat that sounds like a heart: lub-dub.
   ///
   /// In en, this message translates to:
-  /// **'Kick drum'**
-  String get beatKick;
+  /// **'Heartbeat'**
+  String get beatHeartbeat;
 
-  /// No description provided for @beatSnare.
+  /// A movie beat like simple techno: a kick drum, and a hi-hat between.
   ///
   /// In en, this message translates to:
-  /// **'Snare'**
-  String get beatSnare;
-
-  /// No description provided for @beatClap.
-  ///
-  /// In en, this message translates to:
-  /// **'Clap'**
-  String get beatClap;
-
-  /// No description provided for @beatHiHat.
-  ///
-  /// In en, this message translates to:
-  /// **'Hi-hat'**
-  String get beatHiHat;
-
-  /// No description provided for @beatRimshot.
-  ///
-  /// In en, this message translates to:
-  /// **'Rimshot'**
-  String get beatRimshot;
-
-  /// No description provided for @beatWoodBlock.
-  ///
-  /// In en, this message translates to:
-  /// **'Wood block'**
-  String get beatWoodBlock;
-
-  /// No description provided for @beatCowbell.
-  ///
-  /// In en, this message translates to:
-  /// **'Cowbell'**
-  String get beatCowbell;
-
-  /// No description provided for @beatConga.
-  ///
-  /// In en, this message translates to:
-  /// **'Conga'**
-  String get beatConga;
+  /// **'Techno'**
+  String get beatTechno;
 
   /// No description provided for @beatHint.
   ///

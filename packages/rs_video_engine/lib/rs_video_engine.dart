@@ -254,7 +254,7 @@ class RenderJob {
     required this.height,
     required this.outputPath,
     this.speed = 1,
-    this.beatAsset,
+    this.beatHits = const [],
     this.beatEvery = 0,
   });
 
@@ -267,9 +267,11 @@ class RenderJob {
   /// sped up too, keeping its pitch.
   final double speed;
 
-  /// The app's sound asset hit every [beatEvery] seconds of the finished
-  /// movie, from its start, over the clips' own sound; null for none.
-  final String? beatAsset;
+  /// The sounds in each beat, which lasts [beatEvery] seconds of the
+  /// finished movie: each an app sound asset and the seconds after the
+  /// beat's start it plays. Laid from the movie's start over the clips'
+  /// own sound; none for no beat.
+  final List<({String asset, double at})> beatHits;
   final double beatEvery;
 
   ///
@@ -281,8 +283,10 @@ class RenderJob {
     'height': height,
     'outputPath': outputPath,
     'speed': speed,
-    if (beatAsset != null && beatEvery > 0) ...{
-      'beatAsset': beatAsset,
+    if (beatHits.isNotEmpty && beatEvery > 0) ...{
+      'beatHits': [
+        for (final hit in beatHits) {'asset': hit.asset, 'at': hit.at},
+      ],
       'beatEvery': beatEvery,
     },
   };

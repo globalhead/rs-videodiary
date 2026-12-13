@@ -73,9 +73,9 @@ class MovieRenderer {
         height: size.height,
         outputPath: output,
         speed: movie.style.speed,
-        beatAsset: movie.style.beat == MovieBeat.none
-            ? null
-            : movie.style.beatSound.asset,
+        beatHits: movie.style.beat == MovieBeat.none
+            ? const []
+            : movie.style.beatSound.hitsIn(movie.style.beat.seconds),
         beatEvery: movie.style.beat.seconds,
       ),
     );

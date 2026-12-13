@@ -662,28 +662,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get beatOff => 'Aus';
 
   @override
-  String get beatKick => 'Bassdrum';
+  String get beatHeartbeat => 'Herzschlag';
 
   @override
-  String get beatSnare => 'Snare';
-
-  @override
-  String get beatClap => 'Klatschen';
-
-  @override
-  String get beatHiHat => 'Hi-Hat';
-
-  @override
-  String get beatRimshot => 'Rimshot';
-
-  @override
-  String get beatWoodBlock => 'Holzblock';
-
-  @override
-  String get beatCowbell => 'Kuhglocke';
-
-  @override
-  String get beatConga => 'Conga';
+  String get beatTechno => 'Techno';
 
   @override
   String get beatHint =>
