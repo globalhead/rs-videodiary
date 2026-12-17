@@ -48,9 +48,8 @@ class ClipThumbnail extends StatelessWidget {
  *
  * One square tile in a grid of clips: the thumbnail, the clip's length in
  * the top corner, an icon in the other for a photo, a video or a Live
- * Photo (both on the same dark rounded background), its day along the
- * bottom, a crossed-out speaker when
- * its sound is off. Its place in the movie, when given, is only read out
+ * Photo, and its day along the bottom (all three on the same dark rounded
+ * background, in soft grey), a crossed-out speaker when its sound is off. Its place in the movie, when given, is only read out
  * by VoiceOver. In select mode it shows a tick circle, filled when [selected].
  *
  */
@@ -124,15 +123,9 @@ class ClipTile extends StatelessWidget {
                 left: 6,
                 right: (muted ? 18 : 0) + (selected != null ? 30 : 6),
                 bottom: 5,
-                child: Text(
-                  day,
-                  style: AppText.label.copyWith(
-                    color: AppColors.white,
-                    fontSize: 11,
-                    letterSpacing: 0.2,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _Badge(day),
                 ),
               ),
               if (muted)
@@ -150,7 +143,7 @@ class ClipTile extends StatelessWidget {
                 top: 5,
                 left: 6,
                 // On the same dark background as the length, in see-through
-                // white.
+                // white, small enough to leave the picture in front.
                 child: _Badge.icon(kindIcon),
               ),
               Positioned(top: 5, right: 5, child: _Badge('${seconds}s')),
@@ -170,7 +163,8 @@ class ClipTile extends StatelessWidget {
 
 /* *****************************************
  *
- * A small rounded label on a tile.
+ * A small rounded label on a tile, in a soft grey rather than stark
+ * white so it doesn't pull the eye away from the picture.
  *
  */
 class _Badge extends StatelessWidget {
@@ -187,6 +181,9 @@ class _Badge extends StatelessWidget {
   final String? text;
   final IconData? icon;
 
+  /// The labels' soft light grey.
+  static const _grey = Color(0xFFC9C9CE);
+
   ///
   /// Draws the label or icon on its rounded background.
   ///
@@ -196,22 +193,24 @@ class _Badge extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: const Color(0x8C000000),
-        borderRadius: BorderRadius.circular(icon == null ? 9 : 10),
+        borderRadius: BorderRadius.circular(icon == null ? 9 : 8),
       ),
       child: Padding(
         padding: icon == null
             ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
-            : const EdgeInsets.all(3),
+            : const EdgeInsets.all(2),
         child: icon == null
             ? Text(
                 text!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.white,
+                  color: _grey,
                 ),
               )
-            : Icon(icon, size: 30, color: const Color(0xB3FFFFFF)),
+            : Icon(icon, size: 20, color: const Color(0x8CFFFFFF)),
       ),
     );
   }
