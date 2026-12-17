@@ -140,6 +140,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
     );
     if (_fullScreen) _showSystemBars(true);
+    _handover?.cancel();
     _beatTimer?.cancel();
     for (final p in _players.values) {
       unawaited(p.dispose());
@@ -187,13 +188,44 @@ class _PreviewScreenState extends State<PreviewScreen> {
     });
     // The beat counts from the movie's start.
     if (i == 0) _startBeat();
-    await player.seekTo(Duration.zero);
+    // A clip loaded ahead is already at its start; seeking again would
+    // only hold up the switch.
+    if (player.value.position != Duration.zero) {
+      await player.seekTo(Duration.zero);
+    }
     player.addListener(_onTick);
-    await player.play();
-    // Played at the movie's speed, as the render will be.
+    // Played at the movie's speed, as the render will be, set before it
+    // starts so it doesn't stutter as the speed changes.
     _appliedSpeed = _style.speed;
-    if (_appliedSpeed != 1) await player.setPlaybackSpeed(_appliedSpeed);
+    await player.setPlaybackSpeed(_appliedSpeed);
+    await player.play();
+    _scheduleHandover();
     if (i + 1 < _clips.length) unawaited(_prepare(i + 1));
+  }
+
+  /// Moves on to the next clip just before the one playing ends.
+  Timer? _handover;
+
+  /// How early the next clip is started: about the time it takes to get
+  /// going, so it follows on without a gap.
+  static const _handoverLead = Duration(milliseconds: 60);
+
+  ///
+  /// Sets [_handover] for the clip playing now, from where it is and how
+  /// fast it plays. The player only says a clip has ended a moment after
+  /// it has, which left a short gap between clips.
+  ///
+  void _scheduleHandover() {
+    _handover?.cancel();
+    final player = _players[_index];
+    if (player == null || !_playing) return;
+    final v = player.value;
+    final left =
+        (v.duration - v.position) * (1 / _appliedSpeed) - _handoverLead;
+    final index = _index;
+    _handover = Timer(left.isNegative ? Duration.zero : left, () {
+      if (mounted && _playing && _index == index) _next();
+    });
   }
 
   ///
@@ -207,7 +239,15 @@ class _PreviewScreenState extends State<PreviewScreen> {
     // which is only updated every tenth of a second, could cut the end
     // off or hold the last frame.
     if (!v.isCompleted) return;
-    player.removeListener(_onTick);
+    _next();
+  }
+
+  ///
+  /// Moves to the next clip, or ends the preview after the last.
+  ///
+  void _next() {
+    _handover?.cancel();
+    _players[_index]?.removeListener(_onTick);
     if (_index + 1 < _clips.length) {
       unawaited(_playFrom(_index + 1));
     } else {
@@ -240,12 +280,16 @@ class _PreviewScreenState extends State<PreviewScreen> {
     if (player == null) return;
     if (_playing) {
       _stopBeat();
+      _handover?.cancel();
       await player.pause();
     } else {
       await player.play();
     }
     setState(() => _playing = !_playing);
-    if (_playing) _startBeat();
+    if (_playing) {
+      _startBeat();
+      _scheduleHandover();
+    }
   }
 
   ///
@@ -366,6 +410,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
     if (ready && style.speed != _appliedSpeed) {
       _appliedSpeed = style.speed;
       unawaited(player.setPlaybackSpeed(style.speed));
+      _scheduleHandover();
     }
     // A beat chosen in its card starts hitting at once.
     if (style.beat != _beating) {

@@ -1056,6 +1056,43 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   });
 
+  testWidgets('the preview moves on just before a clip ends', (tester) async {
+    // The test player's clips are 30 s long and never say they've ended,
+    // so only the preview's own timing moves it on.
+    FakeVideoPlayer.install();
+    await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b'],
+          ),
+        ],
+      ),
+      files: true,
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview'));
+    await tester.pump();
+    String showing() =>
+        tester.widget<CaptionOverlay>(find.byType(CaptionOverlay)).clip.id;
+    // Loading the first clip takes a moment, then it plays for 30 s.
+    await tester.pump(const Duration(seconds: 1));
+    expect(showing(), 'a');
+    await tester.pump(const Duration(seconds: 29));
+    expect(showing(), 'a');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(showing(), 'b');
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
   testWidgets('the preview fills the screen while held sideways', (
     tester,
   ) async {
