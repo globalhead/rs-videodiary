@@ -20,6 +20,7 @@ import 'package:rs_videodiary/ui/clips/framing.dart';
 import 'package:rs_videodiary/ui/common/clip_tile.dart';
 import 'package:rs_videodiary/ui/common/tool_panel.dart';
 import 'package:rs_videodiary/ui/movie/movie_screen.dart';
+import 'package:rs_videodiary/ui/overlay/caption_layout.dart';
 
 import '../fake_video_player.dart';
 import '../helpers.dart';
@@ -1053,6 +1054,66 @@ void main() {
     // Leaving the preview stops it.
     await tester.tap(find.byTooltip('Close'));
     await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  testWidgets('the preview fills the screen while held sideways', (
+    tester,
+  ) async {
+    FakeVideoPlayer.install();
+    final orientations = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setPreferredOrientations') {
+          orientations.add(call.arguments);
+        }
+        return null;
+      },
+    );
+    await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b'],
+          ),
+        ],
+      ),
+      files: true,
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    // The preview may turn sideways, though the rest of the app can't.
+    expect(orientations.last, [
+      'DeviceOrientation.portraitUp',
+      'DeviceOrientation.landscapeLeft',
+      'DeviceOrientation.landscapeRight',
+    ]);
+    final close = find.byTooltip('Close');
+    expect(close, findsOneWidget);
+    // Sideways: only the movie, filling the screen.
+    tester.view.physicalSize = const Size(2556, 1179);
+    await tester.pump();
+    expect(close, findsNothing);
+    expect(find.text('Size'), findsNothing);
+    expect(find.byType(CaptionOverlay), findsOneWidget);
+    // Upright again: the preview as it was.
+    tester.view.physicalSize = const Size(1179, 2556);
+    await tester.pump();
+    expect(close, findsOneWidget);
+    expect(find.text('Size'), findsOneWidget);
+    // Leaving the preview puts the app upright again.
+    await tester.tap(close);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(orientations.last, ['DeviceOrientation.portraitUp']);
   });
 
   testWidgets('selected clips can be deleted after asking', (tester) async {

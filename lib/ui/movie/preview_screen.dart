@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart' hide Clip;
+import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../domain/clip.dart';
@@ -97,8 +98,31 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final movie = controller.movieById(widget.movieId)!;
     _clips = controller.clipsOf(movie, only: widget.only);
     _opened = movie.style;
+    // The rest of the app stays upright; the preview can turn, and goes
+    // full screen when it does.
+    unawaited(SystemChrome.setPreferredOrientations(_turns));
     unawaited(_playFrom(0));
   }
+
+  /// The ways the preview can be held: upright, or on either side.
+  static const _turns = [
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ];
+
+  /// Whether the movie fills the screen, as it does while the phone is
+  /// held sideways; the phone's status bar is hidden then.
+  bool _fullScreen = false;
+
+  ///
+  /// Hides the phone's status bar for full screen, or shows it again.
+  ///
+  void _showSystemBars(bool show) => unawaited(
+    SystemChrome.setEnabledSystemUIMode(
+      show ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky,
+    ),
+  );
 
   ///
   /// The movie's settings as they are now.
@@ -111,6 +135,11 @@ class _PreviewScreenState extends State<PreviewScreen> {
   ///
   @override
   void dispose() {
+    // Back to the upright app, with its status bar.
+    unawaited(
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+    );
+    if (_fullScreen) _showSystemBars(true);
     _beatTimer?.cancel();
     for (final p in _players.values) {
       unawaited(p.dispose());
@@ -285,9 +314,45 @@ class _PreviewScreenState extends State<PreviewScreen> {
   }
 
   ///
+  /// The movie's frame in its shape, black where a clip doesn't fill it
+  /// as in the rendered movie, with the clip playing in it and its date
+  /// and caption on top; its corners rounded by [radius].
+  ///
+  Widget _frame(
+    VideoPlayerController? player,
+    bool ready,
+    MovieStyle style,
+    String localeName,
+    double radius,
+  ) => AspectRatio(
+    aspectRatio: style.orientation.aspect,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(color: Colors.black),
+          if (ready && player != null)
+            Center(
+              child: AspectRatio(
+                aspectRatio: player.value.aspectRatio,
+                child: VideoPlayer(player),
+              ),
+            ),
+          CaptionOverlay(
+            clip: _clips[_index],
+            style: style,
+            localeName: localeName,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  ///
   /// Draws the frame with the current clip and its text, the controls and
-  /// the row of settings below, all on black; or a setting's card in
-  /// place of the controls.
+  /// the row of settings below, on dark grey, or a setting's card in place
+  /// of the controls; held sideways, only the movie, filling the screen.
   ///
   @override
   Widget build(BuildContext context) {
@@ -307,6 +372,28 @@ class _PreviewScreenState extends State<PreviewScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _startBeat();
       });
+    }
+    // Held sideways, the movie fills the screen with nothing else on it;
+    // held upright again, the preview's controls come back.
+    final full =
+        MediaQuery.orientationOf(context) == Orientation.landscape &&
+        _clips.isNotEmpty;
+    if (full != _fullScreen) {
+      _fullScreen = full;
+      _showSystemBars(!full);
+    }
+    if (full) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: GestureDetector(
+          // A tap pauses or plays, as the play button does upright.
+          behavior: HitTestBehavior.opaque,
+          onTap: _toggle,
+          child: Center(
+            child: _frame(player, ready, style, controller.localeName, 0),
+          ),
+        ),
+      );
     }
     return Scaffold(
       backgroundColor: AppColors.gridBackground,
@@ -338,29 +425,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
                       // kept off the screen's edges so the corners show.
                       : Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: AspectRatio(
-                            aspectRatio: style.orientation.aspect,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  const ColoredBox(color: Colors.black),
-                                  if (ready)
-                                    Center(
-                                      child: AspectRatio(
-                                        aspectRatio: player.value.aspectRatio,
-                                        child: VideoPlayer(player),
-                                      ),
-                                    ),
-                                  CaptionOverlay(
-                                    clip: _clips[_index],
-                                    style: style,
-                                    localeName: controller.localeName,
-                                  ),
-                                ],
-                              ),
-                            ),
+                          child: _frame(
+                            player,
+                            ready,
+                            style,
+                            controller.localeName,
+                            16,
                           ),
                         ),
                 ),

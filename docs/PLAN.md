@@ -209,7 +209,11 @@ login, the ads and the branding.
   moving a movie doesn't count as working on it.
 - A preview plays the whole movie with dates and captions before rendering.
   The movie's frame has rounded corners, black where a clip doesn't fill
-  it, on a dark grey screen.
+  it, on a dark grey screen. The app stays upright everywhere else, but the
+  preview can be turned: held sideways, the movie fills the screen, with
+  the status bar and the controls hidden, and a tap pauses or plays it;
+  held upright again, the preview is as it was. Leaving the preview puts
+  the app upright again.
   Under its controls, a row of tools (Text, Position, Size, Orientation,
   Speed, Beat, Quality, Font, Cover) opens each movie setting in the same
   sliding grey card as the cutting screen, with Cancel (puts the setting
