@@ -587,6 +587,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get datePill => 'Grauer Hintergrund fürs Datum';
 
   @override
+  String get captionPill => 'Grauer Hintergrund für den Text';
+
+  @override
   String get pillNone => 'Keine';
 
   @override

@@ -585,6 +585,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get datePill => 'Grey pill behind the date';
 
   @override
+  String get captionPill => 'Grey pill behind the caption';
+
+  @override
   String get pillNone => 'None';
 
   @override

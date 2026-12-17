@@ -1052,6 +1052,12 @@ abstract class AppLocalizations {
   /// **'Grey pill behind the date'**
   String get datePill;
 
+  /// Heading of the choice of a translucent grey pill behind the caption, which sets it apart from the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Grey pill behind the caption'**
+  String get captionPill;
+
   /// No description provided for @pillNone.
   ///
   /// In en, this message translates to:

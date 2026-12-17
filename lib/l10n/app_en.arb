@@ -209,6 +209,8 @@
   "showCaptions": "Show captions",
   "datePill": "Grey pill behind the date",
   "@datePill": {"description": "Heading of the choice of a translucent grey pill behind the date, which sets it apart from the picture."},
+  "captionPill": "Grey pill behind the caption",
+  "@captionPill": {"description": "Heading of the choice of a translucent grey pill behind the caption, which sets it apart from the picture."},
   "pillNone": "None",
   "pillLight": "Light",
   "pillMedium": "Medium",

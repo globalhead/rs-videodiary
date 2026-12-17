@@ -194,6 +194,9 @@ login, the ads and the branding.
   picture (movie settings, Text): none, light, medium or strong (35%,
   55% or 80% cover). It's part of the shared caption layout, so the
   preview and the rendered movie match. Greyed out while dates are off.
+- The caption can have its own grey pill, with the same four choices. It
+  hugs the caption's lines (rounded like a one-line pill when it wraps)
+  and keeps its edge at the margin. Greyed out while captions are off.
 - Beat (movie settings): off, or a beat every ½, 1, 1½, 2 or 3 seconds of
   the finished movie, from its start, over the clips' own sound. It suits
   movies whose clips are all as long as the beat or a multiple; the

@@ -52,9 +52,9 @@ void main() {
     test('a date pill sits behind the date, inside the text area', () {
       final plain = layout(const MovieStyle());
       expect(plain.datePill, isNull);
-      final pilled = layout(const MovieStyle(datePill: DatePill.medium));
+      final pilled = layout(const MovieStyle(datePill: TextPill.medium));
       final pill = pilled.datePill!;
-      expect(pill.alpha, DatePill.medium.alpha);
+      expect(pill.alpha, TextPill.medium.alpha);
       // The date is inside its pill, and the pill above the caption.
       expect(pill.rect.left, lessThan(pilled.dateOffset.dx));
       expect(pill.rect.right, greaterThan(pilled.dateOffset.dx + 1));
@@ -65,14 +65,49 @@ void main() {
       expect(pilled.paintBounds.contains(pill.rect.center), isTrue);
       // No dates, no pill.
       expect(
-        layout(const MovieStyle(showDates: false, datePill: DatePill.strong))
+        layout(const MovieStyle(showDates: false, datePill: TextPill.strong))
             .datePill,
         isNull,
       );
       // Saved and read back.
-      const style = MovieStyle(datePill: DatePill.light);
+      const style = MovieStyle(datePill: TextPill.light);
       expect(MovieStyle.fromJson(style.toJson()), style);
-      expect(MovieStyle.fromJson(const {}).datePill, DatePill.none);
+      expect(MovieStyle.fromJson(const {}).datePill, TextPill.none);
+    });
+
+    test('a caption pill hugs the caption, apart from the date pill', () {
+      final plain = layout(const MovieStyle());
+      expect(plain.captionPill, isNull);
+      final pilled = layout(
+        const MovieStyle(
+          datePill: TextPill.light,
+          captionPill: TextPill.strong,
+        ),
+      );
+      final pill = pilled.captionPill!;
+      expect(pill.alpha, TextPill.strong.alpha);
+      // The caption is inside its pill, which starts at the margin.
+      expect(pill.rect.left, closeTo(plain.textBounds.left, 0.01));
+      expect(pill.rect.left, lessThan(pilled.captionOffset.dx));
+      expect(pill.rect.top, lessThan(pilled.captionOffset.dy));
+      expect(
+        pill.rect.bottom,
+        greaterThan(pilled.captionOffset.dy + pilled.caption!.height),
+      );
+      // Below the date's pill, without touching it.
+      expect(pill.rect.top, greaterThan(pilled.datePill!.rect.bottom));
+      expect(pilled.paintBounds.contains(pill.rect.bottomRight), isTrue);
+      // No captions, no pill.
+      expect(
+        layout(
+          const MovieStyle(showCaptions: false, captionPill: TextPill.medium),
+        ).captionPill,
+        isNull,
+      );
+      // Saved and read back.
+      const style = MovieStyle(captionPill: TextPill.medium);
+      expect(MovieStyle.fromJson(style.toJson()), style);
+      expect(MovieStyle.fromJson(const {}).captionPill, TextPill.none);
     });
 
     test('sits left, centred or right across the frame', () {

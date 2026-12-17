@@ -203,7 +203,8 @@ enum MovieOption {
       text =>
         style.showDates != fresh.showDates ||
             style.showCaptions != fresh.showCaptions ||
-            style.datePill != fresh.datePill,
+            style.datePill != fresh.datePill ||
+            style.captionPill != fresh.captionPill,
       position =>
         style.position != fresh.position || style.align != fresh.align,
       size => style.size != fresh.size,
@@ -262,16 +263,31 @@ class MovieOptionControls extends StatelessWidget {
           Text(t.datePill, style: AppText.body),
           const SizedBox(height: 8),
           // Greyed out while dates are hidden.
-          ChoiceSegments<DatePill>(
+          ChoiceSegments<TextPill>(
             value: style.datePill,
             options: {
-              DatePill.none: t.pillNone,
-              DatePill.light: t.pillLight,
-              DatePill.medium: t.pillMedium,
-              DatePill.strong: t.pillStrong,
+              TextPill.none: t.pillNone,
+              TextPill.light: t.pillLight,
+              TextPill.medium: t.pillMedium,
+              TextPill.strong: t.pillStrong,
             },
             enabled: style.showDates ? null : {style.datePill},
             onChanged: (v) => set(style.copyWith(datePill: v)),
+          ),
+          const SizedBox(height: 12),
+          Text(t.captionPill, style: AppText.body),
+          const SizedBox(height: 8),
+          // Greyed out while captions are hidden.
+          ChoiceSegments<TextPill>(
+            value: style.captionPill,
+            options: {
+              TextPill.none: t.pillNone,
+              TextPill.light: t.pillLight,
+              TextPill.medium: t.pillMedium,
+              TextPill.strong: t.pillStrong,
+            },
+            enabled: style.showCaptions ? null : {style.captionPill},
+            onChanged: (v) => set(style.copyWith(captionPill: v)),
           ),
         ],
       ),

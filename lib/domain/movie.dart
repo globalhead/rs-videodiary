@@ -89,12 +89,12 @@ enum BeatSound {
 
 /* *****************************************
  *
- * A grey pill behind the date, which sets it apart from a busy picture:
- * none, or one of three strengths. [alpha] is how much of the pill's grey
+ * A grey pill behind the date or the caption, which sets it apart from a
+ * busy picture: none, or one of three strengths. [alpha] is how much of the pill's grey
  * covers the picture.
  *
  */
-enum DatePill {
+enum TextPill {
   none(0),
   light(0.35),
   medium(0.55),
@@ -103,7 +103,7 @@ enum DatePill {
   ///
   /// Creates the entry.
   ///
-  const DatePill(this.alpha);
+  const TextPill(this.alpha);
 
   final double alpha;
 
@@ -187,7 +187,8 @@ class MovieStyle {
     this.orientation = MovieOrientation.landscape,
     this.align = CaptionAlign.left,
     this.speed = 1,
-    this.datePill = DatePill.none,
+    this.datePill = TextPill.none,
+    this.captionPill = TextPill.none,
     this.beat = MovieBeat.none,
     this.beatSound = BeatSound.heartbeat,
   });
@@ -217,7 +218,8 @@ class MovieStyle {
       ),
       align: pick(CaptionAlign.values, json['align'], d.align),
       speed: (json['speed'] as num? ?? d.speed).toDouble().clamp(1, maxSpeed),
-      datePill: pick(DatePill.values, json['datePill'], d.datePill),
+      datePill: pick(TextPill.values, json['datePill'], d.datePill),
+      captionPill: pick(TextPill.values, json['captionPill'], d.captionPill),
       beat: pick(MovieBeat.values, json['beat'], d.beat),
       beatSound: pick(BeatSound.values, json['beatSound'], d.beatSound),
     );
@@ -236,7 +238,10 @@ class MovieStyle {
   final double speed;
 
   /// The grey pill behind the date, or none.
-  final DatePill datePill;
+  final TextPill datePill;
+
+  /// The grey pill behind the caption, or none.
+  final TextPill captionPill;
 
   /// The drum beat under the movie, or none.
   final MovieBeat beat;
@@ -266,7 +271,8 @@ class MovieStyle {
     MovieOrientation? orientation,
     CaptionAlign? align,
     double? speed,
-    DatePill? datePill,
+    TextPill? datePill,
+    TextPill? captionPill,
     MovieBeat? beat,
     BeatSound? beatSound,
   }) => MovieStyle(
@@ -280,6 +286,7 @@ class MovieStyle {
     align: align ?? this.align,
     speed: speed ?? this.speed,
     datePill: datePill ?? this.datePill,
+    captionPill: captionPill ?? this.captionPill,
     beat: beat ?? this.beat,
     beatSound: beatSound ?? this.beatSound,
   );
@@ -298,6 +305,7 @@ class MovieStyle {
     'align': align.name,
     'speed': speed,
     'datePill': datePill.name,
+    'captionPill': captionPill.name,
     'beat': beat.name,
     'beatSound': beatSound.name,
   };
@@ -318,6 +326,7 @@ class MovieStyle {
       other.align == align &&
       other.speed == speed &&
       other.datePill == datePill &&
+      other.captionPill == captionPill &&
       other.beat == beat &&
       other.beatSound == beatSound;
 
@@ -333,6 +342,7 @@ class MovieStyle {
     align,
     speed,
     datePill,
+    captionPill,
     beat,
     beatSound,
   );
