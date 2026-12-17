@@ -10,6 +10,7 @@ void main() {
     Duration start, {
     Duration original = const Duration(seconds: 20),
     Duration? playhead,
+    Duration? previewAt,
     List<(Duration, Duration)>? trims,
   }) async {
     final asked = <Duration>[];
@@ -25,6 +26,7 @@ void main() {
               length: const Duration(seconds: 4),
               onStart: asked.add,
               playhead: playhead,
+              previewAt: previewAt,
               onTrim: (start, length) => trims?.add((start, length)),
             ),
           ),
@@ -134,6 +136,24 @@ void main() {
     await gesture.up();
     // 400 px is 30 s, so 40 px back is 3 s earlier.
     expect(asked.last, const Duration(seconds: 7));
+  });
+
+  testWidgets('a violet line shows where the preview is in the window', (
+    tester,
+  ) async {
+    Finder line() => find.byKey(Filmstrip.previewLine);
+    await pumpStrip(tester, const Duration(seconds: 10));
+    expect(line(), findsNothing);
+    // A 4 s window, 80 px wide, 1 s in: a quarter of the way across.
+    await pumpStrip(
+      tester,
+      const Duration(seconds: 10),
+      previewAt: const Duration(seconds: 11),
+    );
+    final strip = tester.getRect(find.byType(Filmstrip));
+    final windowLeft = strip.center.dx - 40;
+    expect(tester.getRect(line()).center.dx, closeTo(windowLeft + 20, 0.5));
+    expect(tester.getRect(line()).width, 2);
   });
 
   testWidgets('a tap moves nothing', (tester) async {

@@ -375,9 +375,10 @@ class _CutScreenState extends State<CutScreen> {
       _checking = true;
       final at = await player.position;
       _checking = false;
-      if (_playing == _Playing.part && at != null && at >= end) {
-        await _stop();
-      }
+      if (_playing != _Playing.part || at == null) return;
+      // The strip's preview line follows it.
+      _playhead.value = at;
+      if (at >= end) await _stop();
     });
   }
 
@@ -406,6 +407,7 @@ class _CutScreenState extends State<CutScreen> {
     _playheadWatch?.cancel();
     await player.pause();
     await player.seekTo(_start);
+    _playhead.value = _start;
     setState(() {
       _playing = _Playing.part;
       _wholePaused = false;
@@ -1108,7 +1110,8 @@ class _CutScreenState extends State<CutScreen> {
       ],
     ),
     const SizedBox(height: 6),
-    // While the whole original plays or is paused, the strip follows it.
+    // While the whole original plays or is paused, the strip follows it;
+    // while the chosen part is previewed, a line in the window shows where.
     ValueListenableBuilder<Duration>(
       valueListenable: _playhead,
       builder: (context, at, _) => Filmstrip(
@@ -1119,6 +1122,7 @@ class _CutScreenState extends State<CutScreen> {
         onStart: _setStart,
         onTrim: _setTrim,
         playhead: _playing == _Playing.whole || _wholePaused ? at : null,
+        previewAt: _playing == _Playing.part ? at : null,
       ),
     ),
     const SizedBox(height: 8),

@@ -42,6 +42,7 @@ class Filmstrip extends StatefulWidget {
     required this.onStart,
     required this.onTrim,
     this.playhead,
+    this.previewAt,
   });
 
   /// The most of the original shown across the strip's width at once.
@@ -75,6 +76,13 @@ class Filmstrip extends StatefulWidget {
 
   /// Where the whole original is playing or paused, or null when it isn't.
   final Duration? playhead;
+
+  /// Where the chosen part is while it's previewed, or null when it isn't:
+  /// a thin violet line in the window marks it.
+  final Duration? previewAt;
+
+  /// The key of the line that marks [previewAt].
+  static const previewLine = ValueKey('filmstrip-preview-line');
 
   ///
   /// Creates the state that remembers where a drag began.
@@ -286,6 +294,34 @@ class _FilmstripState extends State<Filmstrip> {
                         onUpdate: _moveRight,
                       ),
                     ],
+                    if (widget.previewAt case final at?
+                        when widget.playhead == null)
+                      Positioned(
+                        left:
+                            windowLeft +
+                            ((at - widget.start).inMicroseconds * scale).clamp(
+                              0.0,
+                              windowWidth,
+                            ) -
+                            1,
+                        width: 2,
+                        top: 0,
+                        bottom: 0,
+                        child: const DecoratedBox(
+                          key: Filmstrip.previewLine,
+                          decoration: BoxDecoration(
+                            color: AppColors.violet,
+                            // A faint light edge keeps it seen on dark
+                            // frames too.
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0x99FFFFFF),
+                                blurRadius: 2,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     if (widget.playhead != null)
                       Positioned(
                         left: windowLeft - 1.5,

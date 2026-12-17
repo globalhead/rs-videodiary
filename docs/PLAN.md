@@ -96,6 +96,8 @@ login, the ads and the branding.
   at the window's left edge marking the playing moment (it stays put while
   paused and slides back to the chosen start when playing stops); the "Preview" button plays only the chosen part, stopping on its last frame
   (checked every frame), so it's exactly what the clip will be.
+  While Preview plays the chosen part, a thin violet line in the window
+  shows where playback is, following it about every 8 ms.
 - Each clip has a **date** and a **caption**. The date starts as the day the
   original was recorded or taken and can be changed. The caption is up to 120
   characters and wraps onto more lines when needed.
