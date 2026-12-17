@@ -210,6 +210,8 @@ login, the ads and the branding.
   movie lifts it, to drag it to another place; the order is kept, and
   moving a movie doesn't count as working on it.
 - A preview plays the whole movie with dates and captions before rendering.
+  It opens paused on the first clip's first frame and plays when Play is
+  tapped.
   Each next clip is loaded ahead and started 60 ms before the one playing
   ends (by its length and speed, not by the player's late report that it
   has ended), so clips follow each other without a gap.

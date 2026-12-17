@@ -87,9 +87,13 @@ class _PreviewScreenState extends State<PreviewScreen> {
   bool _playing = false;
   bool _finished = false;
 
+  /// Whether Play has been tapped yet. The preview opens paused on the
+  /// first clip's first frame.
+  bool _started = false;
+
   ///
-  /// Takes the movie's clips and settings as they are now and starts
-  /// playing.
+  /// Takes the movie's clips and settings as they are now and shows the
+  /// first clip, paused until Play is tapped.
   ///
   @override
   void initState() {
@@ -101,7 +105,19 @@ class _PreviewScreenState extends State<PreviewScreen> {
     // The rest of the app stays upright; the preview can turn, and goes
     // full screen when it does.
     unawaited(SystemChrome.setPreferredOrientations(_turns));
-    unawaited(_playFrom(0));
+    unawaited(_showFirst());
+  }
+
+  ///
+  /// Loads the first clip, and the one after it, and shows its first
+  /// frame without playing.
+  ///
+  Future<void> _showFirst() async {
+    if (_clips.isEmpty) return;
+    await _prepare(0);
+    if (!mounted) return;
+    setState(() {});
+    if (_clips.length > 1) unawaited(_prepare(1));
   }
 
   /// The ways the preview can be held: upright, or on either side.
@@ -185,6 +201,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       _index = i;
       _playing = true;
       _finished = false;
+      _started = true;
     });
     // The beat counts from the movie's start.
     if (i == 0) _startBeat();
@@ -275,7 +292,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
   /// Pauses, resumes, or starts again from the first clip after the end.
   ///
   Future<void> _toggle() async {
-    if (_finished) return _playFrom(0);
+    if (_finished || !_started) return _playFrom(0);
     final player = _players[_index];
     if (player == null) return;
     if (_playing) {

@@ -984,6 +984,10 @@ void main() {
     await tester.tap(find.text('Preview'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+    // It opens paused; the beat below needs it playing.
+    await tester.tap(find.byTooltip('Play'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     final row = find.byWidgetPredicate(
       (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
     );
@@ -1081,12 +1085,21 @@ void main() {
     await tester.pump();
     String showing() =>
         tester.widget<CaptionOverlay>(find.byType(CaptionOverlay)).clip.id;
-    // Loading the first clip takes a moment, then it plays for 30 s.
+    // The preview opens paused on the first clip, and stays there.
+    await tester.pump(const Duration(seconds: 31));
+    expect(showing(), 'a');
+    expect(find.byTooltip('Play'), findsOneWidget);
+    // Played, the first clip runs for 30 s.
+    await tester.tap(find.byTooltip('Play'));
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
+    expect(find.byTooltip('Pause'), findsOneWidget);
     expect(showing(), 'a');
-    await tester.pump(const Duration(seconds: 29));
+    // Loaded already, it started at once; the next clip follows 60 ms
+    // before its end, without waiting to be told it ended.
+    await tester.pump(const Duration(milliseconds: 28900));
     expect(showing(), 'a');
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(showing(), 'b');
     await tester.tap(find.byTooltip('Close'));
     await tester.pump();
