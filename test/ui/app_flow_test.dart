@@ -366,6 +366,57 @@ void main() {
     expect(find.text('Year copy'), findsOneWidget);
   });
 
+  testWidgets('a movie card\'s menu renames, duplicates and deletes', (
+    tester,
+  ) async {
+    final t = await pump(
+      tester,
+      data: LibraryData(
+        clips: clips,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: const ['a', 'b', 'c'],
+          ),
+        ],
+      ),
+      files: true,
+    );
+    Future<void> choose(String item) async {
+      await tester.tap(find.byTooltip('More').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item).last);
+      await tester.pumpAndSettle();
+    }
+
+    // The settings open over the home screen.
+    await choose('Movie settings');
+    expect(find.byType(MovieScreen), findsNothing);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+
+    await choose('Rename');
+    await tester.enterText(find.byType(TextField), 'Winter');
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(t.controller.moviesNewestFirst.single.name, 'Winter');
+
+    // The copy stays on the home screen, at the top.
+    await choose('Duplicate');
+    await tester.tap(find.widgetWithText(TextButton, 'Duplicate'));
+    await waitFor(tester, () => t.controller.moviesNewestFirst.length == 2);
+    await settleWithFiles(tester);
+    expect(find.text('Winter copy'), findsOneWidget);
+    expect(find.byType(MovieScreen), findsNothing);
+
+    await choose('Delete movie');
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await settleWithFiles(tester);
+    expect(t.controller.moviesNewestFirst.map((m) => m.name), ['Winter']);
+  });
+
   testWidgets('with no other movie, copying says so and copies nothing', (
     tester,
   ) async {

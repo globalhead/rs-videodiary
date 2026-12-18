@@ -8,8 +8,10 @@ import '../common/clip_tile.dart';
 import '../common/formats.dart';
 import '../common/title_bar.dart';
 import '../library_scope.dart';
+import '../movie/movie_actions.dart';
 import '../movie/movie_screen.dart';
 import '../movie/name_dialog.dart';
+import '../movie/style_sheet.dart';
 import '../settings/settings_screen.dart';
 import '../theme.dart';
 
@@ -116,8 +118,9 @@ class HomeScreen extends StatelessWidget {
 /* *****************************************
  *
  * One movie in the list: its cover clip (or the first) as a 16:9 picture,
- * or its name written large while it has no clips; then its name and how
- * many clips and seconds it has.
+ * or its name written large while it has no clips; then, in the lower
+ * left, a menu with the movie's settings, rename, duplicate and delete,
+ * and its name and how many clips and seconds it has.
  *
  */
 class _MovieCard extends StatelessWidget {
@@ -178,23 +181,30 @@ class _MovieCard extends StatelessWidget {
                   : ClipThumbnail(clip: cover),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(4, 8, 16, 10),
+              child: Row(
                 children: [
-                  Text(
-                    movie.name,
-                    style: AppText.title.copyWith(fontSize: 18),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    t.movieSummary(
-                      clips.length,
-                      formatLength(totalDuration(clips)),
+                  _MovieMenu(movie: movie),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          movie.name,
+                          style: AppText.title.copyWith(fontSize: 18),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          t.movieSummary(
+                            clips.length,
+                            formatLength(totalDuration(clips)),
+                          ),
+                          style: AppText.small,
+                        ),
+                      ],
                     ),
-                    style: AppText.small,
                   ),
                 ],
               ),
@@ -202,6 +212,51 @@ class _MovieCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * The three dots on a movie's card, with the movie's settings, rename,
+ * duplicate and delete. The copy stays on the home screen, at the top.
+ *
+ */
+class _MovieMenu extends StatelessWidget {
+  ///
+  /// Creates the menu for [movie].
+  ///
+  const _MovieMenu({required this.movie});
+
+  final Movie movie;
+
+  ///
+  /// Draws the button and, when tapped, the menu.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return PopupMenuButton<String>(
+      tooltip: t.moreActions,
+      icon: const Icon(Icons.more_horiz, color: AppColors.muted),
+      onSelected: (v) => switch (v) {
+        'settings' => showStyleSheet(context, movie.id),
+        'rename' => renameMovieAsking(context, movie),
+        'duplicate' => duplicateMovieAsking(context, movie),
+        _ => deleteMovieAsking(context, movie),
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(value: 'settings', child: Text(t.movieSettings)),
+        PopupMenuItem(value: 'rename', child: Text(t.renameMovie)),
+        PopupMenuItem(value: 'duplicate', child: Text(t.duplicateMovie)),
+        PopupMenuItem(
+          value: 'delete',
+          child: Text(
+            t.deleteMovie,
+            style: const TextStyle(color: AppColors.danger),
+          ),
+        ),
+      ],
     );
   }
 }

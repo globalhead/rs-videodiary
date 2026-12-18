@@ -212,6 +212,10 @@ login, the ads and the branding.
 - The home screen lists the movies newest first. Touching and holding a
   movie lifts it, to drag it to another place; the order is kept, and
   moving a movie doesn't count as working on it.
+- Each movie card has a three-dot menu in its lower left: movie settings
+  (opened over the home screen), rename, duplicate and delete, each asking
+  first as on the movie's own screen. A copy made here stays on the home
+  screen, at the top.
 - A preview plays the whole movie with dates and captions before rendering.
   It opens paused on the first clip's first frame and plays when Play is
   tapped.

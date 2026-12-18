@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart' hide Clip;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
@@ -20,7 +19,7 @@ import '../library_scope.dart';
 import '../theme.dart';
 import 'clip_grid.dart';
 import 'clip_menu.dart';
-import 'name_dialog.dart';
+import 'movie_actions.dart';
 import 'preview_screen.dart';
 import 'render_screen.dart';
 import 'style_sheet.dart';
@@ -63,47 +62,13 @@ class _MovieScreenState extends State<MovieScreen> {
   String get movieId => widget.movieId;
 
   ///
-  /// Asks for a new name and saves it.
-  ///
-  Future<void> _rename(BuildContext context, Movie movie) async {
-    final t = AppLocalizations.of(context);
-    final name = await showNameDialog(
-      context,
-      title: t.renameMovieTitle,
-      initial: movie.name,
-      confirm: t.save,
-    );
-    if (name == null || !context.mounted) return;
-    await LibraryScope.read(context).renameMovie(movie.id, name);
-  }
-
-  ///
-  /// Asks for the copy's name, the movie's name and "copy" to start with, duplicates the
-  /// movie with copies of its clips, and opens the copy in place of this
-  /// one.
+  /// Duplicates the movie after asking for the copy's name, and opens the
+  /// copy in place of this one.
   ///
   Future<void> _duplicate(BuildContext context, Movie movie) async {
-    final t = AppLocalizations.of(context);
-    final controller = LibraryScope.read(context);
     final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final name = await showNameDialog(
-      context,
-      title: t.duplicateMovieTitle,
-      initial: t.duplicateName(movie.name),
-      confirm: t.duplicate,
-    );
-    if (name == null || !context.mounted) return;
-    Movie? copy;
-    try {
-      copy = await controller.duplicateMovie(movie.id, name);
-    } on FileSystemException {
-      copy = null;
-    }
-    if (copy == null) {
-      messenger.showSnackBar(SnackBar(content: Text(t.duplicateFailed)));
-      return;
-    }
+    final copy = await duplicateMovieAsking(context, movie);
+    if (copy == null) return;
     final id = copy.id;
     await navigator.pushReplacement(
       MaterialPageRoute<void>(builder: (_) => MovieScreen(movieId: id)),
@@ -111,32 +76,11 @@ class _MovieScreenState extends State<MovieScreen> {
   }
 
   ///
-  /// Asks first, then deletes the movie with its clips and goes back.
+  /// Deletes the movie after asking, and goes back.
   ///
   Future<void> _delete(BuildContext context, Movie movie) async {
-    final t = AppLocalizations.of(context);
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t.deleteMovieTitle),
-        content: Text(t.deleteMovieBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: Text(t.delete),
-          ),
-        ],
-      ),
-    );
-    if (yes != true || !context.mounted) return;
     final navigator = Navigator.of(context);
-    await LibraryScope.read(context).deleteMovie(movie.id);
-    navigator.pop();
+    if (await deleteMovieAsking(context, movie)) navigator.pop();
   }
 
   ///
@@ -393,7 +337,9 @@ class _MovieScreenState extends State<MovieScreen> {
                           ? t.selectClips
                           : t.selectedCount(selected.length))
                     : movie.name,
-                onTitleTap: selecting ? null : () => _rename(context, movie),
+                onTitleTap: selecting
+                    ? null
+                    : () => renameMovieAsking(context, movie),
                 actions: selecting
                     ? [
                         _BarTextButton(
@@ -422,7 +368,7 @@ class _MovieScreenState extends State<MovieScreen> {
                             color: AppColors.white,
                           ),
                           onSelected: (v) => switch (v) {
-                            'rename' => _rename(context, movie),
+                            'rename' => renameMovieAsking(context, movie),
                             'duplicate' => _duplicate(context, movie),
                             _ => _delete(context, movie),
                           },
