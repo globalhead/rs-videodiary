@@ -112,7 +112,7 @@ class ClipTile extends StatelessWidget {
             children: [
               ClipThumbnail(clip: clip),
               Positioned(
-                top: 5,
+                top: 2.5,
                 left: 6,
                 right: 6,
                 // Type, length and day side by side; the day is cut short
@@ -183,7 +183,7 @@ class _Badge extends StatelessWidget {
     final icon = this.icon;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0x8C000000),
+        color: const Color(0x66000000),
         borderRadius: BorderRadius.circular(icon == null ? 9 : 8),
       ),
       child: Padding(
