@@ -118,9 +118,9 @@ class HomeScreen extends StatelessWidget {
 /* *****************************************
  *
  * One movie in the list: its cover clip (or the first) as a 16:9 picture,
- * or its name written large while it has no clips; then, in the lower
- * left, a menu with the movie's settings, rename, duplicate and delete,
- * and its name and how many clips and seconds it has.
+ * or its name written large while it has no clips; then its name and
+ * how many clips and seconds it has, and in the lower right a menu with
+ * the movie's settings, rename, duplicate and delete.
  *
  */
 class _MovieCard extends StatelessWidget {
@@ -181,10 +181,9 @@ class _MovieCard extends StatelessWidget {
                   : ClipThumbnail(clip: cover),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 16, 10),
+              padding: const EdgeInsets.fromLTRB(16, 8, 4, 10),
               child: Row(
                 children: [
-                  _MovieMenu(movie: movie),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,6 +205,7 @@ class _MovieCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  _MovieMenu(movie: movie),
                 ],
               ),
             ),
