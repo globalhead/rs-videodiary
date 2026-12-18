@@ -46,10 +46,11 @@ class ClipThumbnail extends StatelessWidget {
 
 /* *****************************************
  *
- * One square tile in a grid of clips: the thumbnail, the clip's length in
- * the top corner, an icon in the other for a photo, a video or a Live
- * Photo, and its day along the bottom (all three on the same dark rounded
- * background, in soft grey), a crossed-out speaker when its sound is off. Its place in the movie, when given, is only read out
+ * One square tile in a grid of clips: the thumbnail with one row of
+ * badges in the top left corner, an icon for a photo, a video or a Live
+ * Photo, then the clip's length, then its day (all on the same dark
+ * rounded background, in soft grey), and a crossed-out speaker when its
+ * sound is off. Its place in the movie, when given, is only read out
  * by VoiceOver. In select mode it shows a tick circle, filled when [selected].
  *
  */
@@ -110,22 +111,20 @@ class ClipTile extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               ClipThumbnail(clip: clip),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.center,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x00000000), Color(0x99000000)],
-                  ),
-                ),
-              ),
               Positioned(
+                top: 5,
                 left: 6,
-                right: (muted ? 18 : 0) + (selected != null ? 30 : 6),
-                bottom: 5,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: _Badge(day),
+                right: 6,
+                // Type, length and day side by side; the day is cut short
+                // with an ellipsis when the tile is too narrow for all three.
+                child: Row(
+                  children: [
+                    _Badge.icon(kindIcon),
+                    const SizedBox(width: 4),
+                    _Badge('${seconds}s'),
+                    const SizedBox(width: 4),
+                    Flexible(child: _Badge(day)),
+                  ],
                 ),
               ),
               if (muted)
@@ -139,14 +138,6 @@ class ClipTile extends StatelessWidget {
                     shadows: [Shadow(blurRadius: 3)],
                   ),
                 ),
-              Positioned(
-                top: 5,
-                left: 6,
-                // On the same dark background as the length, in see-through
-                // white, small enough to leave the picture in front.
-                child: _Badge.icon(kindIcon),
-              ),
-              Positioned(top: 5, right: 5, child: _Badge('${seconds}s')),
               if (selected ?? false)
                 const IgnorePointer(
                   child: ColoredBox(color: Color(0x40FFFFFF)),
