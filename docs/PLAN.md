@@ -86,7 +86,9 @@ login, the ads and the branding.
   1/30 s, so the movement starts on the very first frame.
 - Cutting screen: a strip of frames with a window of the chosen length that's
   fixed in the middle; the video slides under it by as far as the finger
-  goes, from wherever the finger lands, and a tap moves nothing. A long
+  goes, from wherever the finger lands, and a tap moves nothing. Let go
+  mid-swipe and the frames glide on, slowing down until they stop (the
+  same feel as scrolling in iOS); touching the strip stops the glide. A long
   The window is always the same size, a fifth of the strip's width in its
   middle; the frames are scaled so the clip's length fills it, zooming in
   for a short clip and out for a long one. Handles on the window's left and

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart' show FrictionSimulation;
 
 import '../../domain/clip.dart';
 import '../theme.dart';
@@ -12,7 +13,9 @@ import '../theme.dart';
  * A strip of frames from the original that slides under a violet window
  * fixed in the middle; what's under the window becomes the clip. Dragging
  * moves the video by as far as the finger goes, from wherever the finger
- * lands. A tap moves nothing.
+ * lands. Let go mid-swipe and it glides on, slowing down until it stops,
+ * the way a list scrolls on in iOS; touching it again stops it. A tap
+ * moves nothing.
  *
  * While the whole original plays, [playhead] slides the frames along
  * instead, keeping the playing moment at the window's left edge, marked
@@ -101,14 +104,67 @@ class Filmstrip extends StatefulWidget {
  * Where the finger and the video were when a drag began.
  *
  */
-class _FilmstripState extends State<Filmstrip> {
+class _FilmstripState extends State<Filmstrip>
+    with SingleTickerProviderStateMixin {
   static const double _height = 56;
+
+  /// How quickly a glide slows down: the share of its speed it keeps
+  /// after a second, as in iOS scrolling.
+  static const double _friction = 0.135;
+
+  /// Runs the glide after a swipe; its value is the window's start in
+  /// microseconds.
+  late final AnimationController _glide = AnimationController.unbounded(
+    vsync: this,
+  )..addListener(_glideOn);
+
+  ///
+  /// Stops the glide.
+  ///
+  @override
+  void dispose() {
+    _glide.dispose();
+    super.dispose();
+  }
+
+  ///
+  /// Asks for the start the glide has reached. Past either end the screen
+  /// holds the start there, and the glide stops.
+  ///
+  void _glideOn() {
+    final asked = Duration(microseconds: _glide.value.round());
+    if (asked.isNegative || asked > widget.original - widget.length) {
+      _glide.stop();
+    }
+    widget.onStart(asked);
+  }
+
+  ///
+  /// Sets the frames gliding on at the speed the finger left with,
+  /// [velocity] pixels a second at [scale] pixels per microsecond.
+  ///
+  void _fling(double velocity, double scale) {
+    // Slow swipes just stop, so a careful placement stays put.
+    if (velocity.abs() < 50) return;
+    _glide.animateWith(
+      FrictionSimulation(
+        _friction,
+        // Where the finger last asked for, which the screen may not have
+        // drawn yet.
+        _dragTo.inMicroseconds.toDouble(),
+        -velocity / scale,
+      ),
+    );
+  }
 
   /// The finger's position when the drag began.
   double _grabX = 0;
 
   /// The window's start when the drag began.
   Duration _grabStart = Duration.zero;
+
+  /// The start the finger last asked for while dragging the frames.
+  Duration _dragTo = Duration.zero;
 
   /// The window's length when a handle drag began.
   Duration _grabLength = Duration.zero;
@@ -128,6 +184,7 @@ class _FilmstripState extends State<Filmstrip> {
     _grabX = d.globalPosition.dx;
     _grabStart = widget.start;
     _grabLength = widget.length;
+    _glide.stop();
     setState(() => _held = (stripLeft: stripLeft, scale: scale));
   }
 
@@ -212,141 +269,152 @@ class _FilmstripState extends State<Filmstrip> {
         }
         final stripWidth = widget.original.inMicroseconds * scale;
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          dragStartBehavior: DragStartBehavior.down,
-          onHorizontalDragStart: (d) {
-            _grabX = d.localPosition.dx;
-            _grabStart = widget.start;
-          },
-          // The video follows the finger, so dragging left brings later
-          // frames under the window.
-          onHorizontalDragUpdate: (d) => widget.onStart(
-            _grabStart -
-                Duration(
-                  microseconds: ((d.localPosition.dx - _grabX) / scale).round(),
-                ),
-          ),
-          child: SizedBox(
-            height: _height,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: ColoredBox(
-                color: AppColors.lavender,
-                child: Stack(
-                  children: [
-                    Positioned(
-                      left: stripLeft,
-                      width: stripWidth,
-                      top: 0,
-                      bottom: 0,
-                      child: Row(
-                        children: [
-                          for (final f in widget.frames)
-                            Expanded(
-                              child: Image.file(
-                                File(f),
-                                height: _height,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
-                                    const ColoredBox(color: AppColors.ink),
+        // A touch anywhere on the strip stops a glide, as in a list.
+        return Listener(
+          onPointerDown: (_) => _glide.stop(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            dragStartBehavior: DragStartBehavior.down,
+            onHorizontalDragStart: (d) {
+              _glide.stop();
+              _grabX = d.localPosition.dx;
+              _grabStart = widget.start;
+              _dragTo = widget.start;
+            },
+            onHorizontalDragEnd: (d) =>
+                _fling(d.velocity.pixelsPerSecond.dx, scale),
+            // The video follows the finger, so dragging left brings later
+            // frames under the window.
+            onHorizontalDragUpdate: (d) => widget.onStart(
+              _dragTo =
+                  _grabStart -
+                  Duration(
+                    microseconds: ((d.localPosition.dx - _grabX) / scale)
+                        .round(),
+                  ),
+            ),
+            child: SizedBox(
+              height: _height,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: ColoredBox(
+                  color: AppColors.lavender,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: stripLeft,
+                        width: stripWidth,
+                        top: 0,
+                        bottom: 0,
+                        child: Row(
+                          children: [
+                            for (final f in widget.frames)
+                              Expanded(
+                                child: Image.file(
+                                  File(f),
+                                  height: _height,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) =>
+                                      const ColoredBox(color: AppColors.ink),
+                                ),
                               ),
-                            ),
-                          if (widget.frames.isEmpty)
-                            const Expanded(
-                              child: ColoredBox(color: AppColors.ink),
-                            ),
-                        ],
-                      ),
-                    ),
-                    // Shade over what stays out of the clip.
-                    Positioned(
-                      left: 0,
-                      width: windowLeft,
-                      top: 0,
-                      bottom: 0,
-                      child: const ColoredBox(color: Color(0x66FFFFFF)),
-                    ),
-                    Positioned(
-                      left: windowLeft + windowWidth,
-                      right: 0,
-                      top: 0,
-                      bottom: 0,
-                      child: const ColoredBox(color: Color(0x66FFFFFF)),
-                    ),
-                    Positioned(
-                      left: windowLeft,
-                      width: windowWidth,
-                      top: 0,
-                      bottom: 0,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border.all(color: AppColors.violet, width: 3),
-                          borderRadius: BorderRadius.circular(8),
+                            if (widget.frames.isEmpty)
+                              const Expanded(
+                                child: ColoredBox(color: AppColors.ink),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                    if (widget.playhead == null) ...[
-                      _handleAt(
-                        left: windowLeft - _grab / 2,
-                        icon: Icons.chevron_left,
-                        onStart: (d) => _grabHandle(d, stripLeft, scale),
-                        onUpdate: _moveLeft,
+                      // Shade over what stays out of the clip.
+                      Positioned(
+                        left: 0,
+                        width: windowLeft,
+                        top: 0,
+                        bottom: 0,
+                        child: const ColoredBox(color: Color(0x66FFFFFF)),
                       ),
-                      _handleAt(
-                        left: windowLeft + windowWidth - _grab / 2,
-                        icon: Icons.chevron_right,
-                        onStart: (d) => _grabHandle(d, stripLeft, scale),
-                        onUpdate: _moveRight,
+                      Positioned(
+                        left: windowLeft + windowWidth,
+                        right: 0,
+                        top: 0,
+                        bottom: 0,
+                        child: const ColoredBox(color: Color(0x66FFFFFF)),
                       ),
+                      Positioned(
+                        left: windowLeft,
+                        width: windowWidth,
+                        top: 0,
+                        bottom: 0,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: AppColors.violet,
+                              width: 3,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                      if (widget.playhead == null) ...[
+                        _handleAt(
+                          left: windowLeft - _grab / 2,
+                          icon: Icons.chevron_left,
+                          onStart: (d) => _grabHandle(d, stripLeft, scale),
+                          onUpdate: _moveLeft,
+                        ),
+                        _handleAt(
+                          left: windowLeft + windowWidth - _grab / 2,
+                          icon: Icons.chevron_right,
+                          onStart: (d) => _grabHandle(d, stripLeft, scale),
+                          onUpdate: _moveRight,
+                        ),
+                      ],
+                      if (widget.previewAt case final at?
+                          when widget.playhead == null)
+                        Positioned(
+                          left:
+                              windowLeft +
+                              ((at - widget.start).inMicroseconds * scale)
+                                  .clamp(0.0, windowWidth) -
+                              1,
+                          width: 2,
+                          top: 0,
+                          bottom: 0,
+                          child: const DecoratedBox(
+                            key: Filmstrip.previewLine,
+                            decoration: BoxDecoration(
+                              color: AppColors.violet,
+                              // A faint light edge keeps it seen on dark
+                              // frames too.
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Color(0x99FFFFFF),
+                                  blurRadius: 2,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (widget.playhead != null)
+                        Positioned(
+                          left: windowLeft - 1.5,
+                          width: 3,
+                          top: 0,
+                          bottom: 0,
+                          child: const DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Color(0x66000000),
+                                  blurRadius: 3,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                     ],
-                    if (widget.previewAt case final at?
-                        when widget.playhead == null)
-                      Positioned(
-                        left:
-                            windowLeft +
-                            ((at - widget.start).inMicroseconds * scale).clamp(
-                              0.0,
-                              windowWidth,
-                            ) -
-                            1,
-                        width: 2,
-                        top: 0,
-                        bottom: 0,
-                        child: const DecoratedBox(
-                          key: Filmstrip.previewLine,
-                          decoration: BoxDecoration(
-                            color: AppColors.violet,
-                            // A faint light edge keeps it seen on dark
-                            // frames too.
-                            boxShadow: [
-                              BoxShadow(
-                                color: Color(0x99FFFFFF),
-                                blurRadius: 2,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (widget.playhead != null)
-                      Positioned(
-                        left: windowLeft - 1.5,
-                        width: 3,
-                        top: 0,
-                        bottom: 0,
-                        child: const DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: AppColors.white,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Color(0x66000000),
-                                blurRadius: 3,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
               ),
             ),

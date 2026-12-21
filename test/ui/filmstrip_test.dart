@@ -183,6 +183,62 @@ void main() {
     expect(tester.getRect(line()).width, 2);
   });
 
+  testWidgets('a swipe glides on, slowing down, and a touch stops it', (
+    tester,
+  ) async {
+    // The screen moves the window wherever the strip asks.
+    var start = const Duration(seconds: 10);
+    final asked = <Duration>[];
+    Future<void> show() => tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 400,
+            child: StatefulBuilder(
+              builder: (context, setState) => Filmstrip(
+                frames: const [],
+                original: const Duration(minutes: 2),
+                start: start,
+                length: const Duration(seconds: 4),
+                onStart: (s) {
+                  asked.add(s);
+                  setState(() => start = s);
+                },
+                onTrim: (_, _) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await show();
+    final strip = tester.getTopLeft(find.byType(Filmstrip));
+    // A quick 100 px swipe left: 5 s at 20 px a second while the finger
+    // moves, then more as it glides on.
+    await tester.flingFrom(
+      strip + const Offset(300, 28),
+      const Offset(-100, 0),
+      1000,
+    );
+    final letGo = start;
+    await tester.pump(); // The glide starts with the next frame.
+    await tester.pump(const Duration(milliseconds: 100));
+    final early = start;
+    await tester.pump(const Duration(milliseconds: 100));
+    final later = start;
+    expect(early, greaterThan(letGo));
+    // Slower as it goes: the second step is shorter than the first.
+    expect(later - early, lessThan(early - letGo));
+    // A touch stops it where it is.
+    final gesture = await tester.startGesture(strip + const Offset(200, 28));
+    final stopped = start;
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(start, stopped);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(asked, isNotEmpty);
+  });
+
   testWidgets('a tap moves nothing', (tester) async {
     final asked = await pumpStrip(tester, const Duration(seconds: 10));
     final strip = tester.getTopLeft(find.byType(Filmstrip));
