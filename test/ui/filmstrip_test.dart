@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rs_videodiary/ui/clips/filmstrip.dart';
@@ -237,6 +239,35 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
     expect(asked, isNotEmpty);
+  });
+
+  testWidgets('new frames under the same file names are read afresh', (
+    tester,
+  ) async {
+    // The screen writes each original's frames to the same files.
+    const frames = ['/strip/frame-0.jpg', '/strip/frame-1.jpg'];
+    Widget strip(List<String> f) => MaterialApp(
+      home: Center(
+        child: SizedBox(
+          width: 400,
+          child: Filmstrip(
+            frames: f,
+            original: const Duration(seconds: 20),
+            start: Duration.zero,
+            length: const Duration(seconds: 4),
+            onStart: (_) {},
+            onTrim: (_, _) {},
+          ),
+        ),
+      ),
+    );
+    final cache = imageCache;
+    final key = FileImage(File(frames.first));
+    await tester.pumpWidget(strip(List.of(frames)));
+    expect(cache.containsKey(key), isTrue);
+    // The next original: its frames are a new list with the same names.
+    await tester.pumpWidget(strip(const []));
+    expect(cache.containsKey(key), isFalse);
   });
 
   testWidgets('a tap moves nothing', (tester) async {

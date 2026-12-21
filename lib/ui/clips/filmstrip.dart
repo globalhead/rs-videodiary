@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -119,12 +120,34 @@ class _FilmstripState extends State<Filmstrip>
   )..addListener(_glideOn);
 
   ///
-  /// Stops the glide.
+  /// Forgets the old frames' pictures when new frames come. The screen
+  /// writes every original's frames to the same files, and Flutter keeps
+  /// pictures by file name, so without this the next original showed the
+  /// last one's frames.
+  ///
+  @override
+  void didUpdateWidget(Filmstrip old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.frames, widget.frames)) _forget(old.frames);
+  }
+
+  ///
+  /// Stops the glide and forgets the frames' pictures.
   ///
   @override
   void dispose() {
     _glide.dispose();
+    _forget(widget.frames);
     super.dispose();
+  }
+
+  ///
+  /// Drops the pictures of [frames] from Flutter's image cache.
+  ///
+  static void _forget(List<String> frames) {
+    for (final f in frames) {
+      unawaited(FileImage(File(f)).evict());
+    }
   }
 
   ///
