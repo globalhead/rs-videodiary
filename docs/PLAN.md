@@ -87,13 +87,13 @@ login, the ads and the branding.
 - Cutting screen: a strip of frames with a window of the chosen length that's
   fixed in the middle; the video slides under it by as far as the finger
   goes, from wherever the finger lands, and a tap moves nothing. A long
-  original shows 30 s across the strip. When a short clip would make the
-  window narrower than 72 pt, the strip zooms in so the window stays that
-  wide, with a clear gap between its handles. Handles on the window's left and
+  The window is always the same size, a fifth of the strip's width in its
+  middle; the frames are scaled so the clip's length fills it, zooming in
+  for a short clip and out for a long one. Handles on the window's left and
   right edges change the length in tenths of a second (1 s to 20 s): the
   left one moves the start and keeps the end, the right one moves the end;
   while one is dragged the frames hold still, and on letting go the window
-  centres again. Frame-by-frame arrows sit above the strip at either end,
+  goes back to its size in the middle, the frames rescaled under it. Frame-by-frame arrows sit above the strip at either end,
   with the chosen part's times between them, and the Length tool's − and
   + jump through the usual lengths. A play arrow over the video plays the whole original
   like any video, and the frame strip slides along with it, a white line

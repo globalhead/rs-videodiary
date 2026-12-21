@@ -52,14 +52,14 @@ void main() {
       ),
     );
     expect(window.center.dx, closeTo(strip.center.dx, 0.5));
-    // 4 s of a 20 s original across 400 px.
+    // A fifth of the 400 px strip, whatever the length.
     expect(window.width, closeTo(80, 0.5));
   });
 
   testWidgets('the frames slide along with the playing original', (
     tester,
   ) async {
-    // A 20 s original spans the strip: 20 px a second.
+    // The 4 s window is 80 px: 20 px a second.
     Finder frames() =>
         find.descendant(of: find.byType(Filmstrip), matching: find.byType(Row));
     await pumpStrip(tester, const Duration(seconds: 10));
@@ -78,7 +78,7 @@ void main() {
   testWidgets('the handles change the length in tenths of a second', (
     tester,
   ) async {
-    // A 20 s original spans the 400 px strip: 20 px a second. The 4 s
+    // The 4 s window is a fifth of the 400 px strip: 20 px a second. The 4 s
     // window runs from 160 to 240 px.
     final trims = <(Duration, Duration)>[];
     await pumpStrip(tester, const Duration(seconds: 10), trims: trims);
@@ -114,7 +114,7 @@ void main() {
   testWidgets('dragging left brings later frames under the window', (
     tester,
   ) async {
-    // A 20 s original spans the strip: 20 px a second.
+    // The 4 s window is 80 px: 20 px a second.
     final asked = await pumpStrip(tester, const Duration(seconds: 10));
     final strip = tester.getTopLeft(find.byType(Filmstrip));
     final gesture = await tester.startGesture(strip + const Offset(30, 28));
@@ -125,7 +125,7 @@ void main() {
     expect(asked.last, const Duration(seconds: 13));
   });
 
-  testWidgets('a long original shows 30 s across the strip', (tester) async {
+  testWidgets('a longer window zooms out', (tester) async {
     final asked = await pumpStrip(
       tester,
       const Duration(seconds: 10),
@@ -136,15 +136,12 @@ void main() {
     final gesture = await tester.startGesture(strip + const Offset(200, 28));
     await gesture.moveBy(const Offset(40, 0));
     await gesture.up();
-    // 400 px is 30 s, so 40 px back is 3 s earlier.
-    expect(asked.last, const Duration(seconds: 7));
+    // 8 s fill the 80 px window, so 40 px back is 4 s earlier.
+    expect(asked.last, const Duration(seconds: 6));
   });
 
-  testWidgets('a short window zooms the strip in so it stays wide enough', (
-    tester,
-  ) async {
-    // 1 s of a 30 s original would be 13 px; the strip zooms in to keep
-    // the window 72 px wide.
+  testWidgets('a short window zooms in and keeps its size', (tester) async {
+    // 1 s fills the same 80 px window.
     final asked = await pumpStrip(
       tester,
       const Duration(seconds: 10),
@@ -159,11 +156,11 @@ void main() {
             (w.decoration as BoxDecoration).border != null,
       ),
     );
-    expect(window.width, closeTo(Filmstrip.minWindow, 0.5));
-    // Dragging follows the zoom: 72 px is now 1 s.
+    expect(window.width, closeTo(80, 0.5));
+    // Dragging follows the zoom: 80 px is now 1 s.
     final strip = tester.getTopLeft(find.byType(Filmstrip));
     final gesture = await tester.startGesture(strip + const Offset(300, 28));
-    await gesture.moveBy(const Offset(-72, 0));
+    await gesture.moveBy(const Offset(-80, 0));
     await gesture.up();
     expect(asked.last, const Duration(seconds: 11));
   });

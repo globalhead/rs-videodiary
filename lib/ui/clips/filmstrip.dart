@@ -22,13 +22,11 @@ import '../theme.dart';
  * in tenths of a second: the left one moves the start and keeps the end,
  * the right one moves the end. While a handle is dragged the frames hold
  * still, so the handle stays under the finger; on letting go the window
- * centres again.
+ * goes back to its size in the middle and the frames rescale under it.
  *
- * A short original spans the strip's width, so its start and end can both
- * reach the window. A longer one is drawn at [secondsAcross] seconds per
- * width and slides further. When that would squeeze the window narrower
- * than [minWindow], so its handles all but touch, the strip zooms in
- * until the window is that wide again.
+ * The window is always the same size, a [windowShare] of the strip's
+ * width in its middle: the frames are drawn at whatever scale makes the
+ * clip's length fill it, so a short clip zooms in and a long one out.
  *
  */
 class Filmstrip extends StatefulWidget {
@@ -47,12 +45,13 @@ class Filmstrip extends StatefulWidget {
     this.previewAt,
   });
 
-  /// The most of the original shown across the strip's width at once.
+  /// How much of the original one width of frames is asked for, for
+  /// [framesFor].
   static const Duration secondsAcross = Duration(seconds: 30);
 
-  /// The narrowest the window is drawn, in pixels: room for both handles
-  /// with a clear gap of the picture between them.
-  static const double minWindow = 72;
+  /// How much of the strip's width the window takes up, whatever the
+  /// clip's length.
+  static const double windowShare = 0.2;
 
   /// How many frames to ask for so a strip of an [original] this long has
   /// about ten frames per width.
@@ -160,7 +159,7 @@ class _FilmstripState extends State<Filmstrip> {
   }
 
   ///
-  /// Ends a handle drag; the window centres again.
+  /// Ends a handle drag; the window goes back to its size in the middle.
   ///
   void _letGo() => setState(() => _held = null);
 
@@ -187,21 +186,14 @@ class _FilmstripState extends State<Filmstrip> {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
-        final across = math.min(
-          widget.original.inMicroseconds,
-          Filmstrip.secondsAcross.inMicroseconds,
-        );
-        // Pixels per microsecond of video.
+        // Pixels per microsecond of video: whatever makes the clip fill
+        // the window.
         final held = _held;
-        // Zoomed in when the window would be too narrow to see between
-        // its handles.
         final scale =
             held?.scale ??
-            math.max(
-              width / math.max(across, 1),
-              math.min(Filmstrip.minWindow, width) /
-                  math.max(widget.length.inMicroseconds, 1),
-            );
+            width *
+                Filmstrip.windowShare /
+                math.max(widget.length.inMicroseconds, 1);
         final windowWidth = (widget.length.inMicroseconds * scale).clamp(
           14.0,
           width,
