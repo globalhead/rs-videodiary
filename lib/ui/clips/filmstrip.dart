@@ -26,7 +26,9 @@ import '../theme.dart';
  *
  * A short original spans the strip's width, so its start and end can both
  * reach the window. A longer one is drawn at [secondsAcross] seconds per
- * width and slides further.
+ * width and slides further. When that would squeeze the window narrower
+ * than [minWindow], so its handles all but touch, the strip zooms in
+ * until the window is that wide again.
  *
  */
 class Filmstrip extends StatefulWidget {
@@ -47,6 +49,10 @@ class Filmstrip extends StatefulWidget {
 
   /// The most of the original shown across the strip's width at once.
   static const Duration secondsAcross = Duration(seconds: 30);
+
+  /// The narrowest the window is drawn, in pixels: room for both handles
+  /// with a clear gap of the picture between them.
+  static const double minWindow = 72;
 
   /// How many frames to ask for so a strip of an [original] this long has
   /// about ten frames per width.
@@ -187,7 +193,15 @@ class _FilmstripState extends State<Filmstrip> {
         );
         // Pixels per microsecond of video.
         final held = _held;
-        final scale = held?.scale ?? width / math.max(across, 1);
+        // Zoomed in when the window would be too narrow to see between
+        // its handles.
+        final scale =
+            held?.scale ??
+            math.max(
+              width / math.max(across, 1),
+              math.min(Filmstrip.minWindow, width) /
+                  math.max(widget.length.inMicroseconds, 1),
+            );
         final windowWidth = (widget.length.inMicroseconds * scale).clamp(
           14.0,
           width,

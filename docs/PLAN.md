@@ -87,7 +87,9 @@ login, the ads and the branding.
 - Cutting screen: a strip of frames with a window of the chosen length that's
   fixed in the middle; the video slides under it by as far as the finger
   goes, from wherever the finger lands, and a tap moves nothing. A long
-  original shows 30 s across the strip. Handles on the window's left and
+  original shows 30 s across the strip. When a short clip would make the
+  window narrower than 72 pt, the strip zooms in so the window stays that
+  wide, with a clear gap between its handles. Handles on the window's left and
   right edges change the length in tenths of a second (1 s to 20 s): the
   left one moves the start and keeps the end, the right one moves the end;
   while one is dragged the frames hold still, and on letting go the window

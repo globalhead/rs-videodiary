@@ -11,6 +11,7 @@ void main() {
     Duration original = const Duration(seconds: 20),
     Duration? playhead,
     Duration? previewAt,
+    Duration length = const Duration(seconds: 4),
     List<(Duration, Duration)>? trims,
   }) async {
     final asked = <Duration>[];
@@ -23,7 +24,7 @@ void main() {
               frames: const [],
               original: original,
               start: start,
-              length: const Duration(seconds: 4),
+              length: length,
               onStart: asked.add,
               playhead: playhead,
               previewAt: previewAt,
@@ -129,6 +130,7 @@ void main() {
       tester,
       const Duration(seconds: 10),
       original: const Duration(minutes: 2),
+      length: const Duration(seconds: 8),
     );
     final strip = tester.getTopLeft(find.byType(Filmstrip));
     final gesture = await tester.startGesture(strip + const Offset(200, 28));
@@ -136,6 +138,34 @@ void main() {
     await gesture.up();
     // 400 px is 30 s, so 40 px back is 3 s earlier.
     expect(asked.last, const Duration(seconds: 7));
+  });
+
+  testWidgets('a short window zooms the strip in so it stays wide enough', (
+    tester,
+  ) async {
+    // 1 s of a 30 s original would be 13 px; the strip zooms in to keep
+    // the window 72 px wide.
+    final asked = await pumpStrip(
+      tester,
+      const Duration(seconds: 10),
+      original: const Duration(seconds: 30),
+      length: const Duration(seconds: 1),
+    );
+    final window = tester.getRect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).border != null,
+      ),
+    );
+    expect(window.width, closeTo(Filmstrip.minWindow, 0.5));
+    // Dragging follows the zoom: 72 px is now 1 s.
+    final strip = tester.getTopLeft(find.byType(Filmstrip));
+    final gesture = await tester.startGesture(strip + const Offset(300, 28));
+    await gesture.moveBy(const Offset(-72, 0));
+    await gesture.up();
+    expect(asked.last, const Duration(seconds: 11));
   });
 
   testWidgets('a violet line shows where the preview is in the window', (
