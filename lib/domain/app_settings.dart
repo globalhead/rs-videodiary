@@ -16,6 +16,7 @@ class AppSettings {
     this.saveClipsToPhotos = false,
     this.soundEffects = true,
     this.lastText = const ClipText(),
+    this.pickAlbumId,
   });
 
   ///
@@ -27,6 +28,7 @@ class AppSettings {
     lastText: ClipText.fromJson(
       (json['lastText'] as Map<String, Object?>?) ?? const {},
     ),
+    pickAlbumId: json['pickAlbumId'] as String?,
   );
 
   /// The album in Photos that clips are saved to.
@@ -43,6 +45,10 @@ class AppSettings {
   /// was cut with, which the next new clip starts with.
   final ClipText lastText;
 
+  /// The Photos album the last pick was cut from, which the picker opens
+  /// on next time; null when it was cut from the days.
+  final String? pickAlbumId;
+
   /// The sound played when a clip has been cut.
   static const String cutSound = 'assets/sounds/cut.wav';
 
@@ -57,6 +63,18 @@ class AppSettings {
     saveClipsToPhotos: saveClipsToPhotos ?? this.saveClipsToPhotos,
     soundEffects: soundEffects ?? this.soundEffects,
     lastText: lastText ?? this.lastText,
+    pickAlbumId: pickAlbumId,
+  );
+
+  ///
+  /// A copy that remembers [albumId] as the last pick's album, or the
+  /// days when null.
+  ///
+  AppSettings withPickAlbum(String? albumId) => AppSettings(
+    saveClipsToPhotos: saveClipsToPhotos,
+    soundEffects: soundEffects,
+    lastText: lastText,
+    pickAlbumId: albumId,
   );
 
   ///
@@ -66,6 +84,7 @@ class AppSettings {
     'saveClipsToPhotos': saveClipsToPhotos,
     'soundEffects': soundEffects,
     'lastText': lastText.toJson(),
+    if (pickAlbumId != null) 'pickAlbumId': pickAlbumId,
   };
 
   @override
@@ -73,8 +92,10 @@ class AppSettings {
       other is AppSettings &&
       other.saveClipsToPhotos == saveClipsToPhotos &&
       other.soundEffects == soundEffects &&
-      other.lastText == lastText;
+      other.lastText == lastText &&
+      other.pickAlbumId == pickAlbumId;
 
   @override
-  int get hashCode => Object.hash(saveClipsToPhotos, soundEffects, lastText);
+  int get hashCode =>
+      Object.hash(saveClipsToPhotos, soundEffects, lastText, pickAlbumId);
 }

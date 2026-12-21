@@ -26,7 +26,8 @@ import 'picker_rows.dart';
  * the bottom of the screen. Originals already used in this movie are greyed out but can
  * still be picked, to cut another clip from them. What's picked stays
  * picked across days and albums; it's copied in and handed to the
- * cutting screen in the order it was tapped.
+ * cutting screen in the order it was tapped. When the last pick was cut
+ * from an album, the picker opens on that album again.
  *
  * Without Photos access it explains why it needs it, and offers Settings
  * or the system picker, which needs no access but can't mark anything.
@@ -107,15 +108,26 @@ class _PhotosPickerScreenState extends State<PhotosPickerScreen> {
   }
 
   ///
-  /// Asks for access the first time, then loads the list.
+  /// Asks for access the first time, then loads the list, and opens the
+  /// album the last pick came from when it's still there.
   ///
   Future<void> _start() async {
-    final engine = LibraryScope.read(context).engine;
+    final controller = LibraryScope.read(context);
+    final engine = controller.engine;
     var access = await engine.photosAccess();
     if (access == PhotosAccess.notDetermined) {
       access = await engine.requestPhotosAccess();
     }
     await _load(access);
+    final albumId = controller.settings.pickAlbumId;
+    final readable =
+        access == PhotosAccess.full || access == PhotosAccess.limited;
+    if (albumId == null || !readable || !mounted) return;
+    await _loadAlbums();
+    final album = _albums?.where((a) => a.id == albumId).firstOrNull;
+    if (album == null || !mounted || _view != _View.days) return;
+    setState(() => _view = _View.albums);
+    await _openAlbum(album);
   }
 
   ///
@@ -227,6 +239,13 @@ class _PhotosPickerScreenState extends State<PhotosPickerScreen> {
       setState(() => _copying = false);
       messenger.showSnackBar(SnackBar(content: Text(t.copyOriginalsFailed)));
       return;
+    }
+    // Remembers where this pick came from, for the next time.
+    final albumId = _view == _View.albums ? _album?.id : null;
+    if (controller.settings.pickAlbumId != albumId) {
+      unawaited(
+        controller.setSettings(controller.settings.withPickAlbum(albumId)),
+      );
     }
     await navigator.pushReplacement(
       MaterialPageRoute<void>(

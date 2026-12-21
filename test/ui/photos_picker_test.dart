@@ -229,6 +229,79 @@ void main() {
     expect(find.text('Cut 2 clips'), findsOneWidget);
   });
 
+  testWidgets('opens on the album the last pick was cut from', (tester) async {
+    final t = await open(tester);
+    t.engine
+      ..albums = const [
+        Album(id: 'trip', title: 'Trip', count: 1, coverId: 'new', own: true),
+      ]
+      ..albumItems = {
+        'trip': [video('new', DateTime(2026, 12, 4, 10))],
+      };
+    // Copying the pick does real file work, and the cutting screen
+    // never settles, so this pumps until [done].
+    Future<void> waitFor(bool Function() done) async {
+      for (var i = 0; i < 40 && !done(); i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      }
+    }
+
+    Future<void> reopen() async {
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.popUntil((r) => r.isFirst);
+      // The fake pick can't really be cut; its note would cover the
+      // button next time.
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PhotosPickerScreen(movieId: 'm'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    // Cut from the album: the picker opens on it next time.
+    await tester.tap(find.text('Albums'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('original-new')));
+    await tester.pump();
+    await tester.tap(find.text('Cut 1 clip'));
+    await waitFor(() => t.controller.settings.pickAlbumId == 'trip');
+    expect(t.controller.settings.pickAlbumId, 'trip');
+    await reopen();
+    expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+    expect(find.byKey(const ValueKey('original-new')), findsOneWidget);
+    expect(find.byKey(const ValueKey('original-old')), findsNothing);
+
+    // Cut from the days: it opens on the days again.
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Days'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('original-new')));
+    await tester.pump();
+    await tester.tap(find.text('Cut 1 clip'));
+    await waitFor(() => t.controller.settings.pickAlbumId == null);
+    expect(t.controller.settings.pickAlbumId, isNull);
+    await reopen();
+    expect(find.text('Today'), findsOneWidget);
+
+    // An album that's gone falls back to the days.
+    await t.controller.setSettings(t.controller.settings.withPickAlbum('gone'));
+    await reopen();
+    expect(find.text('Today'), findsOneWidget);
+  });
+
   testWidgets('asks for access the first time', (tester) async {
     final t = await open(tester, access: PhotosAccess.notDetermined);
     expect(t.engine.calls, contains('requestPhotosAccess'));

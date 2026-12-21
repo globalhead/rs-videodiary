@@ -59,7 +59,9 @@ login, the ads and the branding.
   movie's latest clip sits at the bottom, with everything newer above it.
   Originals already used in the movie being edited are greyed out (no
   label) but can still be picked. Originals used only in other movies look
-  normal.
+  normal. When the last pick was cut from an album, the picker opens on
+  that album next time (in any movie, also after a restart); after a pick
+  from the days, or when that album is gone, it opens on the days.
   This needs Photos read access; with access to only some photos the
   picker offers to share more, and without access it offers Settings or
   the system picker (which can't mark anything).
