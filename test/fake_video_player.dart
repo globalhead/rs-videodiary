@@ -18,7 +18,17 @@ class FakeVideoPlayer extends VideoPlayerPlatform {
   ///
   /// Makes this the player every [VideoPlayerController] uses.
   ///
-  static void install() => VideoPlayerPlatform.instance = FakeVideoPlayer();
+  static FakeVideoPlayer install() {
+    final player = FakeVideoPlayer();
+    VideoPlayerPlatform.instance = player;
+    return player;
+  }
+
+  /// Every seek asked for, in order.
+  final seeks = <Duration>[];
+
+  /// While set, seeks wait for it, like a real player finding a frame.
+  Completer<void>? holdSeeks;
 
   @override
   Future<void> init() async {}
@@ -72,8 +82,11 @@ class FakeVideoPlayer extends VideoPlayerPlatform {
   Future<void> setPlaybackSpeed(int playerId, double speed) async {}
 
   @override
-  Future<void> seekTo(int playerId, Duration position) async =>
-      _positions[playerId] = position;
+  Future<void> seekTo(int playerId, Duration position) async {
+    seeks.add(position);
+    await holdSeeks?.future;
+    _positions[playerId] = position;
+  }
 
   @override
   Future<Duration> getPosition(int playerId) async =>

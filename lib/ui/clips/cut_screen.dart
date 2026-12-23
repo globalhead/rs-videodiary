@@ -126,6 +126,13 @@ class _CutScreenState extends State<CutScreen> {
   final _playhead = ValueNotifier<Duration>(Duration.zero);
   Timer? _playheadWatch;
 
+  /// The frame a drag last asked to show, while a seek is still running;
+  /// null when there's none waiting.
+  Duration? _frameWanted;
+
+  /// Whether a seek for [_showFrame] is running.
+  bool _seekingFrame = false;
+
   /// Whether a check of the player's position is still waiting for an
   /// answer, so checks don't pile up.
   bool _checking = false;
@@ -481,8 +488,42 @@ class _CutScreenState extends State<CutScreen> {
       _playing = _Playing.nothing;
       _wholePaused = false;
     });
-    unawaited(_player?.pause());
-    unawaited(_player?.seekTo(clamped));
+    _showFrame(clamped);
+  }
+
+  ///
+  /// Pauses the player if it plays and shows the frame at [at]. A drag
+  /// asks for a new frame with every move of the finger, far more often
+  /// than the player can find them; asking for each one queued up work on
+  /// the thread that also moves the strip, so the strip stalled and then
+  /// jumped. Now only one seek runs at a time, and when it's done the
+  /// player goes straight to the latest frame asked for, skipping those
+  /// in between.
+  ///
+  void _showFrame(Duration at) {
+    final player = _player;
+    if (player == null) return;
+    if (player.value.isPlaying) unawaited(player.pause());
+    _frameWanted = at;
+    if (!_seekingFrame) unawaited(_seekToWanted(player));
+  }
+
+  ///
+  /// Seeks [player] to the latest frame wanted until none is left.
+  ///
+  Future<void> _seekToWanted(VideoPlayerController player) async {
+    _seekingFrame = true;
+    try {
+      while (_frameWanted != null && identical(player, _player)) {
+        final at = _frameWanted!;
+        _frameWanted = null;
+        await player.seekTo(at);
+      }
+    } on Object {
+      // A player that's gone or failed shows nothing new.
+    } finally {
+      _seekingFrame = false;
+    }
   }
 
   ///
@@ -523,8 +564,7 @@ class _CutScreenState extends State<CutScreen> {
       _playing = _Playing.nothing;
       _wholePaused = false;
     });
-    unawaited(_player?.pause());
-    unawaited(_player?.seekTo(clamped));
+    _showFrame(clamped);
   }
 
   ///

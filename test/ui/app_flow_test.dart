@@ -16,6 +16,7 @@ import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
 import 'package:rs_videodiary/domain/photo_effect.dart';
 import 'package:rs_videodiary/ui/clips/cut_screen.dart';
+import 'package:rs_videodiary/ui/clips/filmstrip.dart';
 import 'package:rs_videodiary/ui/clips/framing.dart';
 import 'package:rs_videodiary/ui/common/clip_tile.dart';
 import 'package:rs_videodiary/ui/common/tool_panel.dart';
@@ -951,6 +952,58 @@ void main() {
     )!;
     expect(clip.text, last);
     expect(t.controller.settings.lastText, last);
+  });
+
+  testWidgets('dragging the strip seeks only to the latest frame', (
+    tester,
+  ) async {
+    final player = FakeVideoPlayer.install();
+    await pump(
+      tester,
+      data: LibraryData(
+        movies: [Movie(id: 'm', name: 'Year', createdAt: DateTime(2026))],
+      ),
+      files: true,
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const CutScreen(
+            items: [
+              CutItem(
+                PickedMedia(path: '/nowhere/v.mov', kind: MediaKind.video),
+                ClipSource.video,
+              ),
+            ],
+            movieId: 'm',
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () => find.byType(Filmstrip).evaluate().isNotEmpty);
+    // The player takes its time finding frames while the finger moves on.
+    player
+      ..seeks.clear()
+      ..holdSeeks = Completer<void>();
+    final strip = tester.getRect(find.byType(Filmstrip));
+    final gesture = await tester.startGesture(strip.center.translate(60, 0));
+    for (var i = 0; i < 20; i++) {
+      await gesture.moveBy(const Offset(-6, 0));
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    await gesture.up();
+    // One seek started; the moves after it only changed what comes next.
+    expect(player.seeks, hasLength(1));
+    player.holdSeeks!.complete();
+    player.holdSeeks = null;
+    await tester.pump();
+    await tester.pump();
+    // Then straight to where the finger left the strip.
+    expect(player.seeks, hasLength(2));
+    final shown = tester.widget<Filmstrip>(find.byType(Filmstrip)).start;
+    expect(player.seeks.last, shown);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('deleting a clip asks first', (tester) async {
