@@ -2,7 +2,7 @@ name: rs_videodiary
 description: "Ridiculously Simple Video Diary: cut short clips from your videos and photos, and turn them into movies."
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.0.1+1
 
 environment:
   sdk: ^3.13.7
