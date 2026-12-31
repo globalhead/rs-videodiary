@@ -131,6 +131,9 @@ login, the ads and the branding.
   a photo, a video camera for a video, or the Live Photo rings for a clip
   from a Live Photo (whether used as its video or its still). New clips, cut or copied from another movie, always go at
   the end; the order is changed by dragging tiles.
+  The grid fills the whole screen, top to bottom edge; the movie's bar and
+  the Preview and Render buttons float over it on a dark shade that fades
+  into the tiles, and the last row scrolls clear of the buttons.
 - A new clip's date and caption start with the font, size and place the
   last new clip was cut with (or the movie's, until one is chosen); the
   app keeps that across launches. Editing a clip doesn't change it.

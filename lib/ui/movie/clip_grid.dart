@@ -39,6 +39,7 @@ class ReorderableClipGrid extends StatefulWidget {
     this.header,
     this.selected,
     this.onSelect,
+    this.insets = EdgeInsets.zero,
   });
 
   final List<Clip> clips;
@@ -49,6 +50,11 @@ class ReorderableClipGrid extends StatefulWidget {
   final Widget? header;
   final Set<String>? selected;
   final ValueChanged<Set<String>>? onSelect;
+
+  /// How much of the grid's top and bottom is covered by bars floating
+  /// over it. The tiles run underneath them, the header starts below the
+  /// top one, and the last row can scroll clear of the bottom one.
+  final EdgeInsets insets;
 
   ///
   /// Creates the state that holds the order while a tile is dragged.
@@ -183,12 +189,13 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
     final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
     final local = box.globalToLocal(global);
+    // The edges are where the floating bars end, not the screen's.
     const edge = 72.0;
+    final top = widget.insets.top + edge;
+    final bottom = box.size.height - widget.insets.bottom - edge;
     double speed = 0;
-    if (local.dy < edge) speed = -(edge - local.dy) / 3;
-    if (local.dy > box.size.height - edge) {
-      speed = (local.dy - (box.size.height - edge)) / 3;
-    }
+    if (local.dy < top) speed = -(top - local.dy) / 3;
+    if (local.dy > bottom) speed = (local.dy - bottom) / 3;
     _autoScroll?.cancel();
     if (speed == 0) return;
     _autoScroll = Timer.periodic(const Duration(milliseconds: 16), (_) {
@@ -284,9 +291,20 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
           key: _gridKey,
           controller: _scroll,
           slivers: [
-            if (widget.header != null) SliverToBoxAdapter(child: widget.header),
+            if (widget.header case final header?)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.only(top: widget.insets.top),
+                  child: header,
+                ),
+              ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(_padding, 4, _padding, 24),
+              padding: EdgeInsets.fromLTRB(
+                _padding,
+                widget.header == null ? 0 : 4,
+                _padding,
+                24 + widget.insets.bottom,
+              ),
               sliver: SliverGrid.builder(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: _columns,

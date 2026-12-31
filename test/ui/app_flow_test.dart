@@ -238,6 +238,13 @@ void main() {
     await tester.pumpAndSettle();
     // No summary line above the clips.
     expect(find.textContaining('3 clips'), findsNothing);
+    // The grid fills the screen from its top edge to its bottom one; the
+    // bar and the buttons float over it.
+    final screen = tester.getRect(find.byType(Scaffold).last);
+    final grid = tester.getRect(find.byType(CustomScrollView).last);
+    expect(grid.top, screen.top);
+    expect(grid.bottom, screen.bottom);
+    expect(tester.getTopLeft(find.byType(ClipTile).first).dy, screen.top);
     // No numbers on the tiles; VoiceOver still hears each clip's place.
     expect(find.text('1'), findsNothing);
     expect(find.text('3'), findsNothing);
