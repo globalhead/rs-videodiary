@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Clip;
@@ -287,6 +288,20 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
         final tile =
             (box.maxWidth - 2 * _padding - (_columns - 1) * _spacing) /
             _columns;
+        final count = clips.length + (selected == null ? 1 : 0);
+        final rows = (count / _columns).ceil();
+        final tilesHeight = rows * tile + math.max(rows - 1, 0) * _spacing;
+        // While every tile fits between the floating bars, the tiles start
+        // below the top one, so none is covered and each can be held. Only
+        // a grid too long for that runs up under it, filling the screen.
+        final fits =
+            widget.insets.top + tilesHeight + 24 + widget.insets.bottom <=
+            box.maxHeight;
+        final top = widget.header != null
+            ? 4.0
+            : fits
+            ? widget.insets.top
+            : 0.0;
         return CustomScrollView(
           key: _gridKey,
           controller: _scroll,
@@ -301,7 +316,7 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 _padding,
-                widget.header == null ? 0 : 4,
+                top,
                 _padding,
                 24 + widget.insets.bottom,
               ),
@@ -311,7 +326,7 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
                   mainAxisSpacing: _spacing,
                   crossAxisSpacing: _spacing,
                 ),
-                itemCount: clips.length + (selected == null ? 1 : 0),
+                itemCount: count,
                 // Lets a tile keep its state while it moves, so the drag that
                 // started on it isn't lost.
                 findChildIndexCallback: (key) {

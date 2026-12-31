@@ -133,7 +133,10 @@ login, the ads and the branding.
   the end; the order is changed by dragging tiles.
   The grid fills the whole screen, top to bottom edge; the movie's bar and
   the Preview and Render buttons float over it on a dark shade that fades
-  into the tiles, and the last row scrolls clear of the buttons.
+  into the tiles, and the last row scrolls clear of the buttons. While all
+  tiles fit between the bar and the buttons, they start below the bar, so
+  none is covered and each can be held; only a longer grid runs up under
+  the bar.
 - A new clip's date and caption start with the font, size and place the
   last new clip was cut with (or the movie's, until one is chosen); the
   app keeps that across launches. Editing a clip doesn't change it.

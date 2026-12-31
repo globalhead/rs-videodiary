@@ -244,7 +244,11 @@ void main() {
     final grid = tester.getRect(find.byType(CustomScrollView).last);
     expect(grid.top, screen.top);
     expect(grid.bottom, screen.bottom);
-    expect(tester.getTopLeft(find.byType(ClipTile).first).dy, screen.top);
+    // Three clips fit between the bars, so they start below the top one.
+    expect(
+      tester.getTopLeft(find.byType(ClipTile).first).dy,
+      greaterThan(screen.top + 60),
+    );
     // No numbers on the tiles; VoiceOver still hears each clip's place.
     expect(find.text('1'), findsNothing);
     expect(find.text('3'), findsNothing);
@@ -284,6 +288,32 @@ void main() {
     await tester.tap(find.text('Pacifico'));
     await tester.pumpAndSettle();
     expect(t.controller.movieById('m')!.style.font, CaptionFont.pacifico);
+  });
+
+  testWidgets('a grid too long for the screen runs up under the bar', (
+    tester,
+  ) async {
+    final many = [
+      for (var i = 0; i < 30; i++) makeClip('x$i', LocalDate(2026, 1, i + 1)),
+    ];
+    await pump(
+      tester,
+      data: LibraryData(
+        clips: many,
+        movies: [
+          Movie(
+            id: 'm',
+            name: 'Year',
+            createdAt: DateTime(2026),
+            clipIds: [for (final c in many) c.id],
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    final screen = tester.getRect(find.byType(Scaffold).last);
+    expect(tester.getTopLeft(find.byType(ClipTile).first).dy, screen.top);
   });
 
   testWidgets('a cover can be chosen for the home screen', (tester) async {
