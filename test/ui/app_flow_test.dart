@@ -290,31 +290,47 @@ void main() {
     expect(t.controller.movieById('m')!.style.font, CaptionFont.pacifico);
   });
 
-  testWidgets('a grid too long for the screen runs up under the bar', (
-    tester,
-  ) async {
-    final many = [
-      for (var i = 0; i < 30; i++) makeClip('x$i', LocalDate(2026, 1, i + 1)),
-    ];
-    await pump(
-      tester,
-      data: LibraryData(
-        clips: many,
-        movies: [
-          Movie(
-            id: 'm',
-            name: 'Year',
-            createdAt: DateTime(2026),
-            clipIds: [for (final c in many) c.id],
-          ),
-        ],
-      ),
-    );
-    await tester.tap(find.text('Year'));
-    await tester.pumpAndSettle();
-    final screen = tester.getRect(find.byType(Scaffold).last);
-    expect(tester.getTopLeft(find.byType(ClipTile).first).dy, screen.top);
-  });
+  testWidgets(
+    'a grid too long for the screen opens at its end, under the bar',
+    (tester) async {
+      final many = [
+        for (var i = 0; i < 30; i++) makeClip('x$i', LocalDate(2026, 1, i + 1)),
+      ];
+      await pump(
+        tester,
+        data: LibraryData(
+          clips: many,
+          movies: [
+            Movie(
+              id: 'm',
+              name: 'Year',
+              createdAt: DateTime(2026),
+              clipIds: [for (final c in many) c.id],
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.text('Year'));
+      await tester.pumpAndSettle();
+      // It opens on its newest clips, the tiles filling the top of the
+      // screen, and the add tile clear of the buttons.
+      final screen = tester.getRect(find.byType(Scaffold).last);
+      final scroll = tester.widget<CustomScrollView>(
+        find.byType(CustomScrollView).last,
+      );
+      expect(scroll.controller!.offset, greaterThan(0));
+      expect(find.byType(ClipTile).first, findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(ClipTile).first).dy,
+        lessThan(screen.top + 1),
+      );
+      expect(find.text('Add clips'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text('Add clips')).dy,
+        lessThan(tester.getTopLeft(find.text('Preview')).dy),
+      );
+    },
+  );
 
   testWidgets('a cover can be chosen for the home screen', (tester) async {
     final t = await pump(

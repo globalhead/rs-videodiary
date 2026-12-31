@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Clip;
@@ -76,6 +75,23 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
   static const _padding = 0.0;
 
   final _scroll = ScrollController();
+
+  /// Whether the grid has been scrolled to its end once, on opening.
+  bool _openedAtEnd = false;
+
+  ///
+  /// Scrolls to the end once, after the frame in which the floating bars
+  /// were first measured, so the grid opens on its newest clips.
+  ///
+  void _openAtEnd() {
+    if (_openedAtEnd || widget.insets.top == 0) return;
+    _openedAtEnd = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    });
+  }
+
   final _gridKey = GlobalKey();
   Timer? _autoScroll;
 
@@ -289,19 +305,12 @@ class _ReorderableClipGridState extends State<ReorderableClipGrid> {
             (box.maxWidth - 2 * _padding - (_columns - 1) * _spacing) /
             _columns;
         final count = clips.length + (selected == null ? 1 : 0);
-        final rows = (count / _columns).ceil();
-        final tilesHeight = rows * tile + math.max(rows - 1, 0) * _spacing;
-        // While every tile fits between the floating bars, the tiles start
-        // below the top one, so none is covered and each can be held. Only
-        // a grid too long for that runs up under it, filling the screen.
-        final fits =
-            widget.insets.top + tilesHeight + 24 + widget.insets.bottom <=
-            box.maxHeight;
-        final top = widget.header != null
-            ? 4.0
-            : fits
-            ? widget.insets.top
-            : 0.0;
+        // Like Photos: the tiles start below the top bar, so none is
+        // covered, and slide up under it as the grid scrolls. A grid too
+        // long for the screen opens scrolled to its end, the newest clips,
+        // so its tiles fill the screen up to the top edge.
+        final top = widget.header != null ? 4.0 : widget.insets.top;
+        _openAtEnd();
         return CustomScrollView(
           key: _gridKey,
           controller: _scroll,
