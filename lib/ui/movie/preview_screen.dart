@@ -9,6 +9,7 @@ import '../../domain/clip.dart';
 import '../../domain/movie.dart';
 import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../common/clip_tile.dart';
 import '../common/formats.dart';
 import '../common/tool_panel.dart';
 import '../library_scope.dart';
@@ -525,18 +526,14 @@ class _PreviewScreenState extends State<PreviewScreen> {
   }
 
   ///
-  /// How far along the preview is, which clip is playing, and play.
+  /// The clips as a row of thumbnails with the playing one marked, which
+  /// clip is playing, and play.
   ///
   Widget _controls(AppLocalizations t) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
     child: Column(
       children: [
-        LinearProgressIndicator(
-          value: (_index + 1) / _clips.length,
-          color: AppColors.violet,
-          backgroundColor: AppColors.white.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(4),
-        ),
+        _ClipTimeline(clips: _clips, index: _index),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -605,6 +602,117 @@ class _PreviewScreenState extends State<PreviewScreen> {
               onTap: () => _openOption(option),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * The movie's clips as a row of thumbnails, in playing order: the one
+ * playing framed in violet, those still to come dimmed. The row scrolls
+ * by itself to keep the playing clip in the middle, and can be scrolled
+ * by hand.
+ *
+ */
+class _ClipTimeline extends StatefulWidget {
+  ///
+  /// Creates the row for [clips], with the one at [index] playing.
+  ///
+  const _ClipTimeline({required this.clips, required this.index});
+
+  final List<Clip> clips;
+  final int index;
+
+  ///
+  /// Creates the state that scrolls the row.
+  ///
+  @override
+  State<_ClipTimeline> createState() => _ClipTimelineState();
+}
+
+/* *****************************************
+ *
+ * Keeps the playing clip in view.
+ *
+ */
+class _ClipTimelineState extends State<_ClipTimeline> {
+  static const double _size = 52;
+  static const double _gap = 4;
+
+  final _scroll = ScrollController();
+
+  ///
+  /// Frees the scroll position.
+  ///
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  ///
+  /// Brings the newly playing clip to the middle.
+  ///
+  @override
+  void didUpdateWidget(_ClipTimeline old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index) _centre();
+  }
+
+  ///
+  /// Scrolls so the playing clip sits in the middle, as far as the row
+  /// lets it.
+  ///
+  void _centre() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final p = _scroll.position;
+      final target =
+          widget.index * (_size + _gap) - (p.viewportDimension - _size) / 2;
+      unawaited(
+        _scroll.animateTo(
+          target.clamp(p.minScrollExtent, p.maxScrollExtent).toDouble(),
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        ),
+      );
+    });
+  }
+
+  ///
+  /// Draws the thumbnails.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: _size,
+      child: ListView.separated(
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        itemCount: widget.clips.length,
+        separatorBuilder: (_, _) => const SizedBox(width: _gap),
+        itemBuilder: (context, i) {
+          final playing = i == widget.index;
+          return Opacity(
+            key: ValueKey('timeline-$i'),
+            opacity: i > widget.index ? 0.45 : 1,
+            child: Container(
+              width: _size,
+              height: _size,
+              foregroundDecoration: playing
+                  ? BoxDecoration(
+                      border: Border.all(color: AppColors.violet, width: 3),
+                      borderRadius: BorderRadius.circular(8),
+                    )
+                  : null,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: ClipThumbnail(clip: widget.clips[i]),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

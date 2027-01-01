@@ -233,6 +233,9 @@ login, the ads and the branding.
   first as on the movie's own screen. A copy made here stays on the home
   screen, at the top.
 - A preview plays the whole movie with dates and captions before rendering.
+  Below the picture a row of the clips' thumbnails shows where it is: the
+  clip playing framed in violet, those still to come dimmed; the row
+  keeps the playing clip in the middle.
   It opens paused on the first clip's first frame and plays when Play is
   tapped.
   Each next clip is loaded ahead and started 60 ms before the one playing

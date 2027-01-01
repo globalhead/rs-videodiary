@@ -1145,9 +1145,13 @@ void main() {
     await tester.tap(find.byTooltip('Play'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    final row = find.byWidgetPredicate(
-      (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
-    );
+    // The settings row, the last of the rows that scroll sideways (the
+    // clips' thumbnails come first).
+    final row = find
+        .byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+        )
+        .last;
     // Size opens its card; a choice applies at once and Done keeps it.
     await tester.tap(find.text('Size'));
     await tester.pump();
@@ -1242,8 +1246,15 @@ void main() {
     await tester.pump();
     String showing() =>
         tester.widget<CaptionOverlay>(find.byType(CaptionOverlay)).clip.id;
+    // A row of the clips' thumbnails shows where the preview is: the one
+    // playing full, the ones still to come dimmed.
+    double seen(int i) =>
+        tester.widget<Opacity>(find.byKey(ValueKey('timeline-$i'))).opacity;
     // The preview opens paused on the first clip, and stays there.
     await tester.pump(const Duration(seconds: 31));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(seen(0), 1);
+    expect(seen(1), lessThan(1));
     expect(showing(), 'a');
     expect(find.byTooltip('Play'), findsOneWidget);
     // Played, the first clip runs for 30 s.
@@ -1258,6 +1269,8 @@ void main() {
     expect(showing(), 'a');
     await tester.pump(const Duration(milliseconds: 100));
     expect(showing(), 'b');
+    await tester.pump();
+    expect(seen(1), 1);
     await tester.tap(find.byTooltip('Close'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
