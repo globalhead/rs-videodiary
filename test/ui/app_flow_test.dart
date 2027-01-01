@@ -1186,46 +1186,61 @@ void main() {
     expect(
       t.controller.movieById('m')!.style.orientation,
       MovieOrientation.landscape,
-    ); // A beat starts hitting in the preview as soon as it's chosen.
+    );
+    // Changing the shape laid the movie out again for the player, and
+    // putting it back did too.
+    expect(
+      [for (final j in t.engine.previewJobs) j.width > j.height],
+      [true, false, true],
+    );
+    // A beat chosen in its card is laid into the movie the player plays,
+    // as the render lays it, and plays on from the same moment.
     await tester.scrollUntilVisible(find.text('Beat'), 80, scrollable: row);
     await tester.tap(find.text('Beat'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     t.engine.calls.clear();
-    int played(String name) => t.engine.calls
-        .where((c) => c == 'playSound assets/sounds/beat_$name.wav as media')
-        .length;
-    // At the media volume; a heartbeat every 1½ s, so in just over 3 s
-    // three lubs, each but the last followed by its dub.
+    t.engine.previewAt = 12;
     await tester.tap(find.text('1½ s'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 3100));
-    expect(played('heartLub'), 3);
-    expect(played('heartDub'), 2);
-    // Techno is heard as it's chosen, and from the next beat: a kick now
-    // and its hi-hat ¾ s later, then the next beat's kick.
-    t.engine.calls.clear();
+    await tester.pump();
+    final beat = t.engine.previewJobs.last;
+    expect(beat.beatEvery, 1.5);
+    expect(beat.beatHits.map((h) => h.asset), [
+      'assets/sounds/beat_heartLub.wav',
+      'assets/sounds/beat_heartDub.wav',
+    ]);
+    expect(beat.clips.every((c) => c.overlayPath == null), isTrue);
+    expect(
+      t.engine.calls,
+      containsAllInOrder(['openPreview 12.0', 'playPreview']),
+    );
+    // A new sound is laid in too.
     await tester.ensureVisible(find.text('Techno'));
     await tester.pump();
     await tester.tap(find.text('Techno'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1600));
-    expect(played('technoKick'), 2);
-    expect(played('technoHat'), 1);
+    await tester.pump();
+    expect(
+      t.engine.previewJobs.last.beatHits.map((h) => h.asset),
+      contains('assets/sounds/beat_technoKick.wav'),
+    );
     expect(t.controller.movieById('m')!.style.beatSound, BeatSound.techno);
     await tester.tap(find.byTooltip('Done'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     // Leaving the preview stops it.
     await tester.tap(find.byTooltip('Close'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(CaptionOverlay), findsNothing);
+    expect(t.engine.calls, contains('closePreview'));
   });
 
-  testWidgets('the preview moves on just before a clip ends', (tester) async {
-    // The test player's clips are 30 s long and never say they've ended,
-    // so only the preview's own timing moves it on.
-    FakeVideoPlayer.install();
-    await pump(
+  testWidgets('the preview follows the clips as the player plays them', (
+    tester,
+  ) async {
+    final t = await pump(
       tester,
       data: LibraryData(
         clips: clips,
@@ -1244,33 +1259,53 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Preview'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     String showing() =>
         tester.widget<CaptionOverlay>(find.byType(CaptionOverlay)).clip.id;
     // A row of the clips' thumbnails shows where the preview is: the one
     // playing full, the ones still to come dimmed.
     double seen(int i) =>
         tester.widget<Opacity>(find.byKey(ValueKey('timeline-$i'))).opacity;
-    // The preview opens paused on the first clip, and stays there.
-    await tester.pump(const Duration(seconds: 31));
+    // The whole movie is loaded into one player, laid out as the render
+    // lays it, and opens paused at its start.
+    final job = t.engine.previewJobs.single;
+    expect(job.clips.map((c) => c.path.split('/').last), [
+      for (final c in clips.where((c) => ['a', 'b'].contains(c.id)))
+        t.controller.videoPath(c).split('/').last,
+    ]);
+    expect(find.byKey(const ValueKey('preview-view')), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(seen(0), 1);
     expect(seen(1), lessThan(1));
     expect(showing(), 'a');
     expect(find.byTooltip('Play'), findsOneWidget);
-    // Played, the first clip runs for 30 s.
+    // Played, from the start.
     await tester.tap(find.byTooltip('Play'));
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
     expect(find.byTooltip('Pause'), findsOneWidget);
-    expect(showing(), 'a');
-    // Loaded already, it started at once; the next clip follows 60 ms
-    // before its end, without waiting to be told it ended.
-    await tester.pump(const Duration(milliseconds: 28900));
-    expect(showing(), 'a');
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(showing(), 'b');
+    expect(
+      t.engine.calls,
+      containsAllInOrder(['seekPreview 0.0', 'playPreview']),
+    );
+    // The player says when the next clip starts; its caption and
+    // thumbnail follow.
+    t.engine.previewSays.add(const PreviewEvent(clip: 1));
     await tester.pump();
+    expect(showing(), 'b');
     expect(seen(1), 1);
+    // At the end, it offers to play again.
+    t.engine.previewSays.add(const PreviewEvent());
+    await tester.pump();
+    expect(find.byTooltip('Play'), findsOneWidget);
+    // A tapped thumbnail plays from that clip's start.
+    await tester.tap(find.byKey(const ValueKey('timeline-1')));
+    await tester.pump();
+    expect(
+      t.engine.calls,
+      containsAllInOrder(['seekPreview 30.0', 'playPreview']),
+    );
+    expect(showing(), 'b');
+    expect(find.byTooltip('Pause'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));

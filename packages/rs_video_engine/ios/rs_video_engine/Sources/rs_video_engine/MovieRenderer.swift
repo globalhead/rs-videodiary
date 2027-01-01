@@ -112,6 +112,62 @@ final class MovieRenderer: @unchecked Sendable {
     session = nil
     lock.unlock()
 
+    let built = try await Self.compose(
+      job, beatFile: job.output.deletingLastPathComponent().appendingPathComponent("beat.caf"),
+      check: checkStopped)
+    let composition = built.composition
+    let video = built.video
+    if !built.overlays.isEmpty {
+      // Core Animation layers made on a background thread leave a
+      // transaction open there that can lock up the main thread once the
+      // render is done, so the app froze and was ended. They're made on
+      // the main thread, in a transaction of their own.
+      let size = job.size
+      let pending = built.overlays
+      video.animationTool = await MainActor.run {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let frame = CGRect(origin: .zero, size: size)
+        let parent = CALayer()
+        parent.frame = frame
+        let videoLayer = CALayer()
+        videoLayer.frame = frame
+        parent.addSublayer(videoLayer)
+        for overlay in pending {
+          parent.addSublayer(Self.overlayLayer(overlay, frame: size))
+        }
+        return AVVideoCompositionCoreAnimationTool(
+          postProcessingAsVideoLayer: videoLayer, in: parent)
+      }
+    }
+
+    try checkStopped()
+    let preset = await MediaTools.preset(for: composition, big: job.size.width > 1920)
+    try await MediaTools.export(
+      composition, to: job.output, videoComposition: video, preset: preset
+    ) { session in
+      self.lock.lock()
+      self.session = session
+      let stopNow = self.stopped
+      self.lock.unlock()
+      if stopNow { session.cancelExport() }
+    }
+    lock.lock()
+    session = nil
+    lock.unlock()
+  }
+
+  ///
+  /// The movie's clips, sound and beat laid out as [render] writes them,
+  /// and the picture's framing, without the captions' layers, which only
+  /// an export can show. The preview plays this same composition, so its
+  /// cuts and beat fall exactly where the rendered movie's do. [beatFile]
+  /// is where the beat's sound is written; [check] throws to stop early.
+  ///
+  static func compose(
+    _ job: RenderJob, beatFile: URL, check: () throws -> Void = {}
+  ) async throws -> Composed {
     let composition = AVMutableComposition()
     guard
       let videoTrack = composition.addMutableTrack(
@@ -133,8 +189,10 @@ final class MovieRenderer: @unchecked Sendable {
       speed == 1 ? time : CMTimeMultiplyByFloat64(time, multiplier: 1 / speed)
     }
 
+    var starts: [CMTime] = []
     for clip in job.clips {
-      try checkStopped()
+      try check()
+      starts.append(played(cursor))
       let asset = AVURLAsset(url: clip.url)
       guard let source = try await asset.loadTracks(withMediaType: .video).first else {
         throw EngineError.noVideoTrack
@@ -186,8 +244,7 @@ final class MovieRenderer: @unchecked Sendable {
 
     if !job.beat.isEmpty {
       try await addBeat(
-        job.beat, every: job.beatEvery, to: composition, length: cursor,
-        file: job.output.deletingLastPathComponent().appendingPathComponent("beat.caf"))
+        job.beat, every: job.beatEvery, to: composition, length: cursor, file: beatFile)
     }
 
     let instruction = AVMutableVideoCompositionInstruction()
@@ -199,45 +256,22 @@ final class MovieRenderer: @unchecked Sendable {
     video.frameDuration = MediaTools.frameDuration
     video.instructions = [instruction]
     MediaTools.useStandardColour(video)
-    if !overlays.isEmpty {
-      // Core Animation layers made on a background thread leave a
-      // transaction open there that can lock up the main thread once the
-      // render is done, so the app froze and was ended. They're made on
-      // the main thread, in a transaction of their own.
-      let size = job.size
-      let pending = overlays
-      video.animationTool = await MainActor.run {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
-        let frame = CGRect(origin: .zero, size: size)
-        let parent = CALayer()
-        parent.frame = frame
-        let videoLayer = CALayer()
-        videoLayer.frame = frame
-        parent.addSublayer(videoLayer)
-        for overlay in pending {
-          parent.addSublayer(Self.overlayLayer(overlay, frame: size))
-        }
-        return AVVideoCompositionCoreAnimationTool(
-          postProcessingAsVideoLayer: videoLayer, in: parent)
-      }
-    }
+    return Composed(
+      composition: composition, video: video, overlays: overlays, starts: starts,
+      length: cursor)
+  }
 
-    try checkStopped()
-    let preset = await MediaTools.preset(for: composition, big: job.size.width > 1920)
-    try await MediaTools.export(
-      composition, to: job.output, videoComposition: video, preset: preset
-    ) { session in
-      self.lock.lock()
-      self.session = session
-      let stopNow = self.stopped
-      self.lock.unlock()
-      if stopNow { session.cancelExport() }
-    }
-    lock.lock()
-    session = nil
-    lock.unlock()
+  ///
+  /// A movie laid out by [compose]: the composition, how its picture is
+  /// framed, each caption's picture and when it shows, where each clip
+  /// starts in the finished movie, and how long it is.
+  ///
+  struct Composed: @unchecked Sendable {
+    let composition: AVMutableComposition
+    let video: AVMutableVideoComposition
+    let overlays: [Overlay]
+    let starts: [CMTime]
+    let length: CMTime
   }
 
   ///
@@ -249,7 +283,7 @@ final class MovieRenderer: @unchecked Sendable {
   /// track is a single piece: many short pieces with gaps between them
   /// can make the export fail.
   ///
-  private func addBeat(
+  private static func addBeat(
     _ hits: [BeatHit], every: Double, to composition: AVMutableComposition, length: CMTime,
     file: URL
   ) async throws {
@@ -338,7 +372,7 @@ final class MovieRenderer: @unchecked Sendable {
   /// Turns the clip upright, scales it to fit [frame] whole, and centres
   /// it, leaving black bars on the sides or at the top and bottom.
   ///
-  private func fitTransform(_ track: AVAssetTrack, into frame: CGSize) async throws
+  private static func fitTransform(_ track: AVAssetTrack, into frame: CGSize) async throws
     -> CGAffineTransform
   {
     let natural = try await track.load(.naturalSize)
@@ -356,7 +390,7 @@ final class MovieRenderer: @unchecked Sendable {
   /// A clip's caption picture, where in the frame it goes, and when it
   /// shows in the finished movie.
   ///
-  private struct Overlay: @unchecked Sendable {
+  struct Overlay: @unchecked Sendable {
     let image: CGImage
     let rect: CGRect
     let start: CMTime

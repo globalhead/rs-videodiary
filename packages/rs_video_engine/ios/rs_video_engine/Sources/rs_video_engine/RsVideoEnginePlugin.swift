@@ -30,6 +30,8 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
     let channel = FlutterMethodChannel(
       name: "rs_video_engine", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(RsVideoEnginePlugin(registrar: registrar), channel: channel)
+    registrar.register(PreviewViewFactory(), withId: "rs_video_engine/preview")
+    MainActor.assumeIsolated { MoviePreview.shared.channel = channel }
   }
 
   ///
@@ -153,16 +155,7 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
           URL(fileURLWithPath: args.string("path")), album: args["album"] as? String)
       }
     case "render":
-      // The beat's sounds are app sound assets, found here on the main
-      // thread. One that can't be found is left out.
-      let beat: [BeatHit] = (args["beatHits"] as? [[String: Any]] ?? []).compactMap { hit in
-        guard let asset = hit["asset"] as? String,
-          let path = Bundle.main.path(
-            forResource: registrar.lookupKey(forAsset: asset), ofType: nil)
-        else { return nil }
-        return (url: URL(fileURLWithPath: path), at: (hit["at"] as? NSNumber)?.doubleValue ?? 0)
-      }
-      let job = RenderJob(args, beat: beat)
+      let job = RenderJob(args, beat: beatHits(args))
       reply.run {
         try await self.renderer.render(job)
         return nil
@@ -172,6 +165,38 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
     case "cancelRender":
       renderer.cancel()
       result(nil)
+    case "openPreview":
+      let job = RenderJob(args, beat: beatHits(args))
+      let at = args.double("at")
+      Task { @MainActor in
+        do {
+          reply.send(
+            try await MoviePreview.shared.open(
+              job, at: at,
+              beatFile: job.output.deletingLastPathComponent().appendingPathComponent("beat.caf")))
+        } catch EngineError.cancelled {
+          reply.send(FlutterError(code: "cancelled", message: nil, details: nil))
+        } catch {
+          reply.send(FlutterError(code: "failed", message: Reply.describe(error), details: nil))
+        }
+      }
+    case "playPreview":
+      MainActor.assumeIsolated { MoviePreview.shared.play() }
+      result(nil)
+    case "pausePreview":
+      MainActor.assumeIsolated { MoviePreview.shared.pause() }
+      result(nil)
+    case "seekPreview":
+      let seconds = args.double("seconds")
+      Task { @MainActor in
+        await MoviePreview.shared.seek(seconds)
+        reply.send(nil)
+      }
+    case "previewPosition":
+      result(MainActor.assumeIsolated { MoviePreview.shared.position })
+    case "closePreview":
+      MainActor.assumeIsolated { MoviePreview.shared.close() }
+      result(nil)
     case "share":
       Task { @MainActor in
         Share.present(URL(fileURLWithPath: args.string("path")))
@@ -179,6 +204,23 @@ public class RsVideoEnginePlugin: NSObject, FlutterPlugin {
       }
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+extension RsVideoEnginePlugin {
+  ///
+  /// The beat's sounds in a render or preview call: app sound assets,
+  /// found here on the main thread, each with the seconds after the
+  /// beat's start it plays. One that can't be found is left out.
+  ///
+  fileprivate func beatHits(_ args: [String: Any]) -> [BeatHit] {
+    (args["beatHits"] as? [[String: Any]] ?? []).compactMap { hit in
+      guard let asset = hit["asset"] as? String,
+        let path = Bundle.main.path(
+          forResource: registrar.lookupKey(forAsset: asset), ofType: nil)
+      else { return nil }
+      return (url: URL(fileURLWithPath: path), at: (hit["at"] as? NSNumber)?.doubleValue ?? 0)
     }
   }
 }

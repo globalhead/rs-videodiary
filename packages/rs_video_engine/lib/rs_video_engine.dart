@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 /* *****************************************
  *
@@ -294,6 +298,63 @@ class RenderJob {
 
 /* *****************************************
  *
+ * A movie loaded into the preview player: where each clip starts and how
+ * long the whole movie is, in seconds as it plays, sped up or not.
+ *
+ */
+class PreviewTimes {
+  ///
+  /// Creates the times.
+  ///
+  const PreviewTimes({required this.starts, required this.length});
+
+  ///
+  /// Reads the times from the Swift side's answer.
+  ///
+  factory PreviewTimes.fromMap(Map<Object?, Object?> map) => PreviewTimes(
+    starts: [
+      for (final s in map['starts'] as List<Object?>? ?? const [])
+        (s as num).toDouble(),
+    ],
+    length: (map['length'] as num? ?? 0).toDouble(),
+  );
+
+  final List<double> starts;
+  final double length;
+
+  ///
+  /// The clip playing at [seconds] of the movie.
+  ///
+  int clipAt(double seconds) {
+    var index = 0;
+    for (var i = 0; i < starts.length; i++) {
+      if (starts[i] <= seconds) index = i;
+    }
+    return index;
+  }
+}
+
+/* *****************************************
+ *
+ * What the preview player says while it plays: a new clip has started
+ * ([clip] is its index), or the movie has played to its end ([clip] is
+ * null).
+ *
+ */
+class PreviewEvent {
+  ///
+  /// Creates the event.
+  ///
+  const PreviewEvent({this.clip});
+
+  final int? clip;
+
+  /// Whether the movie has ended.
+  bool get ended => clip == null;
+}
+
+/* *****************************************
+ *
  * Thrown when the user stops a render.
  *
  */
@@ -490,6 +551,49 @@ abstract class VideoEngine {
   /// Opens the phone's share sheet for the file at [path].
   ///
   Future<void> share(String path);
+
+  ///
+  /// Loads [job] into the preview player, laid out exactly as [render]
+  /// would, and stops there at [at] seconds of the movie. The job's
+  /// captions are left out; the app draws them itself. Throws
+  /// [RenderCancelled] when a newer load took its place first.
+  ///
+  Future<PreviewTimes> openPreview(RenderJob job, {double at = 0});
+
+  ///
+  /// Plays the preview from where it is.
+  ///
+  Future<void> playPreview();
+
+  ///
+  /// Pauses the preview where it is.
+  ///
+  Future<void> pausePreview();
+
+  ///
+  /// Moves the preview to [seconds] of the movie.
+  ///
+  Future<void> seekPreview(double seconds);
+
+  ///
+  /// Where the preview is, in seconds of the movie.
+  ///
+  Future<double> previewPosition();
+
+  ///
+  /// Stops the preview and lets go of its movie.
+  ///
+  Future<void> closePreview();
+
+  ///
+  /// What the preview player says as it plays.
+  ///
+  Stream<PreviewEvent> get previewEvents;
+
+  ///
+  /// A view showing the preview player's picture, the movie fitted in it.
+  ///
+  Widget previewView();
 }
 
 /* *****************************************
@@ -800,4 +904,92 @@ class MethodChannelVideoEngine implements VideoEngine {
   @override
   Future<void> share(String path) =>
       _channel.invokeMethod<void>('share', {'path': path});
+
+  ///
+  /// Asks the Swift side to load the preview.
+  ///
+  @override
+  Future<PreviewTimes> openPreview(RenderJob job, {double at = 0}) async {
+    _listen();
+    try {
+      final map = await _channel.invokeMapMethod<Object?, Object?>(
+        'openPreview',
+        {...job.toMap(), 'at': at},
+      );
+      return PreviewTimes.fromMap(map ?? const {});
+    } on PlatformException catch (e) {
+      if (e.code == 'cancelled') throw const RenderCancelled();
+      rethrow;
+    }
+  }
+
+  ///
+  /// Asks the Swift side to play the preview.
+  ///
+  @override
+  Future<void> playPreview() => _channel.invokeMethod<void>('playPreview');
+
+  ///
+  /// Asks the Swift side to pause the preview.
+  ///
+  @override
+  Future<void> pausePreview() => _channel.invokeMethod<void>('pausePreview');
+
+  ///
+  /// Asks the Swift side to move the preview.
+  ///
+  @override
+  Future<void> seekPreview(double seconds) =>
+      _channel.invokeMethod<void>('seekPreview', {'seconds': seconds});
+
+  ///
+  /// Asks the Swift side where the preview is.
+  ///
+  @override
+  Future<double> previewPosition() async =>
+      await _channel.invokeMethod<double>('previewPosition') ?? 0;
+
+  ///
+  /// Asks the Swift side to stop the preview.
+  ///
+  @override
+  Future<void> closePreview() => _channel.invokeMethod<void>('closePreview');
+
+  /// Passes on what the Swift side says about the preview.
+  static final _events = StreamController<PreviewEvent>.broadcast();
+
+  ///
+  /// What the preview player says, as the Swift side calls it in.
+  ///
+  @override
+  Stream<PreviewEvent> get previewEvents {
+    _listen();
+    return _events.stream;
+  }
+
+  ///
+  /// Starts taking the Swift side's calls about the preview, once.
+  ///
+  static void _listen() {
+    if (_listening) return;
+    _listening = true;
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'previewClip':
+          _events.add(PreviewEvent(clip: (call.arguments as num).toInt()));
+        case 'previewEnded':
+          _events.add(const PreviewEvent());
+      }
+    });
+  }
+
+  static bool _listening = false;
+
+  ///
+  /// The Swift side's view of the preview player. Only the iPhone has it.
+  ///
+  @override
+  Widget previewView() => defaultTargetPlatform == TargetPlatform.iOS
+      ? const UiKitView(viewType: 'rs_video_engine/preview')
+      : const ColoredBox(color: Color(0xFF000000));
 }

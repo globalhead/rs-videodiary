@@ -4,6 +4,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:rs_video_engine/rs_video_engine.dart';
+import 'package:rs_videodiary/data/folders.dart';
 import 'package:rs_videodiary/domain/clip.dart';
 import 'package:rs_videodiary/domain/local_date.dart';
 import 'package:rs_videodiary/domain/movie.dart';
@@ -242,6 +243,46 @@ void main() {
     // beat.
     expect(BeatSound.heartbeat.hitsIn(3)[1].at, 0.24);
     expect(BeatSound.heartbeat.hitsIn(0.5)[1].at, 0.2);
+  });
+
+  test('the preview plays the render\'s layout, without the captions', () {
+    final renderer = MovieRenderer(
+      engine: FakeVideoEngine(),
+      folders: Folders(root: Directory('/r'), temp: Directory('/t')),
+      localeName: 'en_US',
+    );
+    final movie = Movie(
+      id: 'm',
+      name: 'Year',
+      createdAt: DateTime(2026),
+      style: const MovieStyle(
+        speed: 2,
+        beat: MovieBeat.half,
+        beatSound: BeatSound.techno,
+        orientation: MovieOrientation.portrait,
+      ),
+    );
+    final job = renderer.previewJob(
+      movie: movie,
+      clips: [withText, noCaption.copyWith(sound: false)],
+      videoPath: (c) => '/v/${c.id}.mov',
+    );
+    expect(job.clips.map((c) => c.path), ['/v/a.mov', '/v/b.mov']);
+    expect(job.clips.map((c) => c.sound), [true, false]);
+    expect(job.clips.every((c) => c.overlayPath == null), isTrue);
+    expect((job.width, job.height), (720, 1280));
+    expect(job.speed, 2);
+    expect(job.beatEvery, MovieBeat.half.seconds);
+    expect(job.beatHits, BeatSound.techno.hitsIn(MovieBeat.half.seconds));
+    expect(job.outputPath, '/t/preview/preview.mov');
+    // Where each clip starts in the player's movie.
+    const times = PreviewTimes(starts: [0, 2.5, 7], length: 9);
+    expect(
+      [
+        for (final s in [0.0, 2.4, 2.5, 8.0]) times.clipAt(s),
+      ],
+      [0, 0, 1, 2],
+    );
   });
 
   test('file names keep letters, digits, spaces and dashes', () {

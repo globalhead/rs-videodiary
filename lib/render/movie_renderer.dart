@@ -67,20 +67,54 @@ class MovieRenderer {
     }
     final output = '${dir.path}/${fileNameFor(movie.name)}.mov';
     await engine.render(
-      RenderJob(
-        clips: entries,
-        width: size.width,
-        height: size.height,
-        outputPath: output,
-        speed: movie.style.speed,
-        beatHits: movie.style.beat == MovieBeat.none
-            ? const []
-            : movie.style.beatSound.hitsIn(movie.style.beat.seconds),
-        beatEvery: movie.style.beat.seconds,
-      ),
+      _job(movie.style, entries, size.width, size.height, output),
     );
     return output;
   }
+
+  ///
+  /// The job the preview plays for [movie] made of [clips]: the render's,
+  /// at a smaller size of the same shape and without the captions, which
+  /// the preview draws itself. The clips, their sound, the speed and the
+  /// beat are laid out exactly as in the render. Nothing is written; the
+  /// iPhone side keeps the beat's sound in the preview folder of [Folders.temp].
+  ///
+  RenderJob previewJob({
+    required Movie movie,
+    required List<Clip> clips,
+    required String Function(Clip) videoPath,
+  }) {
+    final landscape = movie.style.orientation == MovieOrientation.landscape;
+    return _job(
+      movie.style,
+      [for (final c in clips) RenderClip(path: videoPath(c), sound: c.sound)],
+      landscape ? 1280 : 720,
+      landscape ? 720 : 1280,
+      '${folders.temp.path}/preview/preview.mov',
+    );
+  }
+
+  ///
+  /// A job for [clips] with [style]'s speed and beat, [width] × [height]
+  /// pixels, written to [output].
+  ///
+  static RenderJob _job(
+    MovieStyle style,
+    List<RenderClip> clips,
+    int width,
+    int height,
+    String output,
+  ) => RenderJob(
+    clips: clips,
+    width: width,
+    height: height,
+    outputPath: output,
+    speed: style.speed,
+    beatHits: style.beat == MovieBeat.none
+        ? const []
+        : style.beatSound.hitsIn(style.beat.seconds),
+    beatEvery: style.beat.seconds,
+  );
 
   ///
   /// A file name made from the movie's name: letters, digits, spaces and

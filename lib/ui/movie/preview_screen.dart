@@ -1,32 +1,29 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart' hide Clip;
 import 'package:flutter/services.dart';
-import 'package:video_player/video_player.dart';
+import 'package:rs_video_engine/rs_video_engine.dart';
 
 import '../../domain/clip.dart';
 import '../../domain/movie.dart';
 import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../render/movie_renderer.dart';
 import '../common/clip_tile.dart';
 import '../common/formats.dart';
 import '../common/tool_panel.dart';
 import '../library_scope.dart';
 import '../overlay/caption_layout.dart';
 import '../theme.dart';
-import 'beat_playback.dart';
 import 'style_sheet.dart';
 
 /* *****************************************
  *
- * Plays the movie before it is rendered: the clips one after another in
- * the 16:9 frame with black bars, with their dates and captions drawn by
- * the same layout the rendered movie uses.
- *
- * The next clip is loaded while the current one plays, so the switch
- * between clips is quick. Small gaps can still show; the rendered movie
- * has none.
+ * Plays the movie before it is rendered: the iPhone side lays the clips
+ * out exactly as the render does, with the same cuts, speed and beat, and
+ * plays them as one video, so the preview matches the finished movie.
+ * Their dates and captions are drawn on top by the same layout the
+ * rendered movie uses.
  *
  * Under the controls, a row of tools opens each of the movie's settings
  * in a card, as on the cutting screen; the preview follows the changes
@@ -54,8 +51,9 @@ class PreviewScreen extends StatefulWidget {
 
 /* *****************************************
  *
- * Keeps a player for the current clip and the next, and moves on when
- * the current one ends.
+ * Loads the movie into the engine's preview player, follows which clip
+ * is playing, and loads it again when a setting that changes its timing
+ * or shape changes.
  *
  */
 class _PreviewScreenState extends State<PreviewScreen> {
@@ -64,26 +62,27 @@ class _PreviewScreenState extends State<PreviewScreen> {
   /// The settings as the preview opened, for when the movie is gone.
   late final MovieStyle _opened;
 
-  /// The speed the playing clip was set to, so a change can be applied.
-  double _appliedSpeed = 1;
-
-  /// Hits the movie's drum beat while playing, and the beat it hits.
-  Timer? _beatTimer;
-
-  /// The later hits of the beat playing now, waiting for their time.
-  List<Timer> _beatHits = const [];
-  MovieBeat _beating = MovieBeat.none;
-
   /// The setting whose card is open, and the settings and cover from
   /// before it opened, which Cancel puts back.
   MovieOption? _option;
   MovieStyle? _before;
   String? _beforeCover;
-  final _players = <int, VideoPlayerController>{};
 
-  /// How long a newly loaded clip plays silently before it's shown, so its
-  /// player is running when its turn comes.
-  static const _warmUp = Duration(milliseconds: 300);
+  /// Where each clip starts in the loaded movie; null until it's loaded.
+  PreviewTimes? _times;
+
+  /// The settings the loaded movie was laid out with.
+  _Layout? _loaded;
+
+  /// Whether a new layout is waiting for the end of the frame.
+  bool _reloading = false;
+
+  /// The phone's video side, which plays the movie.
+  late final VideoEngine _engine;
+
+  /// What the player says as it plays.
+  StreamSubscription<PreviewEvent>? _events;
+
   int _index = 0;
   bool _playing = false;
   bool _finished = false;
@@ -93,8 +92,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
   bool _started = false;
 
   ///
-  /// Takes the movie's clips and settings as they are now and shows the
-  /// first clip, paused until Play is tapped.
+  /// Takes the movie's clips and settings as they are now and loads the
+  /// movie, paused at its start until Play is tapped.
   ///
   @override
   void initState() {
@@ -103,22 +102,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final movie = controller.movieById(widget.movieId)!;
     _clips = controller.clipsOf(movie, only: widget.only);
     _opened = movie.style;
+    _engine = controller.engine;
+    _events = _engine.previewEvents.listen(_onEvent);
     // The rest of the app stays upright; the preview can turn, and goes
     // full screen when it does.
     unawaited(SystemChrome.setPreferredOrientations(_turns));
-    unawaited(_showFirst());
-  }
-
-  ///
-  /// Loads the first clip, and the one after it, and shows its first
-  /// frame without playing.
-  ///
-  Future<void> _showFirst() async {
-    if (_clips.isEmpty) return;
-    await _prepare(0);
-    if (!mounted) return;
-    setState(() {});
-    if (_clips.length > 1) unawaited(_prepare(1));
+    if (_clips.isNotEmpty) unawaited(_load(0));
   }
 
   /// The ways the preview can be held: upright, or on either side.
@@ -148,7 +137,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
       LibraryScope.read(context).movieById(widget.movieId)?.style ?? _opened;
 
   ///
-  /// Frees every player.
+  /// Stops the player.
   ///
   @override
   void dispose() {
@@ -157,190 +146,107 @@ class _PreviewScreenState extends State<PreviewScreen> {
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
     );
     if (_fullScreen) _showSystemBars(true);
-    _handover?.cancel();
-    _beatTimer?.cancel();
-    for (final p in _players.values) {
-      unawaited(p.dispose());
-    }
+    unawaited(_events?.cancel());
+    unawaited(_engine.closePreview());
     super.dispose();
   }
 
   ///
-  /// The player for the clip at [i], made and loaded the first time.
+  /// Lays the movie out as the render does, with the settings as they are
+  /// now, and loads it into the player at [at] seconds, playing on if it
+  /// was playing.
   ///
-  Future<VideoPlayerController> _prepare(int i) async {
-    final existing = _players[i];
-    if (existing != null) return existing;
+  Future<void> _load(double at) async {
     final controller = LibraryScope.read(context);
-    final player = VideoPlayerController.file(
-      File(controller.videoPath(_clips[i])),
+    final style = _style;
+    _loaded = _layoutOf(style);
+    final movie = controller.movieById(widget.movieId);
+    final renderer = MovieRenderer(
+      engine: controller.engine,
+      folders: controller.folders,
+      localeName: controller.localeName,
     );
-    _players[i] = player;
-    await player.initialize();
-    // A freshly loaded player on the iPhone skips the first moments it
-    // plays, which is where a photo's intro is. Playing it briefly,
-    // silently, first means it later starts from its very first frame.
-    await player.setVolume(0);
-    await player.play();
-    await Future<void>.delayed(_warmUp);
-    if (_players[i] != player) return player;
-    await player.pause();
-    await player.seekTo(Duration.zero);
-    await player.setVolume(_clips[i].sound ? 1 : 0);
-    return player;
-  }
-
-  ///
-  /// Plays from the clip at [i] on, loading the one after it meanwhile.
-  ///
-  Future<void> _playFrom(int i) async {
-    if (_clips.isEmpty) return;
-    final player = await _prepare(i);
-    if (!mounted) return;
-    _drop(except: {i, i + 1});
-    setState(() {
-      _index = i;
-      _playing = true;
-      _finished = false;
-      _started = true;
-    });
-    // The beat counts from the movie's start.
-    if (i == 0) _startBeat();
-    // A clip loaded ahead is already at its start; seeking again would
-    // only hold up the switch.
-    if (player.value.position != Duration.zero) {
-      await player.seekTo(Duration.zero);
+    final PreviewTimes times;
+    try {
+      final job = renderer.previewJob(
+        movie: (movie ?? Movie(id: '', name: '', createdAt: DateTime(0)))
+            .copyWith(style: style),
+        clips: _clips,
+        videoPath: controller.videoPath,
+      );
+      times = await _engine.openPreview(job, at: at);
+    } on RenderCancelled {
+      // A newer load took its place.
+      return;
+    } on PlatformException {
+      // A clip that can't be read leaves the frame black, as the render
+      // would fail on it too.
+      return;
     }
-    player.addListener(_onTick);
-    // Played at the movie's speed, as the render will be, set before it
-    // starts so it doesn't stutter as the speed changes.
-    _appliedSpeed = _style.speed;
-    await player.setPlaybackSpeed(_appliedSpeed);
-    await player.play();
-    _scheduleHandover();
-    if (i + 1 < _clips.length) unawaited(_prepare(i + 1));
-  }
-
-  /// Moves on to the next clip just before the one playing ends.
-  Timer? _handover;
-
-  /// How early the next clip is started: about the time it takes to get
-  /// going, so it follows on without a gap.
-  static const _handoverLead = Duration(milliseconds: 60);
-
-  ///
-  /// Sets [_handover] for the clip playing now, from where it is and how
-  /// fast it plays. The player only says a clip has ended a moment after
-  /// it has, which left a short gap between clips.
-  ///
-  void _scheduleHandover() {
-    _handover?.cancel();
-    final player = _players[_index];
-    if (player == null || !_playing) return;
-    final v = player.value;
-    final left =
-        (v.duration - v.position) * (1 / _appliedSpeed) - _handoverLead;
-    final index = _index;
-    _handover = Timer(left.isNegative ? Duration.zero : left, () {
-      if (mounted && _playing && _index == index) _next();
+    if (!mounted) return;
+    setState(() {
+      _times = times;
+      _index = times.clipAt(at);
     });
+    if (_playing) await _engine.playPreview();
   }
 
   ///
-  /// Moves to the next clip when the current one reaches its end.
+  /// Loads the movie again after a setting that changes its timing or
+  /// shape changed, at the same moment of the clips; from the start once
+  /// it had ended.
   ///
-  void _onTick() {
-    final player = _players[_index];
-    if (player == null || !_playing) return;
-    final v = player.value;
-    // The player says the moment a clip ends; going by its position,
-    // which is only updated every tenth of a second, could cut the end
-    // off or hold the last frame.
-    if (!v.isCompleted) return;
-    _next();
+  Future<void> _reload() async {
+    final before = _loaded!;
+    final now = _layoutOf(_style);
+    if (now == before) return;
+    _loaded = now;
+    final at = _finished
+        ? 0.0
+        : await _engine.previewPosition() * before.speed / now.speed;
+    if (!mounted) return;
+    await _load(at);
   }
 
   ///
-  /// Moves to the next clip, or ends the preview after the last.
+  /// Follows the player: a new clip playing, or the movie's end.
   ///
-  void _next() {
-    _handover?.cancel();
-    _players[_index]?.removeListener(_onTick);
-    if (_index + 1 < _clips.length) {
-      unawaited(_playFrom(_index + 1));
-    } else {
-      _stopBeat();
-      setState(() {
+  void _onEvent(PreviewEvent event) {
+    if (!mounted) return;
+    setState(() {
+      if (event.clip case final clip?) {
+        _index = clip.clamp(0, _clips.length - 1);
+      } else {
         _playing = false;
         _finished = true;
-      });
-    }
-  }
-
-  ///
-  /// Frees the players for clips other than [except].
-  ///
-  void _drop({required Set<int> except}) {
-    for (final i in _players.keys.toList()) {
-      if (except.contains(i)) continue;
-      final p = _players.remove(i)!;
-      p.removeListener(_onTick);
-      unawaited(p.dispose());
-    }
+      }
+    });
   }
 
   ///
   /// Pauses, resumes, or starts again from the first clip after the end.
   ///
   Future<void> _toggle() async {
+    if (_times == null) return;
     if (_finished || !_started) return _playFrom(0);
-    final player = _players[_index];
-    if (player == null) return;
-    if (_playing) {
-      _stopBeat();
-      _handover?.cancel();
-      await player.pause();
-    } else {
-      await player.play();
-    }
     setState(() => _playing = !_playing);
-    if (_playing) {
-      _startBeat();
-      _scheduleHandover();
-    }
+    await (_playing ? _engine.playPreview() : _engine.pausePreview());
   }
 
   ///
-  /// Starts playing the movie's beat from now, one beat after another, or
-  /// stops it when the movie has none.
+  /// Plays from the start of the clip at [i].
   ///
-  void _startBeat() {
-    _stopBeat();
-    final beat = _style.beat;
-    _beating = beat;
-    if (beat == MovieBeat.none || !_playing) return;
-    final engine = LibraryScope.read(context).engine;
-    // The sound is looked up on every beat, so one chosen while the beat
-    // plays is heard from the next beat.
-    void play() =>
-        _beatHits = playBeatOnce(engine, _style.beatSound, beat.seconds);
-    play();
-    _beatTimer = Timer.periodic(
-      Duration(milliseconds: (beat.seconds * 1000).round()),
-      (_) => play(),
-    );
-  }
-
-  ///
-  /// Stops hitting the beat.
-  ///
-  void _stopBeat() {
-    _beatTimer?.cancel();
-    _beatTimer = null;
-    for (final hit in _beatHits) {
-      hit.cancel();
-    }
-    _beatHits = const [];
+  Future<void> _playFrom(int i) async {
+    final times = _times;
+    if (times == null || i >= times.starts.length) return;
+    setState(() {
+      _index = i;
+      _started = true;
+      _playing = true;
+      _finished = false;
+    });
+    await _engine.seekPreview(times.starts[i]);
+    await _engine.playPreview();
   }
 
   ///
@@ -380,36 +286,25 @@ class _PreviewScreenState extends State<PreviewScreen> {
   /// as in the rendered movie, with the clip playing in it and its date
   /// and caption on top; its corners rounded by [radius].
   ///
-  Widget _frame(
-    VideoPlayerController? player,
-    bool ready,
-    MovieStyle style,
-    String localeName,
-    double radius,
-  ) => AspectRatio(
-    aspectRatio: style.orientation.aspect,
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          const ColoredBox(color: Colors.black),
-          if (ready && player != null)
-            Center(
-              child: AspectRatio(
-                aspectRatio: player.value.aspectRatio,
-                child: VideoPlayer(player),
+  Widget _frame(MovieStyle style, String localeName, double radius) =>
+      AspectRatio(
+        aspectRatio: style.orientation.aspect,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: Colors.black),
+              if (_times != null) _engine.previewView(),
+              CaptionOverlay(
+                clip: _clips[_index],
+                style: style,
+                localeName: localeName,
               ),
-            ),
-          CaptionOverlay(
-            clip: _clips[_index],
-            style: style,
-            localeName: localeName,
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 
   ///
   /// Draws the frame with the current clip and its text, the controls and
@@ -420,20 +315,14 @@ class _PreviewScreenState extends State<PreviewScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final controller = LibraryScope.of(context);
-    final player = _players[_index];
-    final ready = player != null && player.value.isInitialized;
     final style = _style;
-    // A speed changed in its card applies to the clip playing now; the
-    // next clips start at it.
-    if (ready && style.speed != _appliedSpeed) {
-      _appliedSpeed = style.speed;
-      unawaited(player.setPlaybackSpeed(style.speed));
-      _scheduleHandover();
-    }
-    // A beat chosen in its card starts hitting at once.
-    if (style.beat != _beating) {
+    // A speed, beat or shape chosen in its card is laid out again, as the
+    // render will lay it out, and plays on from the same moment.
+    if (_loaded != null && _layoutOf(style) != _loaded && !_reloading) {
+      _reloading = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _startBeat();
+        _reloading = false;
+        if (mounted) unawaited(_reload());
       });
     }
     // Held sideways, the movie fills the screen with nothing else on it;
@@ -452,9 +341,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
           // A tap pauses or plays, as the play button does upright.
           behavior: HitTestBehavior.opaque,
           onTap: _toggle,
-          child: Center(
-            child: _frame(player, ready, style, controller.localeName, 0),
-          ),
+          child: Center(child: _frame(style, controller.localeName, 0)),
         ),
       );
     }
@@ -488,13 +375,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                       // kept off the screen's edges so the corners show.
                       : Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: _frame(
-                            player,
-                            ready,
-                            style,
-                            controller.localeName,
-                            16,
-                          ),
+                          child: _frame(style, controller.localeName, 16),
                         ),
                 ),
               ),
@@ -533,7 +414,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
     padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
     child: Column(
       children: [
-        _ClipTimeline(clips: _clips, index: _index),
+        _ClipTimeline(clips: _clips, index: _index, onTap: _playFrom),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -609,20 +490,51 @@ class _PreviewScreenState extends State<PreviewScreen> {
 
 /* *****************************************
  *
+ * The settings that change how the movie is laid out for the player: its
+ * speed, its beat and the beat's sound, and its shape. The others only
+ * change the captions, which are drawn on top.
+ *
+ */
+typedef _Layout = ({
+  double speed,
+  MovieBeat beat,
+  BeatSound sound,
+  MovieOrientation orientation,
+});
+
+///
+/// [style]'s settings that change the layout.
+///
+_Layout _layoutOf(MovieStyle style) => (
+  speed: style.speed,
+  beat: style.beat,
+  sound: style.beatSound,
+  orientation: style.orientation,
+);
+
+/* *****************************************
+ *
  * The movie's clips as a row of thumbnails, in playing order: the one
  * playing framed in violet, those still to come dimmed. The row scrolls
  * by itself to keep the playing clip in the middle, and can be scrolled
- * by hand.
+ * by hand; a tapped clip plays from its start.
  *
  */
 class _ClipTimeline extends StatefulWidget {
   ///
   /// Creates the row for [clips], with the one at [index] playing.
   ///
-  const _ClipTimeline({required this.clips, required this.index});
+  const _ClipTimeline({
+    required this.clips,
+    required this.index,
+    required this.onTap,
+  });
 
   final List<Clip> clips;
   final int index;
+
+  /// Plays from the tapped clip.
+  final ValueChanged<int> onTap;
 
   ///
   /// Creates the state that scrolls the row.
@@ -694,21 +606,24 @@ class _ClipTimelineState extends State<_ClipTimeline> {
         separatorBuilder: (_, _) => const SizedBox(width: _gap),
         itemBuilder: (context, i) {
           final playing = i == widget.index;
-          return Opacity(
-            key: ValueKey('timeline-$i'),
-            opacity: i > widget.index ? 0.45 : 1,
-            child: Container(
-              width: _size,
-              height: _size,
-              foregroundDecoration: playing
-                  ? BoxDecoration(
-                      border: Border.all(color: AppColors.violet, width: 3),
-                      borderRadius: BorderRadius.circular(8),
-                    )
-                  : null,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: ClipThumbnail(clip: widget.clips[i]),
+          return GestureDetector(
+            onTap: () => widget.onTap(i),
+            child: Opacity(
+              key: ValueKey('timeline-$i'),
+              opacity: i > widget.index ? 0.45 : 1,
+              child: Container(
+                width: _size,
+                height: _size,
+                foregroundDecoration: playing
+                    ? BoxDecoration(
+                        border: Border.all(color: AppColors.violet, width: 3),
+                        borderRadius: BorderRadius.circular(8),
+                      )
+                    : null,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: ClipThumbnail(clip: widget.clips[i]),
+                ),
               ),
             ),
           );

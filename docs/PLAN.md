@@ -223,8 +223,8 @@ login, the ads and the branding.
   one plays a beat of it. The sounds are made by tool/make_beat_sounds.py,
   driven into soft clipping so their low notes are heard on a phone's
   speaker. The render mixes each beat's hits into one sound file and lays
-  it in after speeding up, so it keeps its time; the preview plays each
-  hit at the media volume.
+  it in after speeding up, so it keeps its time; the preview plays the
+  same beat, laid in the same way.
 - The home screen lists the movies newest first. Touching and holding a
   movie lifts it, to drag it to another place; the order is kept, and
   moving a movie doesn't count as working on it.
@@ -235,12 +235,17 @@ login, the ads and the branding.
 - A preview plays the whole movie with dates and captions before rendering.
   Below the picture a row of the clips' thumbnails shows where it is: the
   clip playing framed in violet, those still to come dimmed; the row
-  keeps the playing clip in the middle.
+  keeps the playing clip in the middle, and a tapped clip plays from its
+  start.
   It opens paused on the first clip's first frame and plays when Play is
   tapped.
-  Each next clip is loaded ahead and started 60 ms before the one playing
-  ends (by its length and speed, not by the player's late report that it
-  has ended), so clips follow each other without a gap.
+  The iPhone side lays the clips, their sound, the speed and the beat out
+  with the render's own code (MovieRenderer.compose) and plays them as one
+  video (MoviePreview.swift), so the cuts and the beat fall exactly where
+  they do in the rendered movie. Only the captions are drawn by the app,
+  on top, switching when the player says the next clip has started. A
+  change to the speed, the beat or the shape lays the movie out again and
+  plays on from the same moment.
   The movie's frame has rounded corners, black where a clip doesn't fill
   it, on a dark grey screen. The app stays upright everywhere else, but the
   preview can be turned: held sideways, the movie fills the screen, with

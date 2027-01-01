@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/widgets.dart';
 import 'package:rs_video_engine/rs_video_engine.dart';
 import 'package:rs_videodiary/data/folders.dart';
 import 'package:rs_videodiary/data/library_store.dart';
@@ -314,6 +316,76 @@ class FakeVideoEngine implements VideoEngine {
   ///
   @override
   Future<void> share(String path) async => calls.add('share');
+
+  /// Every movie loaded into the preview, in order.
+  final previewJobs = <RenderJob>[];
+
+  /// Where the preview player is, in seconds of the movie.
+  double previewAt = 0;
+
+  /// What the preview player says; a test adds events to act as it.
+  final previewSays = StreamController<PreviewEvent>.broadcast();
+
+  ///
+  /// Remembers the job and lays its clips out as 30 s each, at its speed.
+  ///
+  @override
+  Future<PreviewTimes> openPreview(RenderJob job, {double at = 0}) async {
+    previewJobs.add(job);
+    previewAt = at;
+    calls.add('openPreview $at');
+    final each = 30 / job.speed;
+    return PreviewTimes(
+      starts: [for (var i = 0; i < job.clips.length; i++) i * each],
+      length: job.clips.length * each,
+    );
+  }
+
+  ///
+  /// Remembers the call.
+  ///
+  @override
+  Future<void> playPreview() async => calls.add('playPreview');
+
+  ///
+  /// Remembers the call.
+  ///
+  @override
+  Future<void> pausePreview() async => calls.add('pausePreview');
+
+  ///
+  /// Remembers where it went.
+  ///
+  @override
+  Future<void> seekPreview(double seconds) async {
+    calls.add('seekPreview $seconds');
+    previewAt = seconds;
+  }
+
+  ///
+  /// Returns [previewAt].
+  ///
+  @override
+  Future<double> previewPosition() async => previewAt;
+
+  ///
+  /// Remembers the call.
+  ///
+  @override
+  Future<void> closePreview() async => calls.add('closePreview');
+
+  ///
+  /// What the test says through [previewSays].
+  ///
+  @override
+  Stream<PreviewEvent> get previewEvents => previewSays.stream;
+
+  ///
+  /// A black box where the picture would be.
+  ///
+  @override
+  Widget previewView() =>
+      const ColoredBox(key: ValueKey('preview-view'), color: Color(0xFF000000));
 
   ///
   /// Writes the two placeholder files and describes the clip.
