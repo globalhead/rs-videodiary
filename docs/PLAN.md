@@ -225,6 +225,11 @@ login, the ads and the branding.
   speaker. The render mixes each beat's hits into one sound file and lays
   it in after speeding up, so it keeps its time; the preview plays the
   same beat, laid in the same way.
+- The buttons, big and round, have a fine outline and soft depth, after
+  the controls in the iPhone's Photos app: a hairline rim, a faint sheen
+  from the top, and a wide, soft shadow (lib/ui/common/buttons.dart,
+  Depth). They keep the app's colours; the translucent ones on the dark
+  clip grid have no shadow.
 - The home screen lists the movies newest first. Touching and holding a
   movie lifts it, to drag it to another place; the order is kept, and
   moving a movie doesn't count as working on it.
