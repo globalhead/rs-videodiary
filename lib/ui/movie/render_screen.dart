@@ -4,19 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:rs_video_engine/rs_video_engine.dart';
 
+import '../../domain/clip.dart';
 import '../../domain/movie.dart';
 import '../../domain/movie_rules.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../render/movie_renderer.dart';
 import '../common/buttons.dart';
+import '../common/clip_tile.dart';
 import '../common/formats.dart';
 import '../library_scope.dart';
 import '../theme.dart';
 
 /* *****************************************
  *
- * Renders the movie, showing how far along it is, then saves it to the
- * camera roll and offers the share sheet.
+ * Renders the movie, showing how far along it is, with its clips passing
+ * along the bottom as a train of thumbnails, then saves it to the camera
+ * roll and offers the share sheet.
  *
  */
 class RenderScreen extends StatefulWidget {
@@ -70,12 +73,20 @@ class _RenderScreenState extends State<RenderScreen> {
   String? _output;
   Timer? _poll;
 
+  /// The clips being rendered, in the movie's order.
+  late final List<Clip> _clips;
+
   ///
   /// Starts rendering as soon as the screen opens.
   ///
   @override
   void initState() {
     super.initState();
+    final controller = LibraryScope.read(context);
+    final movie = controller.movieById(widget.movieId);
+    _clips = movie == null
+        ? const []
+        : controller.clipsOf(movie, only: widget.only);
     unawaited(_render());
   }
 
@@ -253,6 +264,13 @@ class _RenderScreenState extends State<RenderScreen> {
                 ),
               ],
               const Spacer(),
+              if (rendering) ...[
+                ClipTrain(
+                  clips: _clips,
+                  ready: (_progress * _clips.length).floor(),
+                ),
+                const SizedBox(height: 20),
+              ],
               if (rendering)
                 PrimaryButton(
                   label: t.stop,
@@ -277,6 +295,88 @@ class _RenderScreenState extends State<RenderScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/* *****************************************
+ *
+ * The movie's clips as a train of thumbnails that runs from right to left
+ * as the render goes on: the clips done so far lined up against the right
+ * edge, with a grey slot after them for the one being worked on. Each
+ * time a clip is done, the whole train slides one place to the left and
+ * the clip's thumbnail fades into its slot; the first clips leave off the
+ * left edge once the row is full.
+ *
+ */
+class ClipTrain extends StatelessWidget {
+  ///
+  /// Creates the train for [clips], of which the first [ready] are done.
+  ///
+  const ClipTrain({super.key, required this.clips, required this.ready});
+
+  final List<Clip> clips;
+  final int ready;
+
+  static const double _size = 56;
+  static const double _gap = 6;
+  static const _slide = Duration(milliseconds: 450);
+
+  ///
+  /// Draws the train, slid so its newest slot sits at the right edge.
+  ///
+  @override
+  Widget build(BuildContext context) {
+    final done = ready.clamp(0, clips.length);
+    // The grey slot counts as a car while a clip is still being worked on.
+    final cars = done < clips.length ? done + 1 : done;
+    const step = _size + _gap;
+    return SizedBox(
+      height: _size,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final shift = box.maxWidth - cars * step + _gap;
+          return ClipRect(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: shift),
+              duration: _slide,
+              curve: Curves.easeOutCubic,
+              builder: (context, x, _) => Stack(
+                children: [
+                  for (var i = 0; i < cars; i++)
+                    Positioned(
+                      left: x + i * step,
+                      top: 0,
+                      width: _size,
+                      height: _size,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: AnimatedSwitcher(
+                          duration: _slide,
+                          // Both fill the car while one fades into the
+                          // other.
+                          layoutBuilder: (current, previous) => Stack(
+                            fit: StackFit.expand,
+                            children: [...previous, ?current],
+                          ),
+                          child: i < done
+                              ? ClipThumbnail(
+                                  key: ValueKey('train-$i'),
+                                  clip: clips[i],
+                                )
+                              : const ColoredBox(
+                                  key: ValueKey('train-waiting'),
+                                  color: AppColors.panel,
+                                ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

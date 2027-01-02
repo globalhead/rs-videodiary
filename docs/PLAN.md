@@ -291,6 +291,11 @@ Set per movie:
   speed; the home screen card keeps showing the normal-speed length. While
   rendering, a movie that isn't at 1× says so with its length, e.g.
   "At 1.5× speed · 0:28".
+- While rendering, the movie's clips run along the bottom of the screen as
+  a train of thumbnails, from right to left: the clips done so far against
+  the right edge, with a grey slot after them for the one being worked on
+  (reckoned from the render's progress). Each time one is done, the train
+  slides a place to the left and its thumbnail fades into its slot.
 - While rendering, "Keep the app open until it's done." stands out in a
   bordered box with a warning sign.
 - Movie quality: 720p, 1080p or 4K, at 30 frames a second. Tapping
